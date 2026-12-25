@@ -36,14 +36,15 @@ It prints a summary and saves `format-report.json`. The report has file names on
 
 ## Run it for real
 
-On the home server, use Docker. Copy `compose.yaml` and `.env.example` from the top of this repository, rename
-the second to `.env`, fill it in, then run:
+On a laptop with a fresh Ubuntu Server, this sets everything up. Running it again updates to the latest version.
 
 ```sh
-docker compose up -d
+curl -fsSLO https://raw.githubusercontent.com/DavidJCottrell/ghini-streamy/main/setup.sh
+sudo bash setup.sh
 ```
 
-To update to the latest approved version, run `docker compose pull && docker compose up -d`.
+It connects the film drive for reading only. `sudo bash setup.sh --inbox` allows writing too, which the Inbox needs.
+On any other computer with Docker, use `compose.yaml` and `.env.example` from the top of this repository.
 
 To run it without Docker instead:
 
