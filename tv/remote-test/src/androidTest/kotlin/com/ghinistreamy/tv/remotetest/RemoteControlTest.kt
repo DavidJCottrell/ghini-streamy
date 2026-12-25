@@ -174,6 +174,51 @@ class RemoteControlTest {
         see(By.text("Home"))
     }
 
+    /**
+     * Run by itself, after the test above and with a newer version on the server. Choosing "Update now" has to be all
+     * it takes.
+     */
+    @Test
+    fun updatesItself() {
+        val before = installedVersion()
+        launch()
+        see(By.text("A new version is ready"))
+        see(By.focused(true).hasDescendant(By.text("Update now")))
+        picture("update")
+
+        press(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER)
+        see(By.text("Keep watching"))
+        chooseTab("Settings")
+        see(By.text("Update to the new version"))
+        picture("update-in-settings")
+        press(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)
+        see(By.text("Update now"))
+
+        // Nothing is pressed after this.
+        device.pressKeyCode(KeyEvent.KEYCODE_DPAD_CENTER)
+        Thread.sleep(150)
+        picture("updating")
+        val deadline = System.currentTimeMillis() + 60_000
+        while (installedVersion() == before) {
+            if (System.currentTimeMillis() > deadline) {
+                picture("failed-update")
+                throw AssertionError("It is still version $before")
+            }
+            Thread.sleep(500)
+        }
+        settle()
+        picture("after-update")
+        assertEquals(before + 1, installedVersion())
+
+        launch()
+        see(By.text("Keep watching"))
+        assertEquals("It offers the version it already is", false, device.hasObject(By.text("Update now")))
+    }
+
+    private fun installedVersion(): Int =
+        Regex("versionCode=(\\d+)").find(device.executeShellCommand("dumpsys package com.ghinistreamy.tv"))!!
+            .groupValues[1].toInt()
+
     // --- What a person can do ---
 
     private fun launch() {

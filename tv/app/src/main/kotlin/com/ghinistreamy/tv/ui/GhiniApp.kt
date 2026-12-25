@@ -8,6 +8,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -20,6 +21,7 @@ import com.ghinistreamy.tv.data.Title
 import com.ghinistreamy.tv.ui.screens.BrowseScreen
 import com.ghinistreamy.tv.ui.screens.ConnectScreen
 import com.ghinistreamy.tv.ui.screens.MovieScreen
+import com.ghinistreamy.tv.ui.screens.OfferUpdateFirst
 import com.ghinistreamy.tv.ui.screens.PairScreen
 import com.ghinistreamy.tv.ui.screens.PlayerScreen
 import com.ghinistreamy.tv.ui.screens.ShowScreen
@@ -47,12 +49,18 @@ fun GhiniApp() {
     var addingPerson by rememberSaveable { mutableStateOf(false) }
     val active = session.active
 
+    val updater = services.updater
+    LifecycleStartEffect(session.serverUrl) {
+        if (session.serverUrl != null) updater.check()
+        onStopOrDispose { }
+    }
+
     when {
         session.serverUrl == null -> ConnectScreen()
-        addingPerson || session.profiles.isEmpty() -> PairScreen(
-            canGoBack = session.profiles.isNotEmpty(),
-            onDone = { addingPerson = false },
-        )
+        // Here too, so that an update can fix signing in.
+        addingPerson || session.profiles.isEmpty() -> OfferUpdateFirst {
+            PairScreen(canGoBack = session.profiles.isNotEmpty(), onDone = { addingPerson = false })
+        }
         active == null -> WhoScreen(session.profiles, onAdd = { addingPerson = true })
         // A different person starts with a clean set of screens.
         else -> key(active.user.id) { Screens() }
@@ -84,7 +92,7 @@ private fun Screens() {
         enterTransition = { EnterTransition.None },
         exitTransition = { ExitTransition.None },
     ) {
-        composable<BrowseRoute> { BrowseScreen(open, details) }
+        composable<BrowseRoute> { OfferUpdateFirst { BrowseScreen(open, details) } }
         composable<MovieRoute> { MovieScreen(it.toRoute<MovieRoute>().id, play) }
         composable<ShowRoute> { ShowScreen(it.toRoute<ShowRoute>().id, play) }
         composable<PlayerRoute> {

@@ -37,6 +37,16 @@ export const contract = {
     summary: 'Identify the server and check whether it has been set up',
     response: S.ServerInfo,
   }),
+  getTvApp: op({
+    method: 'GET',
+    path: '/tv-app',
+    tag: 'TV app',
+    access: 'public',
+    summary: 'The newest version of the TV app, which TVs update themselves to',
+    description:
+      'Download it from `/api/v1/tv-app/{build}.apk`. Neither needs a sign-in, so an update can fix signing in.',
+    response: S.TvAppInfo,
+  }),
   setup: op({
     method: 'POST',
     path: '/setup',

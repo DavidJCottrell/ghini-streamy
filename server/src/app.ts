@@ -33,6 +33,7 @@ export async function buildApp(config: Config): Promise<{ app: FastifyInstance; 
   addApi(app, services);
   addEvents(app, services);
   addArtwork(app, services);
+  addTvApp(app, services);
   addVideo(app, services);
   await addWebApp(app, config);
   return { app, services };
@@ -162,6 +163,14 @@ function addArtwork(app: FastifyInstance, services: Services): void {
   );
 }
 
+function addTvApp(app: FastifyInstance, services: Services): void {
+  // The number is in the address, so a TV never gets a different version from the one it asked about.
+  app.get<{ Params: { build: string } }>(`${API_PREFIX}/tv-app/:build.apk`, async (request, reply) => {
+    const file = path.join(services.tvApp.folder, `${Number(request.params.build)}.apk`);
+    return sendFile(request, reply, file);
+  });
+}
+
 /** Video uses a secret in the address instead of a sign-in, because players cannot always send one. */
 function addVideo(app: FastifyInstance, services: Services): void {
   const { playbacks } = services;
@@ -200,6 +209,7 @@ const FILE_TYPES: Record<string, string> = {
   '.mkv': 'video/x-matroska',
   '.webm': 'video/webm',
   '.ts': 'video/mp2t',
+  '.apk': 'application/vnd.android.package-archive',
 };
 
 /** Sends an original file, or the part of it that was asked for, which is how players skip around. */

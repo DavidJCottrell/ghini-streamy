@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Installs the app on a running simulated TV, uses it with RemoteControlTest, and fetches the pictures it took.
-# The demo server must be running, or starting, on this computer. Usage: simulated-tv.sh <folder with both APKs>
+# Installs the app on a running simulated TV, uses it with RemoteControlTest, and fetches the pictures it took. Then
+# gives the server update.apk, a newer version, to see the app update itself.
+# The demo server must be running, or starting, on this computer. Usage: simulated-tv.sh <folder with the APKs>
 set -euo pipefail
 
 apks=$1
@@ -15,13 +16,25 @@ adb install -r "$apks/remote-test-debug-androidTest.apk"
 adb shell settings put secure show_ime_with_hard_keyboard 0
 adb logcat -c
 
-# `am instrument` succeeds even when a test fails, so read what it says.
-adb shell am instrument -w "$test/androidx.test.runner.AndroidJUnitRunner" | tee instrument.log
+run() {
+  adb shell am instrument -w -e class "com.ghinistreamy.tv.remotetest.RemoteControlTest#$1" \
+    "$test/androidx.test.runner.AndroidJUnitRunner" | tee -a instrument.log
+}
+rm -f instrument.log
+run fromFirstLaunchToWatching
+installed=$(adb shell dumpsys package com.ghinistreamy.tv | sed -n 's/.*versionCode=\([0-9]*\).*/\1/p' | head -n 1)
+offered=server/demo-data/data/tv-app
+mkdir -p "$offered"
+cp "$apks/update.apk" "$offered/$((installed + 1)).apk"
+run updatesItself
+
 mkdir -p pictures
 adb pull "/sdcard/Android/data/$test/files/pictures/." pictures/ || true
 cp instrument.log pictures/
 adb logcat -d -v time > pictures/logcat.txt
-if ! grep -q '^OK (' instrument.log; then
-  grep -E 'Exo|MediaCodec|CCodec|AudioTrack|AudioFlinger|AndroidRuntime|audio_hw' pictures/logcat.txt | tail -n 150
+# `am instrument` succeeds even when a test fails, so read what it says.
+if [ "$(grep -c '^OK (' instrument.log)" != 2 ]; then
+  grep -E 'Updater|PackageInstaller|Exo|MediaCodec|CCodec|AudioTrack|AudioFlinger|AndroidRuntime|audio_hw' pictures/logcat.txt |
+    tail -n 150
   exit 1
 fi

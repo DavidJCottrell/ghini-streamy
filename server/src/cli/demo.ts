@@ -17,6 +17,7 @@ const address = `http://127.0.0.1:${(tmdb.address() as AddressInfo).port}`;
 
 const config = loadConfig({
   LOG_LEVEL: 'warn',
+  TV_APP_RELEASE_URL: 'off',
   ...process.env,
   DATA_DIR: path.join(folder, 'data'),
   MEDIA_DIRS: path.join(folder, 'library'),

@@ -22,6 +22,10 @@ export interface Config {
   /** Set when a proxy on this machine, such as Tailscale Serve, passes requests on. */
   trustProxy: boolean;
   scanIntervalMinutes: number;
+  /** GitHub's description of the newest TV app, or null to never look for one. */
+  tvAppReleaseUrl: string | null;
+  /** Only needed to read releases from a private repository. */
+  githubToken: string | null;
   /** How long an Inbox file must stay unchanged before it counts as fully copied. */
   inboxSettleSeconds: number;
   logLevel: string;
@@ -41,6 +45,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     throw new Error(`VIDEO_ENCODER must be auto, software or vaapi, not "${videoEncoder}"`);
   }
   const inbox = text('INBOX_DIR');
+  const tvAppReleaseUrl =
+    text('TV_APP_RELEASE_URL') ?? 'https://api.github.com/repos/DavidJCottrell/ghini-streamy/releases/latest';
 
   return {
     host: text('HOST') ?? '0.0.0.0',
@@ -62,6 +68,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     vaapiDevice: text('VAAPI_DEVICE') ?? '/dev/dri/renderD128',
     trustProxy: text('TRUST_PROXY') === 'true',
     scanIntervalMinutes: number('SCAN_INTERVAL_MINUTES', 15),
+    tvAppReleaseUrl: tvAppReleaseUrl === 'off' ? null : tvAppReleaseUrl,
+    githubToken: text('GITHUB_TOKEN'),
     inboxSettleSeconds: number('INBOX_SETTLE_SECONDS', 30),
     logLevel: text('LOG_LEVEL') ?? 'info',
   };

@@ -66,6 +66,8 @@ Then open `http://<server address>:8787` and create the first account.
 | `VIDEO_ENCODER` | `auto` | `auto` uses the graphics chip when it works. `software` and `vaapi` force a choice. |
 | `TRUST_PROXY` | `false` | Set to `true` behind a proxy on the same machine, such as Tailscale Serve |
 | `SCAN_INTERVAL_MINUTES` | `15` | |
+| `TV_APP_RELEASE_URL` | this repository | Where new versions of the TV app come from. `off` never looks for any. |
+| `GITHUB_TOKEN` | none | Only needed to get the TV app from a private repository |
 
 ### How files should be named
 

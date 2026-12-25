@@ -3,9 +3,9 @@ name: TV app
 on:
   push:
     branches: [main]
-    paths: [tv/**, docs/openapi.json, .github/workflows/tv.yml]
+    paths: [tv/**, docs/openapi.json, server/src/tv-app.ts, .github/workflows/tv.yml]
   pull_request:
-    paths: [tv/**, docs/openapi.json, .github/workflows/tv.yml]
+    paths: [tv/**, docs/openapi.json, server/src/tv-app.ts, .github/workflows/tv.yml]
   workflow_dispatch:
 
 concurrency:
@@ -59,6 +59,16 @@ jobs:
         with:
           name: simulated-tv-test
           path: tv/remote-test/build/outputs/apk/androidTest/debug/remote-test-debug-androidTest.apk
+
+      # The same app with the next number, for the simulated TV to update itself to.
+      - name: Build a newer version
+        run: |
+          TV_BUILD_NUMBER=$((GITHUB_RUN_NUMBER + 1)) ./gradlew :app:assembleRelease
+          mv app/build/outputs/apk/release/app-release.apk update.apk
+      - uses: actions/upload-artifact@v7
+        with:
+          name: simulated-tv-update
+          path: tv/update.apk
 
   check:
     name: Test and check the code
