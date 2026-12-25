@@ -134,7 +134,7 @@ export const Artwork = Type.Object(
   {
     title: 'Artwork',
     description:
-      'Paths on this server, needing the same sign-in as the API. Posters are about 342, 500 and 780 pixels wide; backdrops and stills 300, 780 and 1280.',
+      'Paths on this server, needing the same sign-in as the API. Posters are about 342, 500 and 780 pixels wide, and backdrops 300, 780 and 1280. Photos and stills have fewer sizes, so `medium` and `large` can be the same.',
   },
 );
 export type Artwork = Static<typeof Artwork>;
@@ -166,7 +166,9 @@ const titleFields = {
   title: Type.String(),
   year: Nullable(Type.Integer()),
   genres: Type.Array(Type.String()),
-  certification: Nullable(Type.String({ description: 'Age rating for the configured country, such as `15`' })),
+  certification: Nullable(
+    Type.String({ description: 'Age rating for the configured country, such as `15`' }),
+  ),
   rating: Nullable(Type.Number({ description: 'TMDB score out of 10' })),
   poster: Nullable(Artwork),
   backdrop: Nullable(Artwork),
@@ -234,6 +236,12 @@ export const Track = Type.Object(
     codec: Type.String(),
     default: Type.Boolean(),
     forced: Type.Boolean(),
+    position: Nullable(
+      Type.Integer({
+        description:
+          'Place among the tracks of the same type inside the original file, from 0. Null for a separate file, such as an .srt.',
+      }),
+    ),
   },
   { title: 'Track' },
 );
@@ -366,12 +374,9 @@ export const Capabilities = Type.Object(
     audioCodecs: Type.Array(Type.String(), {
       description: 'Any of `aac`, `mp3`, `ac3`, `eac3`, `flac`, `opus`, `dts`, `truehd`',
     }),
-    hdr: Type.Array(
-      Type.Union([Type.Literal('hdr10'), Type.Literal('hlg'), Type.Literal('dolby-vision')]),
-      {
-        description: 'HDR kinds the screen can show. Leave empty for an ordinary screen.',
-      },
-    ),
+    hdr: Type.Array(Type.Union([Type.Literal('hdr10'), Type.Literal('hlg'), Type.Literal('dolby-vision')]), {
+      description: 'HDR kinds the screen can show. Leave empty for an ordinary screen.',
+    }),
     tenBitH264: Type.Optional(Type.Boolean({ default: false })),
     maxHeight: Type.Optional(
       Type.Integer({ minimum: 144, description: 'Largest picture height to send, such as 1080' }),
@@ -403,9 +408,7 @@ export const StartPlaybackRequest = Type.Object(
     itemId: Id('Movie or episode id'),
     fileId: Type.Optional(Id('A particular file. Leave out to let the server choose the best one.')),
     audioTrackId: Type.Optional(Type.String({ maxLength: 20 })),
-    subtitleTrackId: Type.Optional(
-      Type.String({ maxLength: 20, description: 'Leave out for no subtitles' }),
-    ),
+    subtitleTrackId: Type.Optional(Type.String({ maxLength: 20, description: 'Leave out for no subtitles' })),
     startSeconds: Type.Optional(
       Type.Number({ minimum: 0, description: 'Leave out to resume where this person stopped' }),
     ),
@@ -444,12 +447,7 @@ export const Playback = Type.Object(
     subtitleTracks: Type.Array(SubtitleTrack),
     subtitleTrackId: Nullable(Type.String()),
     subtitleDelivery: Type.Union(
-      [
-        Type.Literal('none'),
-        Type.Literal('external'),
-        Type.Literal('embedded'),
-        Type.Literal('burned-in'),
-      ],
+      [Type.Literal('none'), Type.Literal('external'), Type.Literal('embedded'), Type.Literal('burned-in')],
       {
         description:
           '`external`: load the WebVTT url (HLS playlists also list it). `embedded`: pick the track inside the file. `burned-in`: already part of the picture.',
@@ -473,7 +471,9 @@ export const SwipeFilters = Type.Object(
   {
     genres: Type.Optional(Type.Array(Type.String({ maxLength: 60 }), { description: 'Any of these' })),
     maxRuntimeMinutes: Type.Optional(Type.Integer({ minimum: 1 })),
-    unwatchedOnly: Type.Optional(Type.Boolean({ description: 'Leave out films anyone taking part has watched' })),
+    unwatchedOnly: Type.Optional(
+      Type.Boolean({ description: 'Leave out films anyone taking part has watched' }),
+    ),
     limit: Type.Optional(Type.Integer({ minimum: 1, maximum: 1000, description: 'Most films in the round' })),
   },
   { title: 'SwipeFilters' },

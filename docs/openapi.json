@@ -2451,7 +2451,7 @@
           }
         },
         "title": "Artwork",
-        "description": "Paths on this server, needing the same sign-in as the API. Posters are about 342, 500 and 780 pixels wide; backdrops and stills 300, 780 and 1280."
+        "description": "Paths on this server, needing the same sign-in as the API. Posters are about 342, 500 and 780 pixels wide, and backdrops 300, 780 and 1280. Photos and stills have fewer sizes, so `medium` and `large` can be the same."
       },
       "Capabilities": {
         "type": "object",
@@ -5012,6 +5012,7 @@
           "codec",
           "default",
           "forced",
+          "position",
           "url"
         ],
         "properties": {
@@ -5042,6 +5043,17 @@
           },
           "forced": {
             "type": "boolean"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "Place among the tracks of the same type inside the original file, from 0. Null for a separate file, such as an .srt."
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "url": {
             "anyOf": [
@@ -5334,7 +5346,8 @@
           "language",
           "codec",
           "default",
-          "forced"
+          "forced",
+          "position"
         ],
         "properties": {
           "id": {
@@ -5364,6 +5377,17 @@
           },
           "forced": {
             "type": "boolean"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "Place among the tracks of the same type inside the original file, from 0. Null for a separate file, such as an .srt."
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "title": "Track"

@@ -1,0 +1,100 @@
+import { mkdirSync, readdirSync, rmSync } from 'node:fs';
+import path from 'node:path';
+import { Accounts } from './accounts.js';
+import type { Config } from './config.js';
+import { Database } from './db.js';
+import { Events } from './events.js';
+import { Catalogue } from './library/catalogue.js';
+import { Inbox } from './library/inbox.js';
+import { Library } from './library/library.js';
+import { Scanner } from './library/scanner.js';
+import { ArtworkCache } from './metadata/artwork.js';
+import { Tmdb } from './metadata/tmdb.js';
+import { chooseEncoder } from './playback/encoder.js';
+import { Playbacks } from './playback/playbacks.js';
+import { Subtitles } from './playback/subtitles.js';
+import { Swiping } from './swipe.js';
+import { errorText, type Logger } from './util.js';
+
+const BACKUPS_KEPT = 7;
+
+/** All the parts of the server, connected together. */
+export class Services {
+  readonly db: Database;
+  readonly events = new Events();
+  readonly accounts: Accounts;
+  readonly tmdb: Tmdb;
+  readonly artwork: ArtworkCache;
+  readonly library: Library;
+  readonly catalogue: Catalogue;
+  readonly scanner: Scanner;
+  readonly inbox: Inbox;
+  readonly subtitles: Subtitles;
+  readonly playbacks: Playbacks;
+  readonly swiping: Swiping;
+  private readonly timers: NodeJS.Timeout[] = [];
+
+  constructor(
+    readonly config: Config,
+    readonly log: Logger,
+  ) {
+    this.db = new Database(path.join(config.dataDir, 'ghini-streamy.db'));
+    this.accounts = new Accounts(this.db);
+    this.tmdb = new Tmdb(config, this.db);
+    this.artwork = new ArtworkCache(config);
+    this.library = new Library(this.db);
+    this.catalogue = new Catalogue(this.db, this.tmdb, log);
+    this.scanner = new Scanner(config, this.db, this.catalogue, this.events, log);
+    this.inbox = new Inbox(config, this.tmdb, this.scanner, this.events, log);
+    this.subtitles = new Subtitles(config, this.db, log);
+    this.playbacks = new Playbacks(config, this.library, this.subtitles, log);
+    this.swiping = new Swiping(this.db, this.accounts, this.library, this.events);
+  }
+
+  /** Begins the work that goes on in the background. */
+  async start(): Promise<void> {
+    await this.playbacks.cleanUp();
+    this.playbacks.encoder = await chooseEncoder(this.config, this.log);
+    this.log.info({ encoder: this.playbacks.encoder }, 'Chose how to convert video');
+
+    this.backUp();
+    this.every(24 * 60, () => this.backUp());
+    void this.scan();
+    if (this.config.scanIntervalMinutes > 0) this.every(this.config.scanIntervalMinutes, () => this.scan());
+  }
+
+  async scan(): Promise<void> {
+    await this.scanner.scan();
+    await this.subtitles.prepareAll(() => this.playbacks.busy);
+  }
+
+  async close(): Promise<void> {
+    for (const timer of this.timers) clearInterval(timer);
+    this.inbox.close();
+    await this.playbacks.close();
+    this.db.close();
+  }
+
+  /** Accounts, progress and corrections cannot be rebuilt by scanning, so keep a week of copies. */
+  private backUp(): void {
+    try {
+      const folder = path.join(this.config.dataDir, 'backups');
+      mkdirSync(folder, { recursive: true });
+      const target = path.join(folder, `${new Date().toISOString().slice(0, 10)}.db`);
+      rmSync(target, { force: true });
+      this.db.backup(target);
+      const copies = readdirSync(folder)
+        .filter((name) => /^\d{4}-\d{2}-\d{2}\.db$/.test(name))
+        .sort();
+      for (const old of copies.slice(0, -BACKUPS_KEPT)) rmSync(path.join(folder, old));
+    } catch (error) {
+      this.log.error({ reason: errorText(error) }, 'Could not back up the database');
+    }
+  }
+
+  private every(minutes: number, work: () => unknown): void {
+    const timer = setInterval(() => void work(), minutes * 60_000);
+    timer.unref();
+    this.timers.push(timer);
+  }
+}
