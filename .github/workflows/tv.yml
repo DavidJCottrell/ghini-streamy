@@ -123,6 +123,14 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           script: bash tv/scripts/simulated-tv.sh apk
 
+      # Small copies, for whoever can read the log but not download the pictures.
+      - name: Preview the pictures
+        if: always()
+        run: |
+          for picture in pictures/*.png; do
+            echo "PICTURE $(basename "$picture") $(ffmpeg -loglevel error -i "$picture" -vf scale=960:-1 -q:v 6 -f mjpeg - | base64 --wrap 0)"
+          done
+
       - name: Keep the pictures
         if: always()
         uses: actions/upload-artifact@v7
