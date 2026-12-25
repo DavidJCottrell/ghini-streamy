@@ -10,7 +10,9 @@ val signingPassword = providers.environmentVariable("TV_SIGNING_PASSWORD").orNul
 
 android {
     namespace = "com.ghinistreamy.tv"
-    compileSdk = 37
+    compileSdk {
+        version = release(37) { minorApiLevel = 1 }
+    }
 
     defaultConfig {
         applicationId = "com.ghinistreamy.tv"

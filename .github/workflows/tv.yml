@@ -44,7 +44,7 @@ jobs:
       - name: Build, test and check
         env:
           TV_BUILD_NUMBER: ${{ github.run_number }}
-        run: ./gradlew --stacktrace :app:assembleRelease :app:testReleaseUnitTest :app:lintRelease
+        run: ./gradlew --continue :app:assembleRelease :app:testReleaseUnitTest :app:lintRelease
 
       - name: Keep the reports
         if: failure()
