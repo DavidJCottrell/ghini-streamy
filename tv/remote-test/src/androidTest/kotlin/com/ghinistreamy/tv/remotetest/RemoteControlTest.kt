@@ -38,8 +38,8 @@ class RemoteControlTest {
         connectAndSignIn()
         browseHome()
         watchAFilm()
-        watchFormat("Below the Ice")
-        watchFormat("Maple Street Runners")
+        watchFormat("Below", finds = "Below the Ice")
+        watchFormat("Maple", finds = "Maple Street Runners")
         lookAround()
         askWhoIsWatching()
     }
@@ -78,7 +78,7 @@ class RemoteControlTest {
 
     private fun watchAFilm() {
         chooseTab("Search")
-        search("Lantern")
+        search("Lantern", finds = "The Lantern Keeper")
         // Holding OK shows the film's page.
         device.executeShellCommand("input keyevent --longpress KEYCODE_DPAD_CENTER")
         see(By.text("Play"))
@@ -122,9 +122,9 @@ class RemoteControlTest {
     }
 
     /** Plays something the server has to repackage or convert. */
-    private fun watchFormat(name: String) {
+    private fun watchFormat(name: String, finds: String) {
         focusOnSearch()
-        search(name)
+        search(name, finds)
         press(KeyEvent.KEYCODE_DPAD_CENTER)
         playsFor(3)
         picture("playing-${name.lowercase().replace(' ', '-')}")
@@ -187,12 +187,13 @@ class RemoteControlTest {
         repeat(4) { if (!device.hasObject(By.res("search").focused(true))) press(KeyEvent.KEYCODE_DPAD_UP) }
     }
 
-    private fun search(text: String) {
+    private fun search(text: String, finds: String) {
         see(By.res("search").focused(true))
         repeat(30) { device.pressKeyCode(KeyEvent.KEYCODE_DEL) }
         type(text)
-        see(By.descContains(text))
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        see(By.text(finds))
+        // The keyboard's own search button, which goes on to the results.
+        press(KeyEvent.KEYCODE_ENTER)
     }
 
     /** Moves right, then left, until the words are highlighted. */
@@ -240,6 +241,7 @@ class RemoteControlTest {
         val found = device.wait(Until.findObject(what), timeout)
         if (found == null) {
             picture("missing")
+            device.dumpWindowHierarchy(File(pictures, "missing.xml"))
             throw AssertionError("Not on the screen: $what")
         }
         return found

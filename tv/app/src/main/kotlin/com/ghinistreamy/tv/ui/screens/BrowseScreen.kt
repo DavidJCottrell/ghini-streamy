@@ -1,10 +1,12 @@
 package com.ghinistreamy.tv.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -17,6 +19,7 @@ import com.ghinistreamy.tv.data.Title
 import com.ghinistreamy.tv.ui.TextTab
 import com.ghinistreamy.tv.ui.rememberFocusMemory
 import com.ghinistreamy.tv.ui.remembersFocus
+import com.ghinistreamy.tv.ui.theme.Colors
 import com.ghinistreamy.tv.ui.theme.Sizes
 
 private enum class Tab(val label: String) {
@@ -38,7 +41,7 @@ fun BrowseScreen(onOpen: (Title) -> Unit, onDetails: (Title) -> Unit) {
     Box(Modifier.fillMaxSize()) {
         // Before the content, so that the content asks for the highlight last and gets it.
         Row(
-            Modifier.zIndex(1f).padding(horizontal = Sizes.edge, vertical = Sizes.top),
+            Modifier.zIndex(1f).fillMaxWidth().background(Colors.topFade).padding(horizontal = Sizes.edge, vertical = Sizes.top),
             horizontalArrangement = Arrangement.spacedBy(Sizes.largeGap),
         ) {
             Tab.entries.forEach { entry ->

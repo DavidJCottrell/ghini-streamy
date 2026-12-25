@@ -19,6 +19,7 @@ adb logcat -c
 adb shell am instrument -w "$test/androidx.test.runner.AndroidJUnitRunner" | tee instrument.log
 mkdir -p pictures
 adb pull "/sdcard/Android/data/$test/files/pictures/." pictures/ || true
+if [ -f pictures/missing.xml ]; then cat pictures/missing.xml; fi
 cp instrument.log pictures/
 adb logcat -d -v time '*:W' > pictures/logcat.txt
 grep -q '^OK (' instrument.log

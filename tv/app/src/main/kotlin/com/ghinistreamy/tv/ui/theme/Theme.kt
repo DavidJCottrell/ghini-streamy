@@ -43,6 +43,9 @@ object Colors {
     val noArtwork = Color(0xFF1C1C20)
 
     val fade = Brush.verticalGradient(0f to Color(0x000C0C0E), 0.62f to Color(0xD90C0C0E), 1f to background)
+
+    /** The same fade the other way up, so the tabs can be read over bright artwork. */
+    val topFade = Brush.verticalGradient(0f to Color(0xB30C0C0E), 1f to Color(0x000C0C0E))
 }
 
 object Sizes {
