@@ -36,12 +36,28 @@ class RemoteControlTest {
     @Test
     fun fromFirstLaunchToWatching() {
         connectAndSignIn()
-        browseHome()
-        watchAFilm()
-        watchFormat("Maple", finds = "Maple Street Runners")
-        watchFormat("Below", finds = "Below the Ice")
-        lookAround()
-        askWhoIsWatching()
+        val problems = listOf<Pair<String, () -> Unit>>(
+            "browsing" to ::browseHome,
+            "watching" to ::watchAFilm,
+            "watching a converted film" to { watchFormat("Maple", finds = "Maple Street Runners") },
+            "watching a repackaged film" to { watchFormat("Below", finds = "Below the Ice") },
+            "looking around" to ::lookAround,
+            "asking who is watching" to ::askWhoIsWatching,
+        ).mapNotNull { (name, step) -> problemWith(name, step) }
+        assertEquals(emptyList<String>(), problems)
+    }
+
+    /** Each step starts from a freshly opened app, so one failure does not hide the next. */
+    private fun problemWith(name: String, step: () -> Unit): String? {
+        launch()
+        see(By.text("Keep watching"))
+        return try {
+            step()
+            null
+        } catch (error: AssertionError) {
+            picture("failed-${name.replace(' ', '-')}")
+            "$name: ${error.message}\n${error.stackTraceToString()}"
+        }
     }
 
     private fun connectAndSignIn() {
@@ -119,7 +135,7 @@ class RemoteControlTest {
 
     /** Plays something the server has to repackage or convert. */
     private fun watchFormat(name: String, finds: String) {
-        focusOnSearch()
+        chooseTab("Search")
         search(name, finds)
         press(KeyEvent.KEYCODE_DPAD_CENTER)
         playsFor(3)
@@ -148,6 +164,8 @@ class RemoteControlTest {
     }
 
     private fun askWhoIsWatching() {
+        chooseTab("Settings")
+        see(By.text("Sign out"))
         press(KeyEvent.KEYCODE_DPAD_CENTER)
         see(By.text("Add someone"))
         picture("who")
@@ -158,7 +176,7 @@ class RemoteControlTest {
     // --- What a person can do ---
 
     private fun launch() {
-        device.executeShellCommand("am start -W -n com.ghinistreamy.tv/.MainActivity")
+        device.executeShellCommand("am start -S -W -n com.ghinistreamy.tv/.MainActivity")
     }
 
     private fun press(vararg keys: Int) = keys.forEach {
@@ -177,10 +195,6 @@ class RemoteControlTest {
         repeat(12) { if (tabs.none(::isFocused)) press(KeyEvent.KEYCODE_DPAD_UP) }
         focusOn(name)
         press(KeyEvent.KEYCODE_DPAD_CENTER)
-    }
-
-    private fun focusOnSearch() {
-        repeat(4) { if (!device.hasObject(By.res("search").focused(true))) press(KeyEvent.KEYCODE_DPAD_UP) }
     }
 
     private fun search(text: String, finds: String) {
@@ -203,12 +217,9 @@ class RemoteControlTest {
         throw AssertionError("Could not highlight \"$words\"")
     }
 
-    /** The controls hide by themselves, and come back with the time line highlighted. */
+    /** Down shows the controls if they have hidden themselves, then goes from the time line to the buttons. */
     private fun focusOnPlayerButton(name: String) {
-        repeat(4) {
-            showControls()
-            if (device.hasObject(By.focused(true).hasDescendant(By.res("position")))) press(KeyEvent.KEYCODE_DPAD_DOWN)
-        }
+        repeat(6) { if (playerButtons.none(::isFocused)) press(KeyEvent.KEYCODE_DPAD_DOWN) }
         focusOn(name)
     }
 
@@ -251,8 +262,6 @@ class RemoteControlTest {
     private fun see(what: BySelector, timeout: Long = 20_000): UiObject2 {
         val found = device.wait(Until.findObject(what), timeout)
         if (found == null) {
-            picture("missing")
-            device.dumpWindowHierarchy(File(pictures, "missing.xml"))
             throw AssertionError("Not on the screen: $what")
         }
         return found
@@ -276,6 +285,7 @@ class RemoteControlTest {
     }
 
     private companion object {
+        val playerButtons = listOf("Pause", "Play", "Sound", "Subtitles", "Next episode", "Playback details")
         val tabs = listOf("Home", "Films", "Shows", "Search", "Settings")
     }
 }
