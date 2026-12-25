@@ -1,7 +1,7 @@
 # GhiniStreamy plan
 
 GhiniStreamy is a home media server and the apps to watch it with. It is built from scratch so that every
-feature can be changed. It should replace paid streaming services for a two-person household.
+feature can be changed. It should replace paid streaming services for a small household.
 
 ## The pieces
 
