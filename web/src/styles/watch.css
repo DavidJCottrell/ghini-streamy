@@ -1,0 +1,324 @@
+/* Phone home: one film fills the screen. */
+
+.feed {
+  height: 100dvh;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+}
+
+.feed::-webkit-scrollbar {
+  display: none;
+}
+
+.slide {
+  position: relative;
+  height: 100dvh;
+  overflow: hidden;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+.slide-text {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 150px var(--side) calc(var(--tab-bar) + 14px);
+}
+
+.slide-progress {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: var(--size-smallest);
+}
+
+.slide-progress .progress {
+  flex: 1;
+}
+
+.slide-buttons {
+  display: flex;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+.slide-buttons .button-main {
+  flex: 1;
+}
+
+.slide-last {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 24px;
+  padding: 24px var(--side) calc(var(--tab-bar) + 14px);
+  background: radial-gradient(ellipse 70% 45% at 50% 0, #3a3a42, #0c0c0e00);
+}
+
+/* Laptop home: the chosen film over a grid. */
+
+.hero {
+  position: relative;
+  min-height: min(780px, 86vh);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+}
+
+/* A tall poster stretched across a laptop is too coarse to look at sharp. */
+@media (min-aspect-ratio: 1 / 1) {
+  .hero > .picture-poster,
+  .title-picture > .picture-poster,
+  .deck-card > .picture-poster,
+  .match-half > .picture-poster,
+  .next-up > .picture-poster {
+    filter: blur(28px) brightness(0.8);
+    transform: scale(1.1);
+  }
+}
+
+.hero-text {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  padding: 220px var(--side) 36px;
+}
+
+.hero-text .overview {
+  max-width: 560px;
+  font-size: 20px;
+}
+
+.hero-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  margin-top: 6px;
+}
+
+.hero-buttons .secondary {
+  margin-left: 6px;
+  font-size: var(--size-text);
+}
+
+.below-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 8px var(--side) 48px;
+}
+
+/* Lists of titles */
+
+.title-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 28px;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 24px;
+}
+
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 60px;
+  border-bottom: 1px solid var(--line);
+}
+
+.search-box:focus-within {
+  border-bottom-color: var(--text);
+}
+
+.search-box input {
+  font-size: 28px;
+  font-weight: 300;
+}
+
+.search-box .icon {
+  width: 24px;
+  height: 24px;
+}
+
+.thumbnails {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(290px, 44%), 1fr));
+  gap: 26px 18px;
+}
+
+.thumbnail {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  text-align: left;
+  text-decoration: none;
+}
+
+.thumbnail-picture {
+  position: relative;
+  display: block;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: var(--radius);
+}
+
+.thumbnail-picture .progress {
+  position: absolute;
+  inset: auto 0 0;
+}
+
+.thumbnail[aria-pressed="true"] .thumbnail-picture,
+.thumbnail:focus-visible .thumbnail-picture {
+  outline: 3px solid var(--text);
+  outline-offset: 3px;
+}
+
+.thumbnail:focus-visible {
+  outline: 0;
+}
+
+.thumbnail-name {
+  font-weight: 500;
+  line-height: 1.25;
+}
+
+.watched-mark {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 5px;
+  border-radius: 50%;
+  background: var(--button-over-art);
+}
+
+.watched-mark .icon {
+  width: 16px;
+  height: 16px;
+}
+
+@media (max-width: 799px) {
+  .library {
+    --side: 20px;
+    padding-top: calc(var(--safe-top) + 18px);
+  }
+
+  .thumbnails {
+    gap: 20px 12px;
+  }
+
+  .thumbnail-picture {
+    aspect-ratio: 4 / 3;
+  }
+
+  .thumbnail-name {
+    font-size: var(--size-smallest);
+  }
+}
+
+/* A film or show */
+
+.title-picture {
+  position: relative;
+  height: min(560px, 66dvh);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  overflow: hidden;
+}
+
+.title-picture .fade {
+  position: relative;
+  padding: 140px var(--side) 0;
+}
+
+.title-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 12px var(--side) calc(var(--safe-bottom) + 40px);
+}
+
+.title-body > .button {
+  min-height: 58px;
+}
+
+.episodes {
+  margin-top: 8px;
+}
+
+.episodes li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.episode {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 60px;
+  font-size: 18px;
+  text-decoration: none;
+}
+
+.episode-number {
+  flex: none;
+  min-width: 22px;
+  color: var(--text-quiet);
+}
+
+.episode-name {
+  flex: 1;
+  min-width: 0;
+  line-height: 1.25;
+}
+
+.episode-name .progress {
+  margin-top: 8px;
+}
+
+.episode .secondary {
+  flex: none;
+}
+
+.tick {
+  display: grid;
+  place-items: center;
+  width: var(--touch);
+  height: var(--touch);
+  margin-right: -12px;
+  color: #ffffff40;
+}
+
+.tick[aria-pressed="true"] {
+  color: var(--text);
+}
+
+@media (min-width: 800px) {
+  .title-picture {
+    height: min(720px, 78vh);
+  }
+
+  .title-body {
+    max-width: calc(720px + var(--side));
+  }
+
+  .title-body > .button {
+    align-self: flex-start;
+    min-width: 200px;
+  }
+}
