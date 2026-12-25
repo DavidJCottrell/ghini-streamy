@@ -164,6 +164,8 @@
   justify-content: center;
   flex-wrap: wrap;
   gap: 0 10px;
+  /* Just enough for everything to stay on one line on a phone. */
+  margin: 0 -14px;
 }
 
 .controls-extras .text-button {
