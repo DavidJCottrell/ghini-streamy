@@ -1,0 +1,97 @@
+package com.ghinistreamy.tv
+
+import com.ghinistreamy.tv.data.Api
+import com.ghinistreamy.tv.data.ApiException
+import com.ghinistreamy.tv.data.Episode
+import com.ghinistreamy.tv.data.Movie
+import com.ghinistreamy.tv.data.Profile
+import com.ghinistreamy.tv.data.Session
+import com.ghinistreamy.tv.data.User
+import com.ghinistreamy.tv.data.createHttpClient
+import com.ghinistreamy.tv.data.parseServerAddress
+import kotlinx.coroutines.runBlocking
+import okhttp3.Request
+import okhttp3.mockwebserver.MockResponse
+import okhttp3.mockwebserver.MockWebServer
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+class ApiTest {
+    private val server = MockWebServer()
+    private val elsewhere = MockWebServer()
+    private val person = Profile(User("u1", "sam", "Sam", "#e2725b"), "secret-token")
+    private var session = Session()
+    private val http = createHttpClient { session }
+    private val api = Api(http, { session }) { token -> session = session.signedOut(token) }
+
+    @Before
+    fun start() {
+        server.start()
+        elsewhere.start()
+        session = Session().connectedTo(server.url("/")).signedIn(person)
+    }
+
+    @After
+    fun stop() {
+        server.shutdown()
+        elsewhere.shutdown()
+    }
+
+    @Test
+    fun `home mixes films and episodes, and ignores fields added later`() = runBlocking {
+        server.enqueue(
+            MockResponse().setBody(
+                """{"continueWatching":[
+                    {"kind":"movie","id":"m1","title":"A Film","year":null,"poster":null,"brandNew":1},
+                    {"kind":"episode","id":"e1","title":"Pilot","showId":"s1","showTitle":"A Show","seasonNumber":1,"episodeNumber":2}
+                ],"nextUp":[],"recentMovies":[],"recentShows":[]}""",
+            ),
+        )
+        val (film, episode) = api.home().continueWatching
+        assertEquals("A Film", (film as Movie).title)
+        assertEquals("A Show", (episode as Episode).showTitle)
+        val request = server.takeRequest()
+        assertEquals("/api/v1/home", request.path)
+        assertEquals("Bearer secret-token", request.getHeader("Authorization"))
+    }
+
+    @Test
+    fun `the sign-in is never sent to another server`() {
+        server.enqueue(MockResponse())
+        elsewhere.enqueue(MockResponse())
+        http.newCall(Request.Builder().url(server.url("/art/1.jpg")).build()).execute().close()
+        http.newCall(Request.Builder().url(elsewhere.url("/art/1.jpg")).build()).execute().close()
+        assertEquals("Bearer secret-token", server.takeRequest().getHeader("Authorization"))
+        assertNull(elsewhere.takeRequest().getHeader("Authorization"))
+    }
+
+    @Test
+    fun `a refused sign-in signs that person out`() {
+        server.enqueue(MockResponse().setResponseCode(401).setBody("""{"error":{"code":"signed_out","message":"Sign in again."}}"""))
+        val error = assertThrows(ApiException::class.java) { runBlocking { api.home() } }
+        assertTrue(error.isSignedOut)
+        assertEquals("Sign in again.", error.message)
+        assertEquals(emptyList<Profile>(), session.profiles)
+    }
+
+    @Test
+    fun `a server that is off is explained in plain words`() {
+        server.shutdown()
+        val error = assertThrows(ApiException::class.java) { runBlocking { api.home() } }
+        assertEquals("unreachable", error.code)
+    }
+
+    @Test
+    fun `addresses can be typed the easy way`() {
+        assertEquals("http://192.168.1.20:8787/", parseServerAddress(" 192.168.1.20 ").toString())
+        assertEquals(80, parseServerAddress("192.168.1.20:80")?.port)
+        assertEquals("http://lenovo.local:9000/", parseServerAddress("http://lenovo.local:9000/").toString())
+        assertNull(parseServerAddress(""))
+        assertNull(parseServerAddress("not an address"))
+    }
+}

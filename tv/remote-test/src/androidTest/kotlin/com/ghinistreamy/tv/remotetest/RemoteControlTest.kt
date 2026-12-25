@@ -1,0 +1,302 @@
+package com.ghinistreamy.tv.remotetest
+
+import android.os.Build
+import android.view.KeyEvent
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.UiObject2
+import androidx.test.uiautomator.Until
+import java.io.File
+import java.net.HttpURLConnection
+import java.net.URL
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * Uses the app as a person would, with only the arrows, OK and Back, against the demo server running on the
+ * computer that hosts the simulated TV. It keeps a picture of every screen.
+ */
+@RunWith(AndroidJUnit4::class)
+class RemoteControlTest {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val device = UiDevice.getInstance(instrumentation)
+    private val pictures = File(instrumentation.targetContext.getExternalFilesDir(null), "pictures").apply { mkdirs() }
+    private var pictureCount = 0
+    private val server = "http://10.0.2.2:8787/api/v1"
+    private val token by lazy {
+        call("POST", "/auth/login", """{"username":"alex","password":"demo-password","client":"tv"}""").getString("token")
+    }
+
+    @Test
+    fun fromFirstLaunchToWatching() {
+        connectAndSignIn()
+        val problems = listOf<Pair<String, () -> Unit>>(
+            "browsing" to ::browseHome,
+            "watching" to ::watchAFilm,
+            "watching a converted film" to { watchFormat("Maple", finds = "Maple Street Runners") },
+            "watching a repackaged film" to { watchFormat("Below", finds = "Below the Ice") },
+            "looking around" to ::lookAround,
+            "asking who is watching" to ::askWhoIsWatching,
+        ).mapNotNull { (name, step) -> problemWith(name, step) }
+        assertEquals(emptyList<String>(), problems)
+    }
+
+    /** Each step starts from a freshly opened app, so one failure does not hide the next. */
+    private fun problemWith(name: String, step: () -> Unit): String? {
+        launch()
+        see(By.text("Keep watching"))
+        return try {
+            step()
+            null
+        } catch (error: AssertionError) {
+            picture("failed-${name.replace(' ', '-')}")
+            "$name: ${error.message}\n${error.stackTraceToString()}"
+        }
+    }
+
+    private fun connectAndSignIn() {
+        launch()
+        see(By.text("Find your server"))
+        see(By.res("address").focused(true))
+        picture("connect")
+        type("10.0.2.2")
+        press(KeyEvent.KEYCODE_ENTER)
+        approve(code())
+        see(By.text("Keep watching"))
+    }
+
+    private fun code(): String {
+        val shown = see(By.res("pairing-code").text(Regex("[A-Z0-9]{6}").toPattern()))
+        picture("pair")
+        return shown.text
+    }
+
+    private fun approve(code: String) {
+        call("POST", "/auth/pairing/approve", """{"code":"$code"}""", token)
+    }
+
+    private fun browseHome() {
+        settle()
+        picture("home")
+        press(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_RIGHT)
+        settle()
+        picture("home-new-films")
+        press(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_RIGHT)
+        settle()
+        picture("home-scrolled")
+    }
+
+    private fun watchAFilm() {
+        chooseTab("Search")
+        search("Lantern", finds = "The Lantern Keeper")
+        // Holding OK shows the film's page.
+        device.executeShellCommand("input keyevent --longpress KEYCODE_DPAD_CENTER")
+        see(By.text("Play"))
+        settle()
+        picture("film")
+
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        playsFor(3)
+        val before = position()
+        press(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_RIGHT)
+        assertTrue("Skipping did not move the film", position() >= before + 18)
+        picture("player")
+
+        focusOnPlayerButton("Subtitles")
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        see(By.text("Off ✓"))
+        picture("subtitles-menu")
+        press(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)
+        Thread.sleep(3_000)
+        picture("subtitles")
+        focusOnPlayerButton("Playback details")
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        see(By.text("The original file, untouched"))
+        picture("details")
+
+        // Close the panel and the controls, then leave.
+        press(KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_BACK)
+        see(By.text("Resume"))
+        see(By.text("Start again"))
+        picture("film-started")
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        playsFor(1)
+        assertTrue("It started from the beginning instead of resuming", position() >= 15)
+        leavePlayer()
+        press(KeyEvent.KEYCODE_BACK)
+        see(By.res("search"))
+    }
+
+    /** Plays something the server has to repackage or convert. */
+    private fun watchFormat(name: String, finds: String) {
+        chooseTab("Search")
+        search(name, finds)
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        playsFor(3)
+        picture("playing-${name.lowercase().replace(' ', '-')}")
+        leavePlayer()
+    }
+
+    private fun lookAround() {
+        chooseTab("Films")
+        settle()
+        picture("films")
+        press(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN)
+        settle()
+        picture("films-last-row")
+        chooseTab("Shows")
+        settle()
+        picture("shows")
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        see(By.textStartsWith("Season 1"))
+        settle()
+        picture("show")
+        press(KeyEvent.KEYCODE_BACK)
+        chooseTab("Settings")
+        see(By.textContains("not endorsed or certified by TMDB"))
+        picture("settings")
+    }
+
+    private fun askWhoIsWatching() {
+        chooseTab("Settings")
+        see(By.text("Sign out"))
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        see(By.text("Add someone"))
+        picture("who")
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        see(By.text("Home"))
+    }
+
+    // --- What a person can do ---
+
+    private fun launch() {
+        device.executeShellCommand("am start -S -W -n com.ghinistreamy.tv/.MainActivity")
+    }
+
+    private fun press(vararg keys: Int) = keys.forEach {
+        device.pressKeyCode(it)
+        device.waitForIdle(1_000)
+        Thread.sleep(250)
+        assertNotNull("Nothing is highlighted after ${KeyEvent.keyCodeToString(it)}", see(By.focused(true)))
+    }
+
+    private fun type(text: String) {
+        device.executeShellCommand("input text ${text.replace(" ", "%s")}")
+        Thread.sleep(500)
+    }
+
+    private fun chooseTab(name: String) {
+        repeat(12) { if (tabs.none(::isFocused)) press(KeyEvent.KEYCODE_DPAD_UP) }
+        focusOn(name)
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+    }
+
+    private fun search(text: String, finds: String) {
+        see(By.res("search").focused(true))
+        repeat(30) { device.pressKeyCode(KeyEvent.KEYCODE_DEL) }
+        type(text)
+        see(By.text(finds))
+        // The keyboard's own search button, which goes on to the results.
+        press(KeyEvent.KEYCODE_ENTER)
+    }
+
+    /** Moves right, then left, until the words are highlighted. */
+    private fun focusOn(words: String) {
+        for (key in listOf(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_LEFT)) {
+            repeat(6) {
+                if (isFocused(words)) return
+                press(key)
+                // What the test can read lags a little behind the screen.
+                Thread.sleep(400)
+            }
+        }
+        throw AssertionError("Could not highlight \"$words\"")
+    }
+
+    /** Down shows the controls if they have hidden themselves, then goes from the time line to the buttons. */
+    private fun focusOnPlayerButton(name: String) {
+        repeat(6) { if (playerButtons.none(::isFocused)) press(KeyEvent.KEYCODE_DPAD_DOWN) }
+        focusOn(name)
+    }
+
+    private fun isFocused(words: String): Boolean {
+        forgetWhatWasRead()
+        return device.hasObject(By.focused(true).hasDescendant(By.text(words))) ||
+            device.hasObject(By.focused(true).text(words))
+    }
+
+    /** Android keeps a copy of the screen for tests, which can go on saying that the previous button is highlighted. */
+    private fun forgetWhatWasRead() {
+        if (Build.VERSION.SDK_INT >= 34) instrumentation.uiAutomation.clearCache()
+    }
+
+    private fun showControls() {
+        if (!device.hasObject(By.res("position"))) press(KeyEvent.KEYCODE_DPAD_UP)
+    }
+
+    private fun position(): Int {
+        showControls()
+        val (hours, minutes, seconds) = see(By.res("position")).text.split(':').map(String::toInt)
+        return hours * 3600 + minutes * 60 + seconds
+    }
+
+    private fun playsFor(seconds: Int) {
+        see(By.res("position"), timeout = 60_000)
+        val start = position()
+        val deadline = System.currentTimeMillis() + 60_000
+        while (position() < start + seconds) {
+            if (System.currentTimeMillis() > deadline) {
+                picture("stuck")
+                focusOnPlayerButton("Playback details")
+                press(KeyEvent.KEYCODE_DPAD_CENTER)
+                picture("stuck-details")
+                throw AssertionError("The film is not moving. It is still at $start seconds.")
+            }
+            Thread.sleep(500)
+        }
+    }
+
+    private fun leavePlayer() {
+        repeat(3) {
+            if (device.hasObject(By.res("film"))) press(KeyEvent.KEYCODE_BACK)
+        }
+        assertEquals("Back did not leave the film", false, device.hasObject(By.res("film")))
+    }
+
+    private fun see(what: BySelector, timeout: Long = 20_000): UiObject2 {
+        val found = device.wait(Until.findObject(what), timeout)
+        if (found == null) {
+            throw AssertionError("Not on the screen: $what")
+        }
+        return found
+    }
+
+    /** Artwork fades in. */
+    private fun settle() = Thread.sleep(2_000)
+
+    private fun picture(name: String) {
+        device.takeScreenshot(File(pictures, "%02d-%s.png".format(++pictureCount, name)))
+    }
+
+    private fun call(method: String, path: String, body: String, token: String? = null): JSONObject {
+        val connection = URL(server + path).openConnection() as HttpURLConnection
+        connection.requestMethod = method
+        connection.doOutput = true
+        connection.setRequestProperty("Content-Type", "application/json")
+        if (token != null) connection.setRequestProperty("Authorization", "Bearer $token")
+        connection.outputStream.use { it.write(body.toByteArray()) }
+        return JSONObject(connection.inputStream.bufferedReader().readText())
+    }
+
+    private companion object {
+        val playerButtons = listOf("Pause", "Play", "Sound", "Subtitles", "Next episode", "Playback details")
+        val tabs = listOf("Home", "Films", "Shows", "Search", "Settings")
+    }
+}

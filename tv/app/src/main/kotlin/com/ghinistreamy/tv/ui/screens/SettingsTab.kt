@@ -1,0 +1,71 @@
+package com.ghinistreamy.tv.ui.screens
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.tv.material3.Text
+import com.ghinistreamy.tv.BuildConfig
+import com.ghinistreamy.tv.R
+import com.ghinistreamy.tv.ui.PillButton
+import com.ghinistreamy.tv.ui.rememberFocusMemory
+import com.ghinistreamy.tv.ui.remembersFocus
+import com.ghinistreamy.tv.ui.services
+import com.ghinistreamy.tv.ui.theme.Colors
+import com.ghinistreamy.tv.ui.theme.Sizes
+import com.ghinistreamy.tv.ui.theme.Type
+import kotlinx.coroutines.launch
+
+@Composable
+fun SettingsTab() {
+    val services = services
+    val session by services.sessions.session.collectAsStateWithLifecycle()
+    val profile = session.active ?: return
+    val focus = rememberFocusMemory(first = "switch")
+
+    Column(
+        Modifier.fillMaxSize().padding(horizontal = Sizes.edge, vertical = Sizes.top),
+        verticalArrangement = Arrangement.spacedBy(Sizes.gap, Alignment.Bottom),
+    ) {
+        Text(profile.user.displayName, style = Type.film)
+        Row(horizontalArrangement = Arrangement.spacedBy(Sizes.gap)) {
+            PillButton(
+                "Switch or add a person",
+                onClick = { services.sessions.update { it.copy(activeUserId = null) } },
+                modifier = Modifier.remembersFocus(focus, "switch"),
+            )
+            PillButton(
+                "Sign out",
+                onClick = {
+                    services.sessions.update { it.signedOut(profile.token) }
+                    // The TV has already forgotten the sign-in, so it does not matter if this fails.
+                    services.background.launch { runCatching { services.api.signOut(profile) } }
+                },
+            )
+        }
+        Column(Modifier.padding(top = Sizes.largeGap), verticalArrangement = Arrangement.spacedBy(Sizes.smallGap)) {
+            Text("About", style = Type.row)
+            Text(
+                "GhiniStreamy for TV ${BuildConfig.VERSION_NAME}, connected to ${session.serverUrl?.host}",
+                color = Colors.secondaryText,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(Sizes.gap), verticalAlignment = Alignment.CenterVertically) {
+                Image(painterResource(R.drawable.tmdb_logo), contentDescription = "TMDB", Modifier.size(48.dp))
+                Text(
+                    "This product uses the TMDB API but is not endorsed or certified by TMDB.",
+                    color = Colors.secondaryText,
+                )
+            }
+        }
+    }
+}

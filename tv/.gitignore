@@ -1,0 +1,10 @@
+.gradle/
+.kotlin/
+build/
+local.properties
+*.jks
+*.keystore
+*.apk
+
+# The repository ignores folders called data, which is also the name of a package here.
+!app/src/main/kotlin/**/data/
