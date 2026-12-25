@@ -20,7 +20,6 @@ android {
         targetSdk = 36
         versionCode = providers.environmentVariable("TV_BUILD_NUMBER").orNull?.toInt() ?: 1
         versionName = "0.1.$versionCode"
-        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     signingConfigs {
@@ -43,7 +42,7 @@ android {
         }
     }
 
-    // The simulated TV test runs against the same shrunk build that goes on the real TV.
+    // What is tested is what goes on the TV.
     testBuildType = "release"
 
     buildFeatures {
@@ -91,8 +90,4 @@ dependencies {
 
     testImplementation(libs.junit)
     testImplementation(libs.okhttp.mockwebserver)
-
-    androidTestImplementation(libs.androidx.test.runner)
-    androidTestImplementation(libs.androidx.test.junit)
-    androidTestImplementation(libs.androidx.test.uiautomator)
 }

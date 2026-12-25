@@ -17,7 +17,7 @@ permissions:
 
 jobs:
   build:
-    name: Build and test
+    name: Build
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     defaults:
@@ -30,6 +30,8 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: false
 
       - name: Use the signing key, if there is one
         env:
@@ -41,17 +43,10 @@ jobs:
           echo "TV_SIGNING_KEY_FILE=$RUNNER_TEMP/tv.keystore" >> "$GITHUB_ENV"
           echo "TV_SIGNING_PASSWORD=$PASSWORD" >> "$GITHUB_ENV"
 
-      - name: Build, test and check
+      - name: Build
         env:
           TV_BUILD_NUMBER: ${{ github.run_number }}
-        run: ./gradlew --continue :app:assembleRelease :app:assembleReleaseAndroidTest :app:testReleaseUnitTest :app:lintRelease
-
-      - name: Keep the reports
-        if: failure()
-        uses: actions/upload-artifact@v7
-        with:
-          name: reports
-          path: tv/app/build/reports
+        run: ./gradlew :app:assembleRelease :remote-test:assembleDebugAndroidTest
 
       - name: Keep the app
         uses: actions/upload-artifact@v7
@@ -63,7 +58,31 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: simulated-tv-test
-          path: tv/app/build/outputs/apk/androidTest/release/app-release-androidTest.apk
+          path: tv/remote-test/build/outputs/apk/androidTest/debug/remote-test-debug-androidTest.apk
+
+  check:
+    name: Test and check the code
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: tv
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+        with:
+          cache-read-only: false
+      - run: ./gradlew --continue :app:testReleaseUnitTest :app:lintRelease
+      - name: Keep the reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports
+          path: tv/app/build/reports
 
   simulated-tv:
     name: Use it on a simulated TV
@@ -75,7 +94,7 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: 22
-      - uses: actions/download-artifact@v7
+      - uses: actions/download-artifact@v8
         with:
           path: apk
           merge-multiple: true
@@ -112,3 +131,22 @@ jobs:
           path: |
             pictures
             ${{ runner.temp }}/demo.log
+
+  release:
+    name: Offer it for download
+    needs: [build, check, simulated-tv]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: ghinistreamy-tv
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mv app-release.apk ghinistreamy-tv.apk
+          gh release create "tv-${{ github.run_number }}" ghinistreamy-tv.apk --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "TV app 0.1.${{ github.run_number }}" --notes "How to install it: tv/README.md"

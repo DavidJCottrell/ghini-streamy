@@ -14,3 +14,4 @@ dependencyResolutionManagement {
 }
 rootProject.name = "GhiniStreamyTv"
 include(":app")
+include(":remote-test")

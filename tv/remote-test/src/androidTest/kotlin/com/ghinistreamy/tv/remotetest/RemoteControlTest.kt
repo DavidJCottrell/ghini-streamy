@@ -1,6 +1,5 @@
-package com.ghinistreamy.tv
+package com.ghinistreamy.tv.remotetest
 
-import android.content.Intent
 import android.view.KeyEvent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -163,10 +162,7 @@ class RemoteControlTest {
     // --- What a person can do ---
 
     private fun launch() {
-        val context = instrumentation.targetContext
-        context.startActivity(
-            Intent(context, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK),
-        )
+        device.executeShellCommand("am start -W -n com.ghinistreamy.tv/.MainActivity")
     }
 
     private fun press(vararg keys: Int) = keys.forEach {
