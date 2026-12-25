@@ -1,0 +1,5532 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "GhiniStreamy API",
+    "version": "0.1.0",
+    "description": "Generated from server/src/api/contract.ts. See docs/api.md for the guide."
+  },
+  "paths": {
+    "/api/v1/server": {
+      "get": {
+        "operationId": "getServer",
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Identify the server and check whether it has been set up",
+        "security": [],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerInfo"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/setup": {
+      "post": {
+        "operationId": "setup",
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Create the first account, which is an admin, and sign in on the web",
+        "description": "Only works once. Afterwards it answers 409 `already_set_up`.",
+        "security": [],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetupRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/login": {
+      "post": {
+        "operationId": "login",
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Sign in with a username and password",
+        "security": [],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LoginRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/logout": {
+      "post": {
+        "operationId": "logout",
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Sign this device out",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/me": {
+      "get": {
+        "operationId": "getMe",
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "The signed-in person",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateMe",
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Change your display name or colour",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateMeRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/password": {
+      "post": {
+        "operationId": "changePassword",
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Change your password and sign out your other devices",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangePasswordRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/devices": {
+      "get": {
+        "operationId": "listDevices",
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Devices you are signed in on",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Device"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/devices/{id}": {
+      "delete": {
+        "operationId": "removeDevice",
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Sign one of your devices out",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/pairing": {
+      "post": {
+        "operationId": "startPairing",
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "TV: get a code to show on screen",
+        "description": "Signing in on a TV without typing a password. The TV shows the code, the person enters it in the web app, and the TV polls until it is approved.",
+        "security": [],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "deviceName"
+                ],
+                "properties": {
+                  "deviceName": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 60
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PairingStart"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/pairing/poll": {
+      "post": {
+        "operationId": "pollPairing",
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "TV: ask whether the code has been approved",
+        "security": [],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "secret"
+                ],
+                "properties": {
+                  "secret": {
+                    "type": "string",
+                    "maxLength": 100
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PairingStatus"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/pairing/approve": {
+      "post": {
+        "operationId": "approvePairing",
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Web: sign a TV in as you, using the code it shows",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "code"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "maxLength": 12
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "deviceName"
+                  ],
+                  "properties": {
+                    "deviceName": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users": {
+      "get": {
+        "operationId": "listUsers",
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Everyone with an account",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/User"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createUser",
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Add an account",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateUserRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/User"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/users/{id}": {
+      "delete": {
+        "operationId": "deleteUser",
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Delete an account with its progress and swipes. You cannot delete your own.",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/home": {
+      "get": {
+        "operationId": "getHome",
+        "tags": [
+          "Library"
+        ],
+        "summary": "Rows for a home screen, personal to the signed-in person",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Home"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/movies": {
+      "get": {
+        "operationId": "listMovies",
+        "tags": [
+          "Library"
+        ],
+        "summary": "Browse films",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "const": "title"
+                },
+                {
+                  "type": "string",
+                  "const": "added"
+                },
+                {
+                  "type": "string",
+                  "const": "year"
+                },
+                {
+                  "type": "string",
+                  "const": "rating"
+                },
+                {
+                  "type": "string",
+                  "const": "random"
+                }
+              ],
+              "default": "title",
+              "description": "`title` runs A to Z. The others run newest or highest first."
+            }
+          },
+          {
+            "name": "genre",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 60
+            }
+          },
+          {
+            "name": "watched",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Leave out for everything"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 60
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MoviePage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/movies/{id}": {
+      "get": {
+        "operationId": "getMovie",
+        "tags": [
+          "Library"
+        ],
+        "summary": "Everything about one film",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MovieDetail"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shows": {
+      "get": {
+        "operationId": "listShows",
+        "tags": [
+          "Library"
+        ],
+        "summary": "Browse shows",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "sort",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "const": "title"
+                },
+                {
+                  "type": "string",
+                  "const": "added"
+                },
+                {
+                  "type": "string",
+                  "const": "year"
+                },
+                {
+                  "type": "string",
+                  "const": "rating"
+                },
+                {
+                  "type": "string",
+                  "const": "random"
+                }
+              ],
+              "default": "title",
+              "description": "`title` runs A to Z. The others run newest or highest first."
+            }
+          },
+          {
+            "name": "genre",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 60
+            }
+          },
+          {
+            "name": "watched",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Leave out for everything"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 60
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShowPage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/shows/{id}": {
+      "get": {
+        "operationId": "getShow",
+        "tags": [
+          "Library"
+        ],
+        "summary": "One show with all its seasons and episodes",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShowDetail"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/episodes/{id}": {
+      "get": {
+        "operationId": "getEpisode",
+        "tags": [
+          "Library"
+        ],
+        "summary": "One episode, with its neighbours for autoplay",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EpisodeDetail"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/genres": {
+      "get": {
+        "operationId": "listGenres",
+        "tags": [
+          "Library"
+        ],
+        "summary": "Genres in use, with how many titles each has",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "const": "movie"
+                },
+                {
+                  "type": "string",
+                  "const": "show"
+                }
+              ]
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": [
+                      "name",
+                      "count"
+                    ],
+                    "properties": {
+                      "name": {
+                        "type": "string"
+                      },
+                      "count": {
+                        "type": "integer"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/search": {
+      "get": {
+        "operationId": "search",
+        "tags": [
+          "Library"
+        ],
+        "summary": "Search films, shows and episodes by name, and films and shows by cast",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResults"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/items/{id}/watched": {
+      "put": {
+        "operationId": "setWatched",
+        "tags": [
+          "Library"
+        ],
+        "summary": "Mark a film, an episode or a whole show as watched or not watched",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetWatchedRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/playbacks": {
+      "post": {
+        "operationId": "startPlayback",
+        "tags": [
+          "Playback"
+        ],
+        "summary": "Get something playable for this device",
+        "description": "Say what the device can play and the server picks the gentlest route. To change audio track, quality or burned-in subtitles, start a new playback at the current position and stop the old one.",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StartPlaybackRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Playback"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/playbacks/{id}/progress": {
+      "post": {
+        "operationId": "reportProgress",
+        "tags": [
+          "Playback"
+        ],
+        "summary": "Save the position. Send every 10 seconds, and on pause and seek.",
+        "description": "Also keeps the playback alive: after 5 minutes with neither progress nor video requests it ends. A paused player should keep sending this.",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaybackProgressRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/playbacks/{id}/stop": {
+      "post": {
+        "operationId": "stopPlayback",
+        "tags": [
+          "Playback"
+        ],
+        "summary": "Save the final position and free the server",
+        "description": "A POST so that a closing web page can use `navigator.sendBeacon` with a JSON Blob.",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaybackProgressRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/swipe/rounds": {
+      "get": {
+        "operationId": "listRounds",
+        "tags": [
+          "Swiping"
+        ],
+        "summary": "Rounds you are part of, newest first",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SwipeRound"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createRound",
+        "tags": [
+          "Swiping"
+        ],
+        "summary": "Start a round. Everyone gets the same films in the same shuffled order.",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateSwipeRoundRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SwipeRound"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/swipe/rounds/{id}": {
+      "get": {
+        "operationId": "getRound",
+        "tags": [
+          "Swiping"
+        ],
+        "summary": "One round and how far each person has got",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SwipeRound"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/swipe/rounds/{id}/cards": {
+      "get": {
+        "operationId": "getCards",
+        "tags": [
+          "Swiping"
+        ],
+        "summary": "The next films you have not swiped on",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 10
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SwipeCards"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/swipe/rounds/{id}/votes/{movieId}": {
+      "put": {
+        "operationId": "vote",
+        "tags": [
+          "Swiping"
+        ],
+        "summary": "Swipe on a film. Sending it again changes the vote.",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "movieId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VoteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VoteResponse"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "undoVote",
+        "tags": [
+          "Swiping"
+        ],
+        "summary": "Undo a swipe, which puts the film back in your pile",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "movieId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SwipeRound"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/swipe/rounds/{id}/matches": {
+      "get": {
+        "operationId": "getMatches",
+        "tags": [
+          "Swiping"
+        ],
+        "summary": "Films everyone swiped right on, newest match first",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Movie"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/swipe/rounds/{id}/close": {
+      "post": {
+        "operationId": "closeRound",
+        "tags": [
+          "Swiping"
+        ],
+        "summary": "End a round. Its matches stay available.",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SwipeRound"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/review": {
+      "get": {
+        "operationId": "getReview",
+        "tags": [
+          "Needs checking"
+        ],
+        "summary": "New files and library titles that need a person to identify them",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Review"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/metadata/search": {
+      "get": {
+        "operationId": "searchMetadata",
+        "tags": [
+          "Needs checking"
+        ],
+        "summary": "Look a film or show up on TMDB",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "kind",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "const": "movie"
+                },
+                {
+                  "type": "string",
+                  "const": "show"
+                }
+              ]
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            }
+          },
+          {
+            "name": "year",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MetadataResult"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/review/inbox/{id}/file": {
+      "post": {
+        "operationId": "fileInboxItem",
+        "tags": [
+          "Needs checking"
+        ],
+        "summary": "Say what an Inbox file is, and move it into the library",
+        "description": "Answers straight away. Moving a large file continues in the background.",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FileInboxItemRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/titles/{id}/match": {
+      "post": {
+        "operationId": "matchTitle",
+        "tags": [
+          "Needs checking"
+        ],
+        "summary": "Correct what a film or show in the library is",
+        "description": "If that film or show is already in the library, the two are joined and `id` changes.",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MatchTitleRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "required": [
+                    "id"
+                  ],
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/status": {
+      "get": {
+        "operationId": "getStatus",
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Scan progress, drives and what is playing",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ServerStatus"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/scan": {
+      "post": {
+        "operationId": "startScan",
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Look for new and removed files now",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/settings": {
+      "get": {
+        "operationId": "getSettings",
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Server settings",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Settings"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateSettings",
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Change server settings",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSettingsRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Settings"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/format-report": {
+      "get": {
+        "operationId": "getFormatReport",
+        "tags": [
+          "Admin"
+        ],
+        "summary": "What formats the library uses, and how well they suit each device",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FormatReport"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/events": {
+      "get": {
+        "operationId": "streamEvents",
+        "tags": [
+          "Live events"
+        ],
+        "summary": "Server-sent events. The data of each message is one LiveEvent as JSON.",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "A stream that stays open",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveEvent"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "ApiError": {
+        "type": "object",
+        "required": [
+          "error"
+        ],
+        "properties": {
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "description": "Stable identifier for programs, such as `not_found`"
+              },
+              "message": {
+                "type": "string",
+                "description": "Plain-English explanation, safe to show to a person"
+              }
+            }
+          }
+        },
+        "title": "ApiError"
+      },
+      "Artwork": {
+        "type": "object",
+        "required": [
+          "small",
+          "medium",
+          "large"
+        ],
+        "properties": {
+          "small": {
+            "type": "string"
+          },
+          "medium": {
+            "type": "string"
+          },
+          "large": {
+            "type": "string"
+          }
+        },
+        "title": "Artwork",
+        "description": "Paths on this server, needing the same sign-in as the API. Posters are about 342, 500 and 780 pixels wide, and backdrops 300, 780 and 1280. Photos and stills have fewer sizes, so `medium` and `large` can be the same."
+      },
+      "Capabilities": {
+        "type": "object",
+        "required": [
+          "containers",
+          "videoCodecs",
+          "audioCodecs",
+          "hdr"
+        ],
+        "properties": {
+          "containers": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "File types the player opens directly, such as `mp4`, `mkv`, `webm`, `ts`"
+          },
+          "videoCodecs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Any of `h264`, `hevc`, `av1`, `vp9`, `mpeg2video`"
+          },
+          "audioCodecs": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Any of `aac`, `mp3`, `ac3`, `eac3`, `flac`, `opus`, `dts`, `truehd`"
+          },
+          "hdr": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "const": "hdr10"
+                },
+                {
+                  "type": "string",
+                  "const": "hlg"
+                },
+                {
+                  "type": "string",
+                  "const": "dolby-vision"
+                }
+              ]
+            },
+            "description": "HDR kinds the screen can show. Leave empty for an ordinary screen."
+          },
+          "tenBitH264": {
+            "type": "boolean",
+            "default": false
+          },
+          "maxHeight": {
+            "type": "integer",
+            "minimum": 144,
+            "description": "Largest picture height to send, such as 1080"
+          },
+          "maxBitrateKbps": {
+            "type": "integer",
+            "minimum": 200,
+            "description": "Useful on mobile data. Leave out at home."
+          },
+          "maxAudioChannels": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 8,
+            "default": 2
+          },
+          "switchesTracks": {
+            "type": "boolean",
+            "default": false,
+            "description": "True when the player can pick any audio or subtitle track inside the original file by itself. ExoPlayer can, browsers cannot."
+          },
+          "imageSubtitles": {
+            "type": "boolean",
+            "default": false,
+            "description": "True when the player can draw picture-based subtitles (PGS, VobSub) by itself"
+          }
+        },
+        "title": "Capabilities"
+      },
+      "CastMember": {
+        "type": "object",
+        "required": [
+          "name",
+          "character",
+          "photo"
+        ],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "character": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "photo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Artwork"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "CastMember"
+      },
+      "ChangePasswordRequest": {
+        "type": "object",
+        "required": [
+          "currentPassword",
+          "newPassword"
+        ],
+        "properties": {
+          "currentPassword": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "newPassword": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 200
+          }
+        },
+        "title": "ChangePasswordRequest"
+      },
+      "CreateSwipeRoundRequest": {
+        "type": "object",
+        "required": [
+          "participantIds"
+        ],
+        "properties": {
+          "participantIds": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "User id",
+              "minLength": 1,
+              "maxLength": 64
+            },
+            "minItems": 2,
+            "maxItems": 10,
+            "description": "Everyone taking part, including you"
+          },
+          "filters": {
+            "$ref": "#/components/schemas/SwipeFilters"
+          }
+        },
+        "title": "CreateSwipeRoundRequest"
+      },
+      "CreateUserRequest": {
+        "type": "object",
+        "required": [
+          "username",
+          "displayName",
+          "password"
+        ],
+        "properties": {
+          "username": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 32,
+            "pattern": "^[A-Za-z0-9._-]+$"
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 200
+          },
+          "isAdmin": {
+            "type": "boolean"
+          }
+        },
+        "title": "CreateUserRequest"
+      },
+      "Device": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "client",
+          "createdAt",
+          "lastSeenAt",
+          "current"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Device id",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "name": {
+            "type": "string"
+          },
+          "client": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "web"
+              },
+              {
+                "type": "string",
+                "const": "tv"
+              }
+            ],
+            "description": "`web` receives an HttpOnly cookie. `tv` receives a token to send as `Authorization: Bearer <token>`."
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "ISO 8601 date and time, in UTC"
+          },
+          "lastSeenAt": {
+            "type": "string",
+            "description": "ISO 8601 date and time, in UTC"
+          },
+          "current": {
+            "type": "boolean",
+            "description": "True for the device making this request"
+          }
+        },
+        "title": "Device"
+      },
+      "Episode": {
+        "type": "object",
+        "required": [
+          "kind",
+          "id",
+          "showId",
+          "showTitle",
+          "seasonNumber",
+          "episodeNumber",
+          "title",
+          "overview",
+          "airDate",
+          "runtimeMinutes",
+          "still",
+          "showPoster",
+          "showBackdrop",
+          "quality",
+          "watchState"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "episode"
+          },
+          "id": {
+            "type": "string",
+            "description": "Episode id",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "showId": {
+            "type": "string",
+            "description": "Show id",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "showTitle": {
+            "type": "string"
+          },
+          "seasonNumber": {
+            "type": "integer",
+            "description": "0 means specials"
+          },
+          "episodeNumber": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "overview": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "airDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "runtimeMinutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "still": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Artwork"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "showPoster": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Artwork"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "showBackdrop": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Artwork"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quality": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Quality"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "watchState": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WatchState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "Episode"
+      },
+      "EpisodeDetail": {
+        "type": "object",
+        "required": [
+          "kind",
+          "id",
+          "showId",
+          "showTitle",
+          "seasonNumber",
+          "episodeNumber",
+          "title",
+          "overview",
+          "airDate",
+          "runtimeMinutes",
+          "still",
+          "showPoster",
+          "showBackdrop",
+          "quality",
+          "watchState",
+          "files",
+          "previousEpisodeId",
+          "nextEpisodeId"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "episode"
+          },
+          "id": {
+            "type": "string",
+            "description": "Episode id",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "showId": {
+            "type": "string",
+            "description": "Show id",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "showTitle": {
+            "type": "string"
+          },
+          "seasonNumber": {
+            "type": "integer",
+            "description": "0 means specials"
+          },
+          "episodeNumber": {
+            "type": "integer"
+          },
+          "title": {
+            "type": "string"
+          },
+          "overview": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "airDate": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "runtimeMinutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "still": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Artwork"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "showPoster": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Artwork"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "showBackdrop": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Artwork"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quality": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Quality"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "watchState": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WatchState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MediaFile"
+            }
+          },
+          "previousEpisodeId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "nextEpisodeId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "EpisodeDetail"
+      },
+      "FileInboxItemRequest": {
+        "type": "object",
+        "required": [
+          "kind"
+        ],
+        "properties": {
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "movie"
+              },
+              {
+                "type": "string",
+                "const": "show"
+              }
+            ]
+          },
+          "tmdbId": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Needed when there is no `tmdbId`"
+          },
+          "year": {
+            "type": "integer",
+            "minimum": 1870,
+            "maximum": 2200
+          },
+          "seasonNumber": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 999
+          },
+          "episodeNumbers": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9999
+            },
+            "minItems": 1,
+            "maxItems": 20
+          }
+        },
+        "title": "FileInboxItemRequest"
+      },
+      "FormatReport": {
+        "type": "object",
+        "required": [
+          "generatedAt",
+          "fileCount",
+          "totalBytes",
+          "totalHours",
+          "containers",
+          "videoCodecs",
+          "resolutions",
+          "hdr",
+          "audioCodecs",
+          "subtitleFormats",
+          "playability",
+          "unreadable"
+        ],
+        "properties": {
+          "generatedAt": {
+            "type": "string",
+            "description": "ISO 8601 date and time, in UTC"
+          },
+          "fileCount": {
+            "type": "integer"
+          },
+          "totalBytes": {
+            "type": "number"
+          },
+          "totalHours": {
+            "type": "number"
+          },
+          "containers": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "files"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "files": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "videoCodecs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "files"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "files": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "resolutions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "files"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "files": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "hdr": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "files"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "files": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "audioCodecs": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "files"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "files": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "subtitleFormats": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "name",
+                "files"
+              ],
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "files": {
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "playability": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "device",
+                "direct",
+                "remux",
+                "transcode"
+              ],
+              "properties": {
+                "device": {
+                  "type": "string"
+                },
+                "direct": {
+                  "type": "integer"
+                },
+                "remux": {
+                  "type": "integer"
+                },
+                "transcode": {
+                  "type": "integer"
+                }
+              }
+            },
+            "description": "Estimates from typical devices, not measurements"
+          },
+          "unreadable": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "path",
+                "message"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "message": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "title": "FormatReport"
+      },
+      "Guess": {
+        "type": "object",
+        "required": [
+          "kind",
+          "title",
+          "year",
+          "seasonNumber",
+          "episodeNumbers"
+        ],
+        "properties": {
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "movie"
+              },
+              {
+                "type": "string",
+                "const": "show"
+              }
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "seasonNumber": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "episodeNumbers": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            }
+          }
+        },
+        "title": "Guess",
+        "description": "What the file name appears to say"
+      },
+      "Home": {
+        "type": "object",
+        "required": [
+          "continueWatching",
+          "nextUp",
+          "recentMovies",
+          "recentShows"
+        ],
+        "properties": {
+          "continueWatching": {
+            "type": "array",
+            "items": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/Movie"
+                },
+                {
+                  "$ref": "#/components/schemas/Episode"
+                }
+              ]
+            },
+            "description": "Part-watched films and episodes, most recent first"
+          },
+          "nextUp": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Episode"
+            },
+            "description": "The next episode of each show in progress"
+          },
+          "recentMovies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Movie"
+            }
+          },
+          "recentShows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Show"
+            }
+          }
+        },
+        "title": "Home"
+      },
+      "InboxItem": {
+        "type": "object",
+        "required": [
+          "id",
+          "fileName",
+          "sizeBytes",
+          "status",
+          "reason",
+          "guess",
+          "suggestions"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Inbox item id",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "fileName": {
+            "type": "string",
+            "description": "Path inside the Inbox folder"
+          },
+          "sizeBytes": {
+            "type": "number"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "arriving"
+              },
+              {
+                "type": "string",
+                "const": "needs-checking"
+              },
+              {
+                "type": "string",
+                "const": "filing"
+              },
+              {
+                "type": "string",
+                "const": "failed"
+              }
+            ],
+            "description": "`arriving` means the file is still being copied in"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Why a person is needed, in plain English"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "guess": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Guess"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "suggestions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MetadataResult"
+            }
+          }
+        },
+        "title": "InboxItem"
+      },
+      "LiveEvent": {
+        "anyOf": [
+          {
+            "type": "object",
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "library.changed"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "review.changed"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "type",
+              "round"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "swipe.round"
+              },
+              "round": {
+                "$ref": "#/components/schemas/SwipeRound"
+              }
+            }
+          },
+          {
+            "type": "object",
+            "required": [
+              "type",
+              "roundId",
+              "movie"
+            ],
+            "properties": {
+              "type": {
+                "type": "string",
+                "const": "swipe.match"
+              },
+              "roundId": {
+                "type": "string"
+              },
+              "movie": {
+                "$ref": "#/components/schemas/Movie"
+              }
+            }
+          }
+        ],
+        "title": "LiveEvent"
+      },
+      "LoginRequest": {
+        "type": "object",
+        "required": [
+          "username",
+          "password",
+          "client"
+        ],
+        "properties": {
+          "username": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "password": {
+            "type": "string",
+            "maxLength": 200
+          },
+          "client": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "web"
+              },
+              {
+                "type": "string",
+                "const": "tv"
+              }
+            ],
+            "description": "`web` receives an HttpOnly cookie. `tv` receives a token to send as `Authorization: Bearer <token>`."
+          },
+          "deviceName": {
+            "type": "string",
+            "maxLength": 60,
+            "description": "Shown in the list of devices"
+          }
+        },
+        "title": "LoginRequest"
+      },
+      "LoginResponse": {
+        "type": "object",
+        "required": [
+          "user",
+          "token"
+        ],
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/User"
+          },
+          "token": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Only set when `client` is `tv`"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "LoginResponse"
+      },
+      "MatchTitleRequest": {
+        "type": "object",
+        "required": [
+          "tmdbId"
+        ],
+        "properties": {
+          "tmdbId": {
+            "type": "integer",
+            "minimum": 1
+          }
+        },
+        "title": "MatchTitleRequest"
+      },
+      "MediaFile": {
+        "type": "object",
+        "required": [
+          "id",
+          "fileName",
+          "container",
+          "sizeBytes",
+          "durationSeconds",
+          "width",
+          "height",
+          "videoCodec",
+          "quality",
+          "audioTracks",
+          "subtitleTracks"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "File id",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "fileName": {
+            "type": "string"
+          },
+          "container": {
+            "type": "string"
+          },
+          "sizeBytes": {
+            "type": "number"
+          },
+          "durationSeconds": {
+            "type": "number",
+            "minimum": 0
+          },
+          "width": {
+            "type": "integer"
+          },
+          "height": {
+            "type": "integer"
+          },
+          "videoCodec": {
+            "type": "string"
+          },
+          "quality": {
+            "$ref": "#/components/schemas/Quality"
+          },
+          "audioTracks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Track"
+            }
+          },
+          "subtitleTracks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Track"
+            }
+          }
+        },
+        "title": "MediaFile"
+      },
+      "MetadataResult": {
+        "type": "object",
+        "required": [
+          "tmdbId",
+          "kind",
+          "title",
+          "year",
+          "overview",
+          "poster"
+        ],
+        "properties": {
+          "tmdbId": {
+            "type": "integer"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "movie"
+              },
+              {
+                "type": "string",
+                "const": "show"
+              }
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "overview": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "poster": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Artwork"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "MetadataResult"
+      },
+      "Movie": {
+        "type": "object",
+        "required": [
+          "kind",
+          "id",
+          "title",
+          "year",
+          "genres",
+          "certification",
+          "rating",
+          "poster",
+          "backdrop",
+          "addedAt",
+          "matched",
+          "runtimeMinutes",
+          "quality",
+          "watchState"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "movie"
+          },
+          "id": {
+            "type": "string",
+            "description": "Title id",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "title": {
+            "type": "string"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "genres": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "certification": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Age rating for the configured country, such as `15`"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": "TMDB score out of 10"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "poster": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Artwork"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "backdrop": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Artwork"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "addedAt": {
+            "type": "string",
+            "description": "ISO 8601 date and time, in UTC"
+          },
+          "matched": {
+            "type": "boolean",
+            "description": "False when details are only a guess from the file name"
+          },
+          "runtimeMinutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quality": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Quality"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "watchState": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WatchState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "Movie"
+      },
+      "MovieDetail": {
+        "type": "object",
+        "required": [
+          "kind",
+          "id",
+          "title",
+          "year",
+          "genres",
+          "certification",
+          "rating",
+          "poster",
+          "backdrop",
+          "addedAt",
+          "matched",
+          "runtimeMinutes",
+          "quality",
+          "watchState",
+          "overview",
+          "tagline",
+          "originalTitle",
+          "cast",
+          "directors",
+          "files"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "movie"
+          },
+          "id": {
+            "type": "string",
+            "description": "Title id",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "title": {
+            "type": "string"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "genres": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "certification": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Age rating for the configured country, such as `15`"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": "TMDB score out of 10"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "poster": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Artwork"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "backdrop": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Artwork"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "addedAt": {
+            "type": "string",
+            "description": "ISO 8601 date and time, in UTC"
+          },
+          "matched": {
+            "type": "boolean",
+            "description": "False when details are only a guess from the file name"
+          },
+          "runtimeMinutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quality": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Quality"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "watchState": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WatchState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "overview": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tagline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "originalTitle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cast": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CastMember"
+            }
+          },
+          "directors": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "Directors of a film, or creators of a show"
+            }
+          },
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MediaFile"
+            }
+          }
+        },
+        "title": "MovieDetail"
+      },
+      "MoviePage": {
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Movie"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "description": "Matches across all pages"
+          }
+        },
+        "title": "MoviePage"
+      },
+      "Ok": {
+        "type": "object",
+        "required": [
+          "ok"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "const": true
+          }
+        },
+        "title": "Ok"
+      },
+      "PairingStart": {
+        "type": "object",
+        "required": [
+          "code",
+          "secret",
+          "expiresAt",
+          "pollIntervalSeconds"
+        ],
+        "properties": {
+          "code": {
+            "type": "string",
+            "description": "Six characters for the TV to show on screen"
+          },
+          "secret": {
+            "type": "string",
+            "description": "Kept by the TV and used to poll. Never show it."
+          },
+          "expiresAt": {
+            "type": "string",
+            "description": "ISO 8601 date and time, in UTC"
+          },
+          "pollIntervalSeconds": {
+            "type": "number"
+          }
+        },
+        "title": "PairingStart"
+      },
+      "PairingStatus": {
+        "type": "object",
+        "required": [
+          "status",
+          "token",
+          "user"
+        ],
+        "properties": {
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "waiting"
+              },
+              {
+                "type": "string",
+                "const": "approved"
+              },
+              {
+                "type": "string",
+                "const": "expired"
+              }
+            ]
+          },
+          "token": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Returned once, when `status` is `approved`"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "user": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/User"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "PairingStatus"
+      },
+      "Playback": {
+        "type": "object",
+        "required": [
+          "id",
+          "itemId",
+          "fileId",
+          "method",
+          "reasons",
+          "url",
+          "mimeType",
+          "startSeconds",
+          "durationSeconds",
+          "audioTracks",
+          "audioTrackId",
+          "subtitleTracks",
+          "subtitleTrackId",
+          "subtitleDelivery"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Playback id",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "itemId": {
+            "type": "string"
+          },
+          "fileId": {
+            "type": "string"
+          },
+          "method": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "direct"
+              },
+              {
+                "type": "string",
+                "const": "remux"
+              },
+              {
+                "type": "string",
+                "const": "transcode"
+              }
+            ],
+            "description": "`direct` sends the original file. `remux` repackages it without losing picture quality. `transcode` converts the picture."
+          },
+          "reasons": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Plain-English reasons when it is not `direct`"
+          },
+          "url": {
+            "type": "string",
+            "description": "Play this. It needs no cookie or header, and stops working when playback ends, so do not store it."
+          },
+          "mimeType": {
+            "type": "string",
+            "description": "`application/vnd.apple.mpegurl` for HLS, or the file type"
+          },
+          "startSeconds": {
+            "type": "number",
+            "description": "Seek here first. The timeline always covers the whole film."
+          },
+          "durationSeconds": {
+            "type": "number",
+            "minimum": 0
+          },
+          "audioTracks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Track"
+            }
+          },
+          "audioTrackId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "subtitleTracks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SubtitleTrack"
+            }
+          },
+          "subtitleTrackId": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "subtitleDelivery": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "none"
+              },
+              {
+                "type": "string",
+                "const": "external"
+              },
+              {
+                "type": "string",
+                "const": "embedded"
+              },
+              {
+                "type": "string",
+                "const": "burned-in"
+              }
+            ],
+            "description": "`external`: load the WebVTT url (HLS playlists also list it). `embedded`: pick the track inside the file. `burned-in`: already part of the picture."
+          }
+        },
+        "title": "Playback"
+      },
+      "PlaybackProgressRequest": {
+        "type": "object",
+        "required": [
+          "positionSeconds"
+        ],
+        "properties": {
+          "positionSeconds": {
+            "type": "number",
+            "minimum": 0
+          },
+          "paused": {
+            "type": "boolean"
+          }
+        },
+        "title": "PlaybackProgressRequest"
+      },
+      "Quality": {
+        "type": "object",
+        "required": [
+          "resolution",
+          "hdr"
+        ],
+        "properties": {
+          "resolution": {
+            "type": "string",
+            "description": "Such as `4K`, `1080p`, `720p` or `SD`"
+          },
+          "hdr": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Such as `Dolby Vision`, `HDR10+`, `HDR10` or `HLG`. Null for SDR."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "Quality"
+      },
+      "Review": {
+        "type": "object",
+        "required": [
+          "inbox",
+          "titles"
+        ],
+        "properties": {
+          "inbox": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/InboxItem"
+            }
+          },
+          "titles": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "kind",
+                "title",
+                "year",
+                "fileNames"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "kind": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "const": "movie"
+                    },
+                    {
+                      "type": "string",
+                      "const": "show"
+                    }
+                  ]
+                },
+                "title": {
+                  "type": "string"
+                },
+                "year": {
+                  "anyOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "fileNames": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                }
+              }
+            },
+            "description": "Titles in the library that could not be identified"
+          }
+        },
+        "title": "Review"
+      },
+      "SearchResults": {
+        "type": "object",
+        "required": [
+          "movies",
+          "shows",
+          "episodes"
+        ],
+        "properties": {
+          "movies": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Movie"
+            }
+          },
+          "shows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Show"
+            }
+          },
+          "episodes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Episode"
+            }
+          }
+        },
+        "title": "SearchResults"
+      },
+      "Season": {
+        "type": "object",
+        "required": [
+          "seasonNumber",
+          "name",
+          "overview",
+          "poster",
+          "episodes"
+        ],
+        "properties": {
+          "seasonNumber": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "overview": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "poster": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Artwork"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "episodes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Episode"
+            }
+          }
+        },
+        "title": "Season"
+      },
+      "ServerInfo": {
+        "type": "object",
+        "required": [
+          "name",
+          "version",
+          "apiVersion",
+          "setupRequired"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "const": "GhiniStreamy"
+          },
+          "version": {
+            "type": "string"
+          },
+          "apiVersion": {
+            "type": "number",
+            "const": 1
+          },
+          "setupRequired": {
+            "type": "boolean",
+            "description": "True until the first account has been created"
+          }
+        },
+        "title": "ServerInfo"
+      },
+      "ServerStatus": {
+        "type": "object",
+        "required": [
+          "version",
+          "scan",
+          "mediaFolders",
+          "inboxFolder",
+          "videoEncoder",
+          "activePlaybacks",
+          "counts"
+        ],
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "scan": {
+            "type": "object",
+            "required": [
+              "running",
+              "filesDone",
+              "filesTotal",
+              "lastFinishedAt",
+              "problems"
+            ],
+            "properties": {
+              "running": {
+                "type": "boolean"
+              },
+              "filesDone": {
+                "type": "integer"
+              },
+              "filesTotal": {
+                "type": "integer"
+              },
+              "lastFinishedAt": {
+                "anyOf": [
+                  {
+                    "type": "string",
+                    "description": "ISO 8601 date and time, in UTC"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "problems": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "required": [
+                    "path",
+                    "message"
+                  ],
+                  "properties": {
+                    "path": {
+                      "type": "string"
+                    },
+                    "message": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "mediaFolders": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "path",
+                "available",
+                "freeBytes",
+                "totalBytes"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "available": {
+                  "type": "boolean",
+                  "description": "False when the drive is unplugged"
+                },
+                "freeBytes": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "totalBytes": {
+                  "anyOf": [
+                    {
+                      "type": "number"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "inboxFolder": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "videoEncoder": {
+            "type": "string",
+            "description": "`software`, or the graphics chip method in use"
+          },
+          "activePlaybacks": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "id",
+                "userName",
+                "itemTitle",
+                "method",
+                "positionSeconds"
+              ],
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "userName": {
+                  "type": "string"
+                },
+                "itemTitle": {
+                  "type": "string"
+                },
+                "method": {
+                  "type": "string"
+                },
+                "positionSeconds": {
+                  "type": "number",
+                  "minimum": 0
+                }
+              }
+            }
+          },
+          "counts": {
+            "type": "object",
+            "required": [
+              "movies",
+              "shows",
+              "episodes"
+            ],
+            "properties": {
+              "movies": {
+                "type": "integer"
+              },
+              "shows": {
+                "type": "integer"
+              },
+              "episodes": {
+                "type": "integer"
+              }
+            }
+          }
+        },
+        "title": "ServerStatus"
+      },
+      "Settings": {
+        "type": "object",
+        "required": [
+          "tmdbConfigured",
+          "language",
+          "country"
+        ],
+        "properties": {
+          "tmdbConfigured": {
+            "type": "boolean",
+            "description": "Whether posters and descriptions can be fetched"
+          },
+          "language": {
+            "type": "string",
+            "description": "For titles and descriptions, such as `en-GB`"
+          },
+          "country": {
+            "type": "string",
+            "description": "For age ratings, such as `GB`"
+          }
+        },
+        "title": "Settings"
+      },
+      "SetupRequest": {
+        "type": "object",
+        "required": [
+          "username",
+          "displayName",
+          "password"
+        ],
+        "properties": {
+          "username": {
+            "type": "string",
+            "minLength": 2,
+            "maxLength": 32,
+            "pattern": "^[A-Za-z0-9._-]+$"
+          },
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "password": {
+            "type": "string",
+            "minLength": 8,
+            "maxLength": 200
+          }
+        },
+        "title": "SetupRequest"
+      },
+      "SetWatchedRequest": {
+        "type": "object",
+        "required": [
+          "watched"
+        ],
+        "properties": {
+          "watched": {
+            "type": "boolean"
+          }
+        },
+        "title": "SetWatchedRequest"
+      },
+      "Show": {
+        "type": "object",
+        "required": [
+          "kind",
+          "id",
+          "title",
+          "year",
+          "genres",
+          "certification",
+          "rating",
+          "poster",
+          "backdrop",
+          "addedAt",
+          "matched",
+          "seasonCount",
+          "episodeCount",
+          "watchedCount"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "show"
+          },
+          "id": {
+            "type": "string",
+            "description": "Title id",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "title": {
+            "type": "string"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "genres": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "certification": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Age rating for the configured country, such as `15`"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": "TMDB score out of 10"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "poster": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Artwork"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "backdrop": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Artwork"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "addedAt": {
+            "type": "string",
+            "description": "ISO 8601 date and time, in UTC"
+          },
+          "matched": {
+            "type": "boolean",
+            "description": "False when details are only a guess from the file name"
+          },
+          "seasonCount": {
+            "type": "integer"
+          },
+          "episodeCount": {
+            "type": "integer",
+            "description": "Episodes on this server, not episodes ever made"
+          },
+          "watchedCount": {
+            "type": "integer"
+          }
+        },
+        "title": "Show"
+      },
+      "ShowDetail": {
+        "type": "object",
+        "required": [
+          "kind",
+          "id",
+          "title",
+          "year",
+          "genres",
+          "certification",
+          "rating",
+          "poster",
+          "backdrop",
+          "addedAt",
+          "matched",
+          "seasonCount",
+          "episodeCount",
+          "watchedCount",
+          "overview",
+          "tagline",
+          "originalTitle",
+          "cast",
+          "directors",
+          "seasons",
+          "nextEpisode"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "show"
+          },
+          "id": {
+            "type": "string",
+            "description": "Title id",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "title": {
+            "type": "string"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "genres": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "certification": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Age rating for the configured country, such as `15`"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": "TMDB score out of 10"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "poster": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Artwork"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "backdrop": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Artwork"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "addedAt": {
+            "type": "string",
+            "description": "ISO 8601 date and time, in UTC"
+          },
+          "matched": {
+            "type": "boolean",
+            "description": "False when details are only a guess from the file name"
+          },
+          "seasonCount": {
+            "type": "integer"
+          },
+          "episodeCount": {
+            "type": "integer",
+            "description": "Episodes on this server, not episodes ever made"
+          },
+          "watchedCount": {
+            "type": "integer"
+          },
+          "overview": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tagline": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "originalTitle": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cast": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CastMember"
+            }
+          },
+          "directors": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "description": "Directors of a film, or creators of a show"
+            }
+          },
+          "seasons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Season"
+            }
+          },
+          "nextEpisode": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Episode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "ShowDetail",
+        "description": "`nextEpisode` is what a Play button on the show should start"
+      },
+      "ShowPage": {
+        "type": "object",
+        "required": [
+          "items",
+          "total"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Show"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "description": "Matches across all pages"
+          }
+        },
+        "title": "ShowPage"
+      },
+      "StartPlaybackRequest": {
+        "type": "object",
+        "required": [
+          "itemId",
+          "capabilities"
+        ],
+        "properties": {
+          "itemId": {
+            "type": "string",
+            "description": "Movie or episode id",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "fileId": {
+            "type": "string",
+            "description": "A particular file. Leave out to let the server choose the best one.",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "audioTrackId": {
+            "type": "string",
+            "maxLength": 20
+          },
+          "subtitleTrackId": {
+            "type": "string",
+            "maxLength": 20,
+            "description": "Leave out for no subtitles"
+          },
+          "startSeconds": {
+            "type": "number",
+            "minimum": 0,
+            "description": "Leave out to resume where this person stopped"
+          },
+          "capabilities": {
+            "$ref": "#/components/schemas/Capabilities"
+          }
+        },
+        "title": "StartPlaybackRequest"
+      },
+      "SubtitleTrack": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "language",
+          "codec",
+          "default",
+          "forced",
+          "position",
+          "url"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Pass back when starting playback"
+          },
+          "label": {
+            "type": "string",
+            "description": "Ready to show, such as `English (5.1)`"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Language code from the file, such as `eng`"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "codec": {
+            "type": "string"
+          },
+          "default": {
+            "type": "boolean"
+          },
+          "forced": {
+            "type": "boolean"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "Place among the tracks of the same type inside the original file, from 0. Null for a separate file, such as an .srt."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "WebVTT file. Null for picture-based subtitles."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "SubtitleTrack"
+      },
+      "SwipeCard": {
+        "type": "object",
+        "required": [
+          "kind",
+          "id",
+          "title",
+          "year",
+          "genres",
+          "certification",
+          "rating",
+          "poster",
+          "backdrop",
+          "addedAt",
+          "matched",
+          "runtimeMinutes",
+          "quality",
+          "watchState",
+          "overview",
+          "cast"
+        ],
+        "properties": {
+          "kind": {
+            "type": "string",
+            "const": "movie"
+          },
+          "id": {
+            "type": "string",
+            "description": "Title id",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "title": {
+            "type": "string"
+          },
+          "year": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "genres": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "certification": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Age rating for the configured country, such as `15`"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "number",
+                "description": "TMDB score out of 10"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "poster": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Artwork"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "backdrop": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Artwork"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "addedAt": {
+            "type": "string",
+            "description": "ISO 8601 date and time, in UTC"
+          },
+          "matched": {
+            "type": "boolean",
+            "description": "False when details are only a guess from the file name"
+          },
+          "runtimeMinutes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "quality": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Quality"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "watchState": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WatchState"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "overview": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cast": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CastMember"
+            }
+          }
+        },
+        "title": "SwipeCard"
+      },
+      "SwipeCards": {
+        "type": "object",
+        "required": [
+          "cards",
+          "remaining"
+        ],
+        "properties": {
+          "cards": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SwipeCard"
+            }
+          },
+          "remaining": {
+            "type": "integer"
+          }
+        },
+        "title": "SwipeCards"
+      },
+      "SwipeFilters": {
+        "type": "object",
+        "properties": {
+          "genres": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 60
+            },
+            "description": "Any of these"
+          },
+          "maxRuntimeMinutes": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "unwatchedOnly": {
+            "type": "boolean",
+            "description": "Leave out films anyone taking part has watched"
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000,
+            "description": "Most films in the round"
+          }
+        },
+        "title": "SwipeFilters"
+      },
+      "SwipeRound": {
+        "type": "object",
+        "required": [
+          "id",
+          "status",
+          "createdAt",
+          "createdBy",
+          "filters",
+          "cardCount",
+          "matchCount",
+          "participants"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Round id",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "status": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "open"
+              },
+              {
+                "type": "string",
+                "const": "closed"
+              }
+            ]
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "ISO 8601 date and time, in UTC"
+          },
+          "createdBy": {
+            "type": "string"
+          },
+          "filters": {
+            "$ref": "#/components/schemas/SwipeFilters"
+          },
+          "cardCount": {
+            "type": "integer"
+          },
+          "matchCount": {
+            "type": "integer"
+          },
+          "participants": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "user",
+                "votedCount",
+                "finished"
+              ],
+              "properties": {
+                "user": {
+                  "$ref": "#/components/schemas/User"
+                },
+                "votedCount": {
+                  "type": "integer",
+                  "description": "How far through they are. Their choices stay secret."
+                },
+                "finished": {
+                  "type": "boolean"
+                }
+              }
+            }
+          }
+        },
+        "title": "SwipeRound"
+      },
+      "Track": {
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "language",
+          "codec",
+          "default",
+          "forced",
+          "position"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Pass back when starting playback"
+          },
+          "label": {
+            "type": "string",
+            "description": "Ready to show, such as `English (5.1)`"
+          },
+          "language": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Language code from the file, such as `eng`"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "codec": {
+            "type": "string"
+          },
+          "default": {
+            "type": "boolean"
+          },
+          "forced": {
+            "type": "boolean"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "Place among the tracks of the same type inside the original file, from 0. Null for a separate file, such as an .srt."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "Track"
+      },
+      "UpdateMeRequest": {
+        "type": "object",
+        "properties": {
+          "displayName": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 40
+          },
+          "color": {
+            "type": "string",
+            "pattern": "^#[0-9a-fA-F]{6}$"
+          }
+        },
+        "title": "UpdateMeRequest"
+      },
+      "UpdateSettingsRequest": {
+        "type": "object",
+        "properties": {
+          "tmdbToken": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "TMDB \"API Read Access Token\". Empty removes it."
+          },
+          "language": {
+            "type": "string",
+            "pattern": "^[a-z]{2}(-[A-Z]{2})?$"
+          },
+          "country": {
+            "type": "string",
+            "pattern": "^[A-Z]{2}$"
+          }
+        },
+        "title": "UpdateSettingsRequest"
+      },
+      "User": {
+        "type": "object",
+        "required": [
+          "id",
+          "username",
+          "displayName",
+          "color",
+          "isAdmin"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "User id",
+            "minLength": 1,
+            "maxLength": 64
+          },
+          "username": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "color": {
+            "type": "string",
+            "description": "Hex colour for the avatar, such as `#e2725b`"
+          },
+          "isAdmin": {
+            "type": "boolean"
+          }
+        },
+        "title": "User"
+      },
+      "VoteRequest": {
+        "type": "object",
+        "required": [
+          "like"
+        ],
+        "properties": {
+          "like": {
+            "type": "boolean",
+            "description": "True for a swipe right"
+          }
+        },
+        "title": "VoteRequest"
+      },
+      "VoteResponse": {
+        "type": "object",
+        "required": [
+          "matched",
+          "round"
+        ],
+        "properties": {
+          "matched": {
+            "type": "boolean",
+            "description": "True when this vote completed a match"
+          },
+          "round": {
+            "$ref": "#/components/schemas/SwipeRound"
+          }
+        },
+        "title": "VoteResponse"
+      },
+      "WatchState": {
+        "type": "object",
+        "required": [
+          "positionSeconds",
+          "durationSeconds",
+          "watched",
+          "updatedAt"
+        ],
+        "properties": {
+          "positionSeconds": {
+            "type": "number",
+            "minimum": 0
+          },
+          "durationSeconds": {
+            "type": "number",
+            "minimum": 0
+          },
+          "watched": {
+            "type": "boolean"
+          },
+          "updatedAt": {
+            "type": "string",
+            "description": "ISO 8601 date and time, in UTC"
+          }
+        },
+        "title": "WatchState",
+        "description": "The signed-in person's own progress"
+      }
+    },
+    "securitySchemes": {
+      "cookie": {
+        "type": "apiKey",
+        "in": "cookie",
+        "name": "ghini_session"
+      },
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    }
+  }
+}

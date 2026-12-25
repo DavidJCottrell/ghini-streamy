@@ -1,0 +1,20 @@
+# Runs GhiniStreamy on the home server. Copy .env.example to .env and fill it in first.
+services:
+  ghini-streamy:
+    image: ghcr.io/davidjcottrell/ghini-streamy:latest
+    restart: unless-stopped
+    # Files the server creates belong to this account rather than to root.
+    user: "${PUID:-1000}:${PGID:-1000}"
+    # Needed for the TV app to find the server by itself.
+    network_mode: host
+    environment:
+      TZ: ${TZ:-Europe/London}
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+    volumes:
+      - ${MEDIA_FOLDER:?Set MEDIA_FOLDER in .env}:/media
+      - ${DATA_FOLDER:?Set DATA_FOLDER in .env}:/data
+    # The graphics chip, for converting video. Remove both parts on a computer without one.
+    devices:
+      - /dev/dri:/dev/dri
+    group_add:
+      - "${RENDER_GID:?Set RENDER_GID in .env}"

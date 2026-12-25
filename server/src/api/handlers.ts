@@ -1,0 +1,207 @@
+import { statfs } from 'node:fs/promises';
+import type { FastifyReply, FastifyRequest } from 'fastify';
+import type { SignedIn } from '../accounts.js';
+import { toResult } from '../library/inbox.js';
+import type { MediaInfo } from '../media/probe.js';
+import { formatReport } from '../media/report.js';
+import type { Services } from '../server.js';
+import { AppError } from '../util.js';
+import { VERSION } from '../version.js';
+import type { HandlerInput, HandlerOutput, OperationId } from './contract.js';
+
+export interface Context {
+  /** The person and device making the request. Reading it on a public route is a mistake. */
+  signedIn: SignedIn;
+  request: FastifyRequest;
+  reply: FastifyReply;
+  setCookie: (token: string | null) => void;
+}
+
+export type Handlers = {
+  [K in OperationId]: (
+    input: HandlerInput<K>,
+    context: Context,
+  ) => HandlerOutput<K> | Promise<HandlerOutput<K>>;
+};
+
+const ok = { ok: true } as const;
+
+export function createHandlers(services: Services): Handlers {
+  const { accounts, library, playbacks, swiping, inbox, tmdb, scanner, catalogue, db, config } = services;
+  const settings = () => ({
+    tmdbConfigured: tmdb.configured,
+    language: tmdb.language,
+    country: tmdb.country,
+  });
+  const deviceName = (request: FastifyRequest) => describeBrowser(request.headers['user-agent'] ?? '');
+
+  return {
+    // Server and accounts
+    getServer: () => ({
+      name: 'GhiniStreamy',
+      version: VERSION,
+      apiVersion: 1,
+      setupRequired: accounts.setupRequired(),
+    }),
+    setup: async ({ body }, { request, setCookie }) => {
+      const user = await accounts.setup(body);
+      setCookie(accounts.addDevice(user.id, 'web', deviceName(request)));
+      return { user, token: null };
+    },
+    login: async ({ body }, { request, setCookie }) => {
+      const user = await accounts.login(body.username, body.password, request.ip);
+      const token = accounts.addDevice(user.id, body.client, body.deviceName ?? deviceName(request));
+      if (body.client === 'tv') return { user, token };
+      setCookie(token);
+      return { user, token: null };
+    },
+    logout: (_, { signedIn, setCookie }) => {
+      accounts.removeDevice(signedIn.user.id, signedIn.deviceId);
+      setCookie(null);
+      return ok;
+    },
+    getMe: (_, { signedIn }) => signedIn.user,
+    updateMe: ({ body }, { signedIn }) => accounts.update(signedIn.user.id, body),
+    changePassword: async ({ body }, { signedIn }) => {
+      await accounts.changePassword(signedIn, body.currentPassword, body.newPassword);
+      return ok;
+    },
+    listDevices: (_, { signedIn }) => accounts.devices(signedIn),
+    removeDevice: ({ params }, { signedIn }) => {
+      accounts.removeDevice(signedIn.user.id, params.id);
+      return ok;
+    },
+    startPairing: ({ body }, { request }) => accounts.startPairing(body.deviceName, request.ip),
+    pollPairing: ({ body }) => accounts.pollPairing(body.secret),
+    approvePairing: ({ body }, { signedIn }) => ({
+      deviceName: accounts.approvePairing(signedIn.user, body.code),
+    }),
+    listUsers: () => accounts.list(),
+    createUser: ({ body }) => accounts.create(body),
+    deleteUser: ({ params }, { signedIn }) => {
+      if (params.id === signedIn.user.id) {
+        throw new AppError(409, 'own_account', 'You cannot delete your own account.');
+      }
+      accounts.delete(params.id);
+      return ok;
+    },
+
+    // Library
+    getHome: (_, { signedIn }) => library.home(signedIn.user.id),
+    listMovies: ({ query }, { signedIn }) => library.listMovies(signedIn.user.id, query),
+    getMovie: ({ params }, { signedIn }) => library.movie(signedIn.user.id, params.id),
+    listShows: ({ query }, { signedIn }) => library.listShows(signedIn.user.id, query),
+    getShow: ({ params }, { signedIn }) => library.show(signedIn.user.id, params.id),
+    getEpisode: ({ params }, { signedIn }) => library.episode(signedIn.user.id, params.id),
+    listGenres: ({ query }) => library.genres(query.kind),
+    search: ({ query }, { signedIn }) => library.search(signedIn.user.id, query.q),
+    setWatched: ({ params, body }, { signedIn }) => {
+      library.setWatched(signedIn.user.id, params.id, body.watched);
+      return ok;
+    },
+
+    // Playback
+    startPlayback: ({ body }, { signedIn }) => playbacks.start(signedIn.user, body),
+    reportProgress: ({ params, body }, { signedIn }) => {
+      playbacks.progress(signedIn.user, params.id, body.positionSeconds);
+      return ok;
+    },
+    stopPlayback: async ({ params, body }, { signedIn }) => {
+      await playbacks.stop(signedIn.user, params.id, body.positionSeconds);
+      return ok;
+    },
+
+    // Swiping
+    listRounds: (_, { signedIn }) => swiping.list(signedIn.user),
+    createRound: ({ body }, { signedIn }) =>
+      swiping.create(signedIn.user, body.participantIds, body.filters ?? {}),
+    getRound: ({ params }, { signedIn }) => swiping.get(signedIn.user, params.id),
+    getCards: ({ params, query }, { signedIn }) => swiping.cards(signedIn.user, params.id, query.limit ?? 10),
+    vote: ({ params, body }, { signedIn }) =>
+      swiping.vote(signedIn.user, params.id, params.movieId, body.like),
+    undoVote: ({ params }, { signedIn }) => swiping.undo(signedIn.user, params.id, params.movieId),
+    getMatches: ({ params }, { signedIn }) => swiping.matches(signedIn.user, params.id),
+    closeRound: ({ params }, { signedIn }) => swiping.close(signedIn.user, params.id),
+
+    // Needs checking
+    getReview: () => ({ inbox: inbox.list(), titles: catalogue.unidentified() }),
+    searchMetadata: async ({ query }) => (await tmdb.search(query.kind, query.q, query.year)).map(toResult),
+    fileInboxItem: async ({ params, body }) => {
+      await inbox.file(params.id, body);
+      return ok;
+    },
+    matchTitle: async ({ params, body }) => {
+      const id = await catalogue.match(params.id, body.tmdbId);
+      services.events.announce('library.changed');
+      services.events.announce('review.changed');
+      // Fetches episode names for a show that has just been identified.
+      void scanner.scan();
+      return { id };
+    },
+
+    // Admin
+    getStatus: async () => ({
+      version: VERSION,
+      scan: scanner.status,
+      mediaFolders: await Promise.all(
+        config.mediaDirs.map(async (folder) => {
+          const disk = await statfs(folder).catch(() => null);
+          return {
+            path: folder,
+            available: disk !== null,
+            freeBytes: disk && disk.bavail * disk.bsize,
+            totalBytes: disk && disk.blocks * disk.bsize,
+          };
+        }),
+      ),
+      inboxFolder: config.inboxDir,
+      videoEncoder: playbacks.encoder,
+      activePlaybacks: playbacks.status(),
+      counts: library.counts(),
+    }),
+    startScan: () => {
+      void services.scan();
+      return ok;
+    },
+    getSettings: settings,
+    updateSettings: async ({ body }) => {
+      if (body.tmdbToken) await tmdb.checkToken(body.tmdbToken.trim());
+      tmdb.save(body);
+      catalogue.forgetLookups();
+      void services.scan();
+      return settings();
+    },
+    getFormatReport: () => {
+      const rows = db.all<{ size: number; info: string }>(
+        'SELECT size, info FROM files WHERE missing = 0 AND info IS NOT NULL',
+      );
+      const unreadable = db.all<{ path: string; message: string }>(
+        'SELECT path, error AS message FROM files WHERE missing = 0 AND error IS NOT NULL',
+      );
+      return formatReport(
+        rows.map((row) => ({ size: row.size, info: JSON.parse(row.info) as MediaInfo })),
+        unreadable,
+      );
+    },
+  };
+}
+
+/** A short name for the list of devices, such as "Safari on iPhone". */
+function describeBrowser(userAgent: string): string {
+  const find = (options: [RegExp, string][]) => options.find(([pattern]) => pattern.test(userAgent))?.[1];
+  const browser = find([
+    [/Edg/, 'Edge'],
+    [/Firefox|FxiOS/, 'Firefox'],
+    [/Chrome|CriOS/, 'Chrome'],
+    [/Safari/, 'Safari'],
+  ]);
+  const system = find([
+    [/iPhone/, 'iPhone'],
+    [/iPad/, 'iPad'],
+    [/Android/, 'Android'],
+    [/Mac OS X/, 'Mac'],
+    [/Windows/, 'Windows'],
+    [/Linux/, 'Linux'],
+  ]);
+  return `${browser ?? 'Browser'}${system ? ` on ${system}` : ''}`;
+}
