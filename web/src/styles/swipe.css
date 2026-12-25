@@ -1,0 +1,286 @@
+.deck {
+  position: relative;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+.deck-card {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--background);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  cursor: grab;
+  transition:
+    transform 0.26s ease-in,
+    filter 0.26s;
+}
+
+.deck-card.dragging {
+  cursor: grabbing;
+  transition: none;
+}
+
+.deck-card-under {
+  filter: brightness(0.5);
+}
+
+.deck-text {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 150px var(--side) calc(var(--tab-bar) + 100px);
+}
+
+.deck-text .overview {
+  max-width: 640px;
+  font-size: var(--size-text);
+}
+
+.deck-text .overview.clamp {
+  -webkit-line-clamp: 2;
+}
+
+.deck-top {
+  position: absolute;
+  inset: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: calc(var(--safe-top) + 14px) 16px 50px var(--side);
+  background: linear-gradient(#0c0c0ea6, #0c0c0e00);
+  text-shadow: 0 0 12px #000c;
+  pointer-events: none;
+}
+
+.deck-top > span {
+  flex: 1;
+  font-weight: 600;
+  font-size: 19px;
+}
+
+.deck-top > :not(span) {
+  pointer-events: auto;
+}
+
+.deck-buttons {
+  position: absolute;
+  inset: auto var(--side) calc(var(--tab-bar) + 14px);
+  display: flex;
+  gap: 12px;
+}
+
+.deck-buttons .button {
+  flex: 1;
+  min-height: 64px;
+  padding: 0 8px;
+}
+
+@media (min-width: 800px) {
+  .deck-top {
+    padding: var(--header) var(--side) 50px;
+  }
+
+  .deck-text {
+    padding-bottom: 136px;
+  }
+
+  .deck-buttons {
+    bottom: 40px;
+    max-width: 480px;
+  }
+}
+
+/* A match: the two halves of the picture slide together. */
+
+.match {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  background: var(--background);
+  color: var(--text);
+}
+
+.match::backdrop {
+  background: var(--background);
+}
+
+.match-half {
+  position: absolute;
+  inset: 0;
+  animation: 0.7s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.match-left {
+  clip-path: inset(0 50% 0 0);
+  animation-name: from-left;
+}
+
+.match-right {
+  clip-path: inset(0 0 0 50%);
+  animation-name: from-right;
+}
+
+@keyframes from-left {
+  from {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes from-right {
+  from {
+    transform: translateX(50%);
+  }
+}
+
+.match-text {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+  padding: 170px var(--side) calc(var(--safe-bottom) + 32px);
+}
+
+.match-text > p:first-child {
+  font-size: 18px;
+  font-weight: 500;
+}
+
+.match-text .button {
+  min-height: 58px;
+}
+
+.match-text .button-main {
+  margin-top: 10px;
+}
+
+@media (min-width: 800px) {
+  .match-text .button {
+    align-self: flex-start;
+    min-width: 260px;
+  }
+}
+
+/* Films both people liked */
+
+.strips {
+  display: grid;
+  gap: 2px;
+  margin: 0 calc(-1 * var(--side));
+}
+
+.strip {
+  position: relative;
+  height: 210px;
+  overflow: hidden;
+  text-decoration: none;
+  outline-offset: -6px;
+}
+
+.strip .fade {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 60px var(--side) 16px;
+}
+
+.strip-name {
+  font-size: 27px;
+  font-weight: 300;
+  letter-spacing: -0.02em;
+}
+
+.round {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.together > .button {
+  align-self: flex-start;
+}
+
+@media (min-width: 800px) {
+  .strips {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px;
+    margin: 0;
+  }
+
+  .strip {
+    height: 280px;
+    border-radius: var(--radius);
+  }
+
+  .strip .fade {
+    padding-inline: 24px;
+  }
+}
+
+/* Starting a round */
+
+.new-round {
+  gap: 30px;
+  max-width: 760px;
+}
+
+.new-round .button-main {
+  min-height: 58px;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 22px;
+}
+
+.choices legend {
+  padding: 0 0 6px;
+  font-size: var(--size-small);
+  color: var(--text-secondary);
+}
+
+.choice {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--touch);
+  font-size: 24px;
+  font-weight: 300;
+  color: var(--text-quiet);
+  cursor: pointer;
+}
+
+.choice input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* Chosen words light up. The underline means it does not depend on brightness alone. */
+.choice:has(:checked) {
+  color: var(--text);
+  text-decoration: underline 2px;
+  text-underline-offset: 7px;
+}
+
+.choice:has(:focus-visible) {
+  outline: 3px solid var(--text);
+  outline-offset: 3px;
+}

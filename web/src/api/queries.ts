@@ -1,0 +1,157 @@
+import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query';
+import { ApiFailure, client, unwrap } from './client';
+import type { User } from './types';
+
+/**
+ * Every read the app makes. Anything under `library` can change when files are added or something is
+ * watched, so it is refreshed together.
+ */
+export const keys = {
+  me: ['me'] as const,
+  library: ['library'] as const,
+  swipe: ['swipe'] as const,
+  round: (id: string) => ['swipe', 'round', id] as const,
+  matches: (id: string) => ['swipe', 'matches', id] as const,
+  devices: ['devices'] as const,
+  users: ['users'] as const,
+  status: ['admin', 'status'] as const,
+  settings: ['admin', 'settings'] as const,
+};
+
+export type Kind = 'movie' | 'show';
+export type Sort = 'title' | 'added' | 'year' | 'rating';
+export interface TitleFilters {
+  sort: Sort;
+  genre?: string;
+  watched?: boolean;
+}
+
+const PAGE_SIZE = 60;
+
+export const serverQuery = queryOptions({
+  queryKey: ['server'],
+  queryFn: ({ signal }) => unwrap(client.GET('/api/v1/server', { signal })),
+});
+
+/** The signed-in person, or null. */
+export const meQuery = queryOptions({
+  queryKey: keys.me,
+  queryFn: async ({ signal }): Promise<User | null> => {
+    try {
+      return await unwrap(client.GET('/api/v1/auth/me', { signal }));
+    } catch (error) {
+      if (error instanceof ApiFailure && error.status === 401) return null;
+      throw error;
+    }
+  },
+});
+
+export const homeQuery = queryOptions({
+  queryKey: [...keys.library, 'home'],
+  queryFn: ({ signal }) => unwrap(client.GET('/api/v1/home', { signal })),
+});
+
+const nextOffset = <Page extends { total: number; items: unknown[] }>(last: Page, pages: Page[]) => {
+  const loaded = pages.reduce((sum, page) => sum + page.items.length, 0);
+  return loaded < last.total ? loaded : undefined;
+};
+
+export const moviesQuery = (filters: TitleFilters) =>
+  infiniteQueryOptions({
+    queryKey: [...keys.library, 'movies', filters],
+    initialPageParam: 0,
+    queryFn: ({ pageParam, signal }) =>
+      unwrap(
+        client.GET('/api/v1/movies', {
+          params: { query: { ...filters, limit: PAGE_SIZE, offset: pageParam } },
+          signal,
+        }),
+      ),
+    getNextPageParam: nextOffset,
+  });
+
+export const showsQuery = (filters: TitleFilters) =>
+  infiniteQueryOptions({
+    queryKey: [...keys.library, 'shows', filters],
+    initialPageParam: 0,
+    queryFn: ({ pageParam, signal }) =>
+      unwrap(
+        client.GET('/api/v1/shows', {
+          params: { query: { ...filters, limit: PAGE_SIZE, offset: pageParam } },
+          signal,
+        }),
+      ),
+    getNextPageParam: nextOffset,
+  });
+
+export const genresQuery = (kind: Kind) =>
+  queryOptions({
+    queryKey: [...keys.library, 'genres', kind],
+    queryFn: ({ signal }) => unwrap(client.GET('/api/v1/genres', { params: { query: { kind } }, signal })),
+  });
+
+export const movieQuery = (id: string) =>
+  queryOptions({
+    queryKey: [...keys.library, 'movie', id],
+    queryFn: ({ signal }) => unwrap(client.GET('/api/v1/movies/{id}', { params: { path: { id } }, signal })),
+  });
+
+export const showQuery = (id: string) =>
+  queryOptions({
+    queryKey: [...keys.library, 'show', id],
+    queryFn: ({ signal }) => unwrap(client.GET('/api/v1/shows/{id}', { params: { path: { id } }, signal })),
+  });
+
+export const episodeQuery = (id: string) =>
+  queryOptions({
+    queryKey: [...keys.library, 'episode', id],
+    queryFn: ({ signal }) =>
+      unwrap(client.GET('/api/v1/episodes/{id}', { params: { path: { id } }, signal })),
+  });
+
+export const searchQuery = (q: string) =>
+  queryOptions({
+    queryKey: [...keys.library, 'search', q],
+    queryFn: ({ signal }) => unwrap(client.GET('/api/v1/search', { params: { query: { q } }, signal })),
+    enabled: q.length > 0,
+  });
+
+export const roundsQuery = queryOptions({
+  queryKey: [...keys.swipe, 'rounds'],
+  queryFn: ({ signal }) => unwrap(client.GET('/api/v1/swipe/rounds', { signal })),
+});
+
+export const roundQuery = (id: string) =>
+  queryOptions({
+    queryKey: keys.round(id),
+    queryFn: ({ signal }) =>
+      unwrap(client.GET('/api/v1/swipe/rounds/{id}', { params: { path: { id } }, signal })),
+  });
+
+export const matchesQuery = (id: string) =>
+  queryOptions({
+    queryKey: keys.matches(id),
+    queryFn: ({ signal }) =>
+      unwrap(client.GET('/api/v1/swipe/rounds/{id}/matches', { params: { path: { id } }, signal })),
+  });
+
+export const usersQuery = queryOptions({
+  queryKey: keys.users,
+  queryFn: ({ signal }) => unwrap(client.GET('/api/v1/users', { signal })),
+});
+
+export const devicesQuery = queryOptions({
+  queryKey: keys.devices,
+  queryFn: ({ signal }) => unwrap(client.GET('/api/v1/auth/devices', { signal })),
+});
+
+export const settingsQuery = queryOptions({
+  queryKey: keys.settings,
+  queryFn: ({ signal }) => unwrap(client.GET('/api/v1/admin/settings', { signal })),
+});
+
+export const statusQuery = queryOptions({
+  queryKey: keys.status,
+  queryFn: ({ signal }) => unwrap(client.GET('/api/v1/admin/status', { signal })),
+  refetchInterval: (query) => (query.state.data?.scan.running ? 2000 : false),
+});

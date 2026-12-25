@@ -1,0 +1,42 @@
+import { createBrowserRouter } from 'react-router';
+import { LibraryPage } from '../features/library/LibraryPage';
+import { AboutPage } from '../features/settings/AboutPage';
+import { SettingsPage } from '../features/settings/SettingsPage';
+import { TvPage } from '../features/settings/TvPage';
+import { NewRoundPage } from '../features/swipe/NewRoundPage';
+import { SwipePage } from '../features/swipe/SwipePage';
+import { TogetherPage } from '../features/swipe/TogetherPage';
+import { FilmPage } from '../features/title/FilmPage';
+import { ShowPage } from '../features/title/ShowPage';
+import { WatchPage } from '../features/watch/WatchPage';
+import { CrashPage, NotFoundPage } from './ErrorPages';
+import { Layout } from './Layout';
+
+export const router = createBrowserRouter([
+  {
+    errorElement: <CrashPage />,
+    children: [
+      {
+        element: <Layout />,
+        children: [
+          { path: '/', element: <WatchPage /> },
+          { path: '/search', element: <LibraryPage /> },
+          { path: '/films/:id', element: <FilmPage /> },
+          { path: '/shows/:id', element: <ShowPage /> },
+          { path: '/swipe', element: <SwipePage /> },
+          { path: '/swipe/new', element: <NewRoundPage /> },
+          { path: '/together', element: <TogetherPage /> },
+          { path: '/settings', element: <SettingsPage /> },
+          { path: '/tv', element: <TvPage /> },
+          { path: '/about', element: <AboutPage /> },
+          { path: '*', element: <NotFoundPage /> },
+        ],
+      },
+      {
+        path: '/watch/:kind/:id',
+        lazy: async () => ({ Component: (await import('../features/player/PlayerPage')).PlayerPage }),
+        hydrateFallbackElement: <div className="player" />,
+      },
+    ],
+  },
+]);

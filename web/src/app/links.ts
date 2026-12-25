@@ -1,0 +1,27 @@
+import type { Episode, Movie, Show } from '../api/types';
+
+/** Every address in the app. */
+export const links = {
+  watch: '/',
+  library: '/search',
+  film: (id: string) => `/films/${id}`,
+  show: (id: string) => `/shows/${id}`,
+  playFilm: (id: string) => `/watch/film/${id}`,
+  playEpisode: (id: string) => `/watch/episode/${id}`,
+  swipe: '/swipe',
+  newRound: '/swipe/new',
+  together: '/together',
+  settings: '/settings',
+  tv: '/tv',
+  about: '/about',
+};
+
+/** The page about a title. An episode's is its show's. */
+export function titleLink(item: Movie | Show | Episode): string {
+  if (item.kind === 'movie') return links.film(item.id);
+  return links.show(item.kind === 'show' ? item.id : item.showId);
+}
+
+export function playLink(item: Movie | Episode): string {
+  return item.kind === 'movie' ? links.playFilm(item.id) : links.playEpisode(item.id);
+}
