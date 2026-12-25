@@ -21,5 +21,8 @@ mkdir -p pictures
 adb pull "/sdcard/Android/data/$test/files/pictures/." pictures/ || true
 if [ -f pictures/missing.xml ]; then cat pictures/missing.xml; fi
 cp instrument.log pictures/
-adb logcat -d -v time '*:W' > pictures/logcat.txt
-grep -q '^OK (' instrument.log
+adb logcat -d -v time > pictures/logcat.txt
+if ! grep -q '^OK (' instrument.log; then
+  grep -E 'Exo|MediaCodec|CCodec|AudioTrack|AudioFlinger|AndroidRuntime|audio_hw' pictures/logcat.txt | tail -n 150
+  exit 1
+fi

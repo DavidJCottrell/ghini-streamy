@@ -38,8 +38,8 @@ class RemoteControlTest {
         connectAndSignIn()
         browseHome()
         watchAFilm()
-        watchFormat("Below", finds = "Below the Ice")
         watchFormat("Maple", finds = "Maple Street Runners")
+        watchFormat("Below", finds = "Below the Ice")
         lookAround()
         askWhoIsWatching()
     }
@@ -225,7 +225,14 @@ class RemoteControlTest {
         val start = position()
         val deadline = System.currentTimeMillis() + 60_000
         while (position() < start + seconds) {
-            assertTrue("The film is not moving. It is still at $start seconds.", System.currentTimeMillis() < deadline)
+            if (System.currentTimeMillis() > deadline) {
+                picture("stuck")
+                press(KeyEvent.KEYCODE_DPAD_DOWN)
+                focusOn("Playback details")
+                press(KeyEvent.KEYCODE_DPAD_CENTER)
+                picture("stuck-details")
+                throw AssertionError("The film is not moving. It is still at $start seconds.")
+            }
             Thread.sleep(500)
         }
     }
