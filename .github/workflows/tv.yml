@@ -44,7 +44,7 @@ jobs:
       - name: Build, test and check
         env:
           TV_BUILD_NUMBER: ${{ github.run_number }}
-        run: ./gradlew --continue :app:assembleRelease :app:testReleaseUnitTest :app:lintRelease
+        run: ./gradlew --continue :app:assembleRelease :app:assembleReleaseAndroidTest :app:testReleaseUnitTest :app:lintRelease
 
       - name: Keep the reports
         if: failure()
@@ -58,3 +58,57 @@ jobs:
         with:
           name: ghinistreamy-tv
           path: tv/app/build/outputs/apk/release/app-release.apk
+
+      - name: Keep the simulated TV test
+        uses: actions/upload-artifact@v7
+        with:
+          name: simulated-tv-test
+          path: tv/app/build/outputs/apk/androidTest/release/app-release-androidTest.apk
+
+  simulated-tv:
+    name: Use it on a simulated TV
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v7
+        with:
+          path: apk
+          merge-multiple: true
+
+      - name: Start the demo server
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg > /dev/null
+          cd server
+          npm ci
+          nohup npm run demo > "$RUNNER_TEMP/demo.log" 2>&1 &
+
+      - name: Let the simulated TV use the processor directly
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Use the app with a remote control
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: android-tv
+          arch: x86
+          profile: tv_1080p
+          disable-animations: false
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          script: bash tv/scripts/simulated-tv.sh apk
+
+      - name: Keep the pictures
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: pictures
+          path: |
+            pictures
+            ${{ runner.temp }}/demo.log

@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+# Installs the app on a running simulated TV, uses it with RemoteControlTest, and fetches the pictures it took.
+# The demo server must be running, or starting, on this computer. Usage: simulated-tv.sh <folder with both APKs>
+set -euo pipefail
+
+apks=$1
+app=com.ghinistreamy.tv
+
+curl --silent --show-error --fail --output /dev/null --retry 60 --retry-delay 5 --retry-all-errors \
+  http://localhost:8787/api/v1/server
+
+adb install -r "$apks/app-release.apk"
+adb install -r "$apks/app-release-androidTest.apk"
+# Typing comes from this script, so the on-screen keyboard only gets in the way.
+adb shell settings put secure show_ime_with_hard_keyboard 0
+adb logcat -c
+
+# `am instrument` succeeds even when a test fails, so read what it says.
+adb shell am instrument -w "$app.test/androidx.test.runner.AndroidJUnitRunner" | tee instrument.log
+mkdir -p pictures
+adb pull "/sdcard/Android/data/$app/files/pictures/." pictures/ || true
+cp instrument.log pictures/
+adb logcat -d -v time '*:W' > pictures/logcat.txt
+grep -q '^OK (' instrument.log
