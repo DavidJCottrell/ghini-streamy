@@ -36,6 +36,17 @@ It prints a summary and saves `format-report.json`. The report has file names on
 
 ## Run it for real
 
+On the home server, use Docker. Copy `compose.yaml` and `.env.example` from the top of this repository, rename
+the second to `.env`, fill it in, then run:
+
+```sh
+docker compose up -d
+```
+
+To update to the latest approved version, run `docker compose pull && docker compose up -d`.
+
+To run it without Docker instead:
+
 ```sh
 npm install
 npm run build
