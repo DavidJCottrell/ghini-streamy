@@ -1,0 +1,60 @@
+name: TV app
+
+on:
+  push:
+    branches: [main]
+    paths: [tv/**, docs/openapi.json, .github/workflows/tv.yml]
+  pull_request:
+    paths: [tv/**, docs/openapi.json, .github/workflows/tv.yml]
+  workflow_dispatch:
+
+concurrency:
+  group: tv-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build and test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: tv
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v6
+
+      - name: Use the signing key, if there is one
+        env:
+          KEY: ${{ secrets.TV_SIGNING_KEY }}
+          PASSWORD: ${{ secrets.TV_SIGNING_PASSWORD }}
+        if: env.KEY != ''
+        run: |
+          echo "$KEY" | base64 --decode > "$RUNNER_TEMP/tv.keystore"
+          echo "TV_SIGNING_KEY_FILE=$RUNNER_TEMP/tv.keystore" >> "$GITHUB_ENV"
+          echo "TV_SIGNING_PASSWORD=$PASSWORD" >> "$GITHUB_ENV"
+
+      - name: Build, test and check
+        env:
+          TV_BUILD_NUMBER: ${{ github.run_number }}
+        run: ./gradlew --stacktrace :app:assembleRelease :app:testReleaseUnitTest :app:lintRelease
+
+      - name: Keep the reports
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: reports
+          path: tv/app/build/reports
+
+      - name: Keep the app
+        uses: actions/upload-artifact@v7
+        with:
+          name: ghinistreamy-tv
+          path: tv/app/build/outputs/apk/release/app-release.apk
