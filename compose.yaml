@@ -1,4 +1,5 @@
-# Runs GhiniStreamy on the home server. Copy .env.example to .env and fill it in first.
+# Runs GhiniStreamy on the home server. setup.sh does everything needed. To do it by hand, copy
+# .env.example to .env and fill it in first.
 services:
   ghini-streamy:
     image: ghcr.io/davidjcottrell/ghini-streamy:latest
@@ -10,8 +11,15 @@ services:
     environment:
       TZ: ${TZ:-Europe/London}
       TRUST_PROXY: ${TRUST_PROXY:-false}
+      # Empty switches the Inbox off, for a drive that should only be read.
+      INBOX_DIR: ${INBOX_DIR-/media/Inbox}
     volumes:
-      - ${MEDIA_FOLDER:?Set MEDIA_FOLDER in .env}:/media
+      - type: bind
+        source: ${MEDIA_FOLDER:?Set MEDIA_FOLDER in .env}
+        target: /media
+        bind:
+          # Lets a drive that is plugged in late appear without a restart.
+          propagation: rslave
       - ${DATA_FOLDER:?Set DATA_FOLDER in .env}:/data
     # The graphics chip, for converting video. Remove both parts on a computer without one.
     devices:
