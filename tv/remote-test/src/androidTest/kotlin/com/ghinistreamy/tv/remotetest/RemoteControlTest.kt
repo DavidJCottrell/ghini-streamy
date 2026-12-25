@@ -92,18 +92,14 @@ class RemoteControlTest {
         assertTrue("Skipping did not move the film", position() >= before + 18)
         picture("player")
 
-        // Down to the buttons, then along to the subtitles.
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
-        focusOn("Subtitles")
+        focusOnPlayerButton("Subtitles")
         press(KeyEvent.KEYCODE_DPAD_CENTER)
         see(By.text("Off ✓"))
         picture("subtitles-menu")
         press(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)
         Thread.sleep(3_000)
         picture("subtitles")
-        showControls()
-        press(KeyEvent.KEYCODE_DPAD_DOWN)
-        focusOn("Playback details")
+        focusOnPlayerButton("Playback details")
         press(KeyEvent.KEYCODE_DPAD_CENTER)
         see(By.text("The original file, untouched"))
         picture("details")
@@ -207,6 +203,15 @@ class RemoteControlTest {
         throw AssertionError("Could not highlight \"$words\"")
     }
 
+    /** The controls hide by themselves, and come back with the time line highlighted. */
+    private fun focusOnPlayerButton(name: String) {
+        repeat(4) {
+            showControls()
+            if (device.hasObject(By.focused(true).hasDescendant(By.res("position")))) press(KeyEvent.KEYCODE_DPAD_DOWN)
+        }
+        focusOn(name)
+    }
+
     private fun isFocused(words: String) =
         device.hasObject(By.focused(true).hasDescendant(By.text(words))) || device.hasObject(By.focused(true).text(words))
 
@@ -227,8 +232,7 @@ class RemoteControlTest {
         while (position() < start + seconds) {
             if (System.currentTimeMillis() > deadline) {
                 picture("stuck")
-                press(KeyEvent.KEYCODE_DPAD_DOWN)
-                focusOn("Playback details")
+                focusOnPlayerButton("Playback details")
                 press(KeyEvent.KEYCODE_DPAD_CENTER)
                 picture("stuck-details")
                 throw AssertionError("The film is not moving. It is still at $start seconds.")
