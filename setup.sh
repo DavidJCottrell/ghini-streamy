@@ -24,6 +24,8 @@ install_docker() {
   if docker compose version >/dev/null 2>&1; then return; fi
   say 'Installing Docker, which runs the server'
   # These are the steps from https://docs.docker.com/engine/install/ubuntu
+  local codename
+  codename=$(sed -n 's/^VERSION_CODENAME=//p' /etc/os-release)
   export DEBIAN_FRONTEND=noninteractive
   apt-get update -q
   apt-get install -y -q ca-certificates curl
@@ -33,7 +35,7 @@ install_docker() {
   cat >/etc/apt/sources.list.d/docker.sources <<EOF
 Types: deb
 URIs: https://download.docker.com/linux/ubuntu
-Suites: $(. /etc/os-release && echo "${UBUNTU_CODENAME:-$VERSION_CODENAME}")
+Suites: $codename
 Components: stable
 Architectures: $(dpkg --print-architecture)
 Signed-By: /etc/apt/keyrings/docker.asc
@@ -169,8 +171,7 @@ EOF
   docker compose --project-directory "$APP" pull --quiet
   docker compose --project-directory "$APP" up --detach --remove-orphans
 
-  local attempt
-  for attempt in $(seq 60); do
+  for _ in $(seq 60); do
     if curl -fs http://localhost:8787/api/v1/server >/dev/null; then return; fi
     sleep 1
   done
@@ -196,7 +197,9 @@ main() {
   person=${SUDO_USER:-}
   { [ -n "$person" ] && [ "$person" != root ]; } || fail 'run this from your own account, with sudo.'
   uid=$(id -u "$person") gid=$(id -g "$person") home=$(getent passwd "$person" | cut -d: -f6)
-  [ -d /dev/dri ] && getent group render >/dev/null || fail 'the graphics chip was not found. Please ask for help.'
+  if [ ! -d /dev/dri ] || ! getent group render >/dev/null; then
+    fail 'the graphics chip was not found. Please ask for help.'
+  fi
 
   install_docker
   stay_awake
