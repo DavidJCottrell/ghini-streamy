@@ -40,6 +40,15 @@ private fun UpdateScreen(step: Update.Step) {
             BackHandler { updater.later() }
             Choice("A new version is ready", WHAT_HAPPENS, "Update now" to updater::install, later)
         }
+        Update.Step.NeedsAllowing -> {
+            BackHandler { updater.later() }
+            Choice(
+                "Allow updates on this TV",
+                "You only do this once. In the settings that open, switch on GhiniStreamy, then press Back.",
+                "Open settings" to updater::openAllowing,
+                later,
+            )
+        }
         is Update.Step.Failed -> {
             BackHandler { updater.later() }
             Choice("The update didn't work", step.message, "Try again" to updater::install, later)

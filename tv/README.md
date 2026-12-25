@@ -22,7 +22,8 @@ You do this once. It takes about ten minutes.
 ### Newer versions
 
 You never need Downloader again. When there is a new version, the app says so as it opens: choose **Update now**, and
-open it again when it closes. You stay signed in. After **Later**, it is in Settings until the app next opens.
+open it again when it closes. The first time, the TV also asks you to allow it, and the app shows how. You stay
+signed in. After **Later**, it is in Settings until the app next opens.
 
 New versions come from the home server, which looks for them on GitHub every half an hour. Versions 0.1.15 and older
 cannot do this, so replace those by repeating step 2.

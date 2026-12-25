@@ -8,7 +8,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -50,9 +50,10 @@ fun GhiniApp() {
     val active = session.active
 
     val updater = services.updater
-    LifecycleStartEffect(session.serverUrl) {
+    LifecycleResumeEffect(session.serverUrl) {
+        updater.returned()
         if (session.serverUrl != null) updater.check()
-        onStopOrDispose { }
+        onPauseOrDispose { }
     }
 
     when {

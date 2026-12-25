@@ -7,8 +7,10 @@ import android.content.Intent
 import android.content.pm.PackageInstaller
 import android.content.pm.PackageInstaller.SessionParams
 import android.os.Build
+import android.provider.Settings
 import android.util.Log
 import androidx.core.content.IntentCompat
+import androidx.core.net.toUri
 import com.ghinistreamy.tv.App
 import com.ghinistreamy.tv.BuildConfig
 import com.ghinistreamy.tv.data.Api
@@ -29,6 +31,9 @@ import okhttp3.Request
 data class Update(val build: Int, val step: Step = Step.Ready, val wanted: Boolean = true) {
     sealed interface Step {
         data object Ready : Step
+
+        /** Once for each TV, someone has to allow this app to install updates. */
+        data object NeedsAllowing : Step
         data class Downloading(val fraction: Float) : Step
         data object Installing : Step
 
@@ -39,8 +44,9 @@ data class Update(val build: Int, val step: Step = Step.Ready, val wanted: Boole
 }
 
 /**
- * Keeps the app up to date from the home server, which fetches new versions from GitHub. Since Android 12 an app may
- * replace itself without Android asking as well. Android refuses anything signed with a different key.
+ * Keeps the app up to date from the home server, which fetches new versions from GitHub. Since Android 12 an app that
+ * has been allowed to may replace itself without Android asking each time. Android refuses anything signed with a
+ * different key.
  */
 class Updater(
     private val context: Context,
@@ -70,12 +76,27 @@ class Updater(
         }
     }
 
+    /** Carries on by itself once someone has come back from allowing it. */
+    fun returned() {
+        if (state.value?.step == Update.Step.NeedsAllowing && isAllowed()) install()
+    }
+
+    fun openAllowing() {
+        val ours = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:${context.packageName}".toUri())
+        // Some TVs only have the list of every app, and some only the start of the settings.
+        val screens = listOf(ours, Intent(ours.action), Intent(Settings.ACTION_SETTINGS))
+        screens.any { runCatching { context.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.isSuccess }
+    }
+
+    private fun isAllowed() = context.packageManager.canRequestPackageInstalls()
+
     fun later() = state.update { it?.copy(wanted = false) }
 
     fun offerAgain() = state.update { it?.copy(wanted = true) }
 
     fun install() {
         val build = state.value?.build ?: return
+        if (!isAllowed()) return step(Update.Step.NeedsAllowing)
         step(Update.Step.Downloading(0f))
         scope.launch {
             try {

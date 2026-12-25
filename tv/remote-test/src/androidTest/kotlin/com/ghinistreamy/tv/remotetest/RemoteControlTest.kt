@@ -175,8 +175,8 @@ class RemoteControlTest {
     }
 
     /**
-     * Run by itself, after the test above and with a newer version on the server. Choosing "Update now" has to be all
-     * it takes.
+     * Run by itself, after the test above and with a newer version on the server. Once the app has been allowed to
+     * install updates, Android must not ask anything more.
      */
     @Test
     fun updatesItself() {
@@ -194,8 +194,19 @@ class RemoteControlTest {
         press(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)
         see(By.text("Update now"))
 
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        see(By.text("Allow updates on this TV"))
+        picture("update-allow")
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        settle()
+        picture("update-allow-settings")
+        repeat(20) { if (!isFocused("GhiniStreamy")) press(KeyEvent.KEYCODE_DPAD_DOWN) }
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        settle()
+        picture("update-allowed")
+
         // Nothing is pressed after this.
-        device.pressKeyCode(KeyEvent.KEYCODE_DPAD_CENTER)
+        device.pressKeyCode(KeyEvent.KEYCODE_BACK)
         Thread.sleep(150)
         picture("updating")
         val deadline = System.currentTimeMillis() + 60_000
