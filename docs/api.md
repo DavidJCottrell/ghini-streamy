@@ -1,0 +1,120 @@
+# The GhiniStreamy API
+
+This is the guide for anyone building an app against the server. The exact fields are in
+[openapi.json](openapi.json), which is generated from `server/src/api/contract.ts` and checked by the tests.
+
+Generate types instead of writing them by hand:
+
+- **TypeScript:** `npx openapi-typescript docs/openapi.json -o web/src/api/schema.d.ts`
+- **Kotlin:** use an OpenAPI generator, or copy the few objects the TV app needs
+
+## Basics
+
+- Everything is under `/api/v1`, and sends and receives JSON.
+- `GET /server` needs no sign-in. Use it to check the address and whether `setupRequired` is true.
+- Errors look like `{ "error": { "code": "not_found", "message": "That film is not in the library." } }`.
+  The message can be shown to a person.
+- Times are UTC. Durations and positions are in seconds.
+- Paths in responses, such as artwork and video, are relative to the server's address.
+- Changes to version 1 only ever add things. Ignore fields you do not recognise.
+
+## Signing in
+
+**Web app.** `POST /auth/login` with `client: "web"` sets an HttpOnly cookie, so there is no token to store.
+The server hosts the web app itself, so requests are same-origin. In development, proxy `/api` and `/stream`
+to the server.
+
+**TV app.** Pair instead of typing a password with a remote:
+
+1. The TV calls `POST /auth/pairing` and shows the six-character `code`.
+2. The person types the code into the web app, which calls `POST /auth/pairing/approve`.
+3. The TV polls `POST /auth/pairing/poll` with its `secret` until `status` is `approved`, then stores `token`.
+4. It sends `Authorization: Bearer <token>` on every request, including artwork.
+
+Each person has their own account, and progress belongs to the account. For a "who's watching?" screen on a
+shared TV, pair once for each person and keep both tokens. A `401` means the token no longer works, so pair again.
+
+## Browsing
+
+| Screen | Request |
+| --- | --- |
+| Home | `GET /home` |
+| Films and shows | `GET /movies`, `GET /shows`, with `sort`, `genre`, `watched`, `limit` and `offset` |
+| Film page | `GET /movies/{id}` |
+| Show page | `GET /shows/{id}`, with every season and episode |
+| Search | `GET /search?q=` |
+
+`poster`, `backdrop`, `overview` and most other details can be `null`, because some files cannot be identified.
+Design for a title with no artwork.
+
+If the app shows TMDB information, its About or Credits screen must carry an approved TMDB logo and the words
+"This product uses the TMDB API but is not endorsed or certified by TMDB."
+
+## Playing something
+
+1. `POST /playbacks` with the item and what this device can play. The server answers with a `url`.
+2. Open `url` and seek to `startSeconds`. When `mimeType` is `application/vnd.apple.mpegurl` it is HLS.
+   Safari and ExoPlayer play that directly, and other browsers need hls.js.
+3. `POST /playbacks/{id}/progress` every 10 seconds, and on pause and seek. Keep sending it while paused.
+4. `POST /playbacks/{id}/stop` when finished.
+
+The timeline always covers the whole film, so seeking works normally in all three methods. If `url` starts
+answering 404 the playback has ended, for example after a phone slept. Start a new one at the same position.
+
+To change audio track or quality, start a new playback with a new `audioTrackId` or `maxHeight`, then stop the
+old one. A player with `switchesTracks: true` can change audio itself when `method` is `direct`.
+
+**Subtitles.** Text subtitles have a WebVTT `url`. HLS playlists list the same tracks. Picture-based subtitles
+have no `url` and need `subtitleTrackId` in the request. The server draws them onto the video unless the player
+sets `imageSubtitles`. Sending the chosen `subtitleTrackId` is right in every case; read `subtitleDelivery` to see
+what to do with it. The first request for a subtitle file can take a while on a large film, since the server has
+to read through the film to collect it.
+
+### Starting points for capabilities
+
+Detect these on the device where possible. `MediaCapabilities.decodingInfo()` and `canPlayType()` help in
+browsers, and `MediaCodecList`, `AudioCapabilities` and `Display.getHdrCapabilities()` help on Google TV.
+
+```jsonc
+// Safari on a recent iPhone
+{ "containers": ["mp4"], "videoCodecs": ["h264", "hevc"], "audioCodecs": ["aac", "mp3", "ac3", "eac3", "flac"],
+  "hdr": ["hdr10", "hlg", "dolby-vision"], "maxAudioChannels": 6 }
+
+// Chrome on a laptop
+{ "containers": ["mp4", "webm"], "videoCodecs": ["h264", "vp9", "av1"],
+  "audioCodecs": ["aac", "mp3", "flac", "opus"], "hdr": [], "maxAudioChannels": 2 }
+
+// Google TV with ExoPlayer
+{ "containers": ["mp4", "mkv", "webm", "ts"], "videoCodecs": ["h264", "hevc", "av1", "vp9", "mpeg2video"],
+  "audioCodecs": ["aac", "mp3", "ac3", "eac3", "flac", "opus"], "hdr": ["hdr10", "hlg", "dolby-vision"],
+  "maxAudioChannels": 6, "switchesTracks": true, "imageSubtitles": true }
+```
+
+## Swiping
+
+1. `POST /swipe/rounds` with everyone's ids from `GET /users`, and optional filters.
+2. `GET /swipe/rounds/{id}/cards` returns the next films. Ask for more when few are left.
+3. `PUT /swipe/rounds/{id}/votes/{movieId}` with `like`. `matched: true` means this swipe made a match.
+4. `GET /swipe/rounds/{id}/matches` lists the matches at any time.
+
+Everyone sees the same films in the same order. The API never reveals how another person voted, only how far
+they have got, until there is a match. A round lasts until someone closes it, so both people need not be there
+at once.
+
+## Live updates
+
+`GET /events` is a server-sent events stream. Each message's data is JSON with a `type`:
+
+| Type | Meaning |
+| --- | --- |
+| `swipe.round` | A round you are in started, moved on or closed. Includes the round. |
+| `swipe.match` | A new match. Includes the film. |
+| `library.changed` | Films or shows were added, removed or corrected. Refetch what is on screen. |
+| `review.changed` | The "needs checking" list changed. |
+
+Events sent while disconnected are not repeated, so refetch after reconnecting.
+
+## Trying it without a real library
+
+`npm run demo` in `server/` creates a small made-up library with real playable videos, posters and two accounts,
+then starts the server. See [server/README.md](../server/README.md).
