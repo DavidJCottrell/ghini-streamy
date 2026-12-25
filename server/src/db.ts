@@ -1,0 +1,221 @@
+import { mkdirSync } from 'node:fs';
+import path from 'node:path';
+import { DatabaseSync, type SQLInputValue, type StatementSync } from 'node:sqlite';
+
+/** Each entry upgrades the database by one version. Never edit one that has been released. */
+const migrations = [
+  `
+  CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+
+  CREATE TABLE users (
+    id TEXT PRIMARY KEY,
+    username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    display_name TEXT NOT NULL,
+    color TEXT NOT NULL,
+    password_hash TEXT NOT NULL,
+    is_admin INTEGER NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  CREATE TABLE devices (
+    id TEXT PRIMARY KEY,
+    token_hash TEXT NOT NULL UNIQUE,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    client TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    last_seen_at TEXT NOT NULL
+  );
+  CREATE INDEX devices_user ON devices(user_id);
+
+  CREATE TABLE titles (
+    id TEXT PRIMARY KEY,
+    kind TEXT NOT NULL,
+    title TEXT NOT NULL,
+    sort_title TEXT NOT NULL,
+    search_text TEXT NOT NULL,
+    original_title TEXT,
+    year INTEGER,
+    overview TEXT,
+    tagline TEXT,
+    runtime_minutes INTEGER,
+    certification TEXT,
+    rating REAL,
+    genres TEXT NOT NULL DEFAULT '[]',
+    cast_members TEXT NOT NULL DEFAULT '[]',
+    directors TEXT NOT NULL DEFAULT '[]',
+    poster_path TEXT,
+    backdrop_path TEXT,
+    tmdb_id INTEGER,
+    added_at TEXT NOT NULL,
+    looked_up_at TEXT
+  );
+  CREATE UNIQUE INDEX titles_tmdb ON titles(kind, tmdb_id) WHERE tmdb_id IS NOT NULL;
+
+  -- Remembers which title each file name leads to, including corrections people make.
+  CREATE TABLE title_keys (
+    key TEXT PRIMARY KEY,
+    title_id TEXT NOT NULL REFERENCES titles(id) ON DELETE CASCADE
+  );
+
+  CREATE TABLE seasons (
+    show_id TEXT NOT NULL REFERENCES titles(id) ON DELETE CASCADE,
+    number INTEGER NOT NULL,
+    name TEXT,
+    overview TEXT,
+    poster_path TEXT,
+    looked_up_at TEXT,
+    PRIMARY KEY (show_id, number)
+  );
+  CREATE TABLE episodes (
+    id TEXT PRIMARY KEY,
+    show_id TEXT NOT NULL REFERENCES titles(id) ON DELETE CASCADE,
+    season INTEGER NOT NULL,
+    number INTEGER NOT NULL,
+    title TEXT,
+    overview TEXT,
+    air_date TEXT,
+    runtime_minutes INTEGER,
+    still_path TEXT,
+    added_at TEXT NOT NULL,
+    UNIQUE (show_id, season, number)
+  );
+
+  CREATE TABLE files (
+    id TEXT PRIMARY KEY,
+    path TEXT NOT NULL UNIQUE,
+    size INTEGER NOT NULL,
+    modified_ms INTEGER NOT NULL,
+    info TEXT,
+    side_subtitles TEXT NOT NULL DEFAULT '[]',
+    error TEXT,
+    missing INTEGER NOT NULL DEFAULT 0,
+    added_at TEXT NOT NULL
+  );
+  -- One file can hold two episodes, and one film can have several files.
+  CREATE TABLE file_items (
+    file_id TEXT NOT NULL REFERENCES files(id) ON DELETE CASCADE,
+    item_id TEXT NOT NULL,
+    PRIMARY KEY (file_id, item_id)
+  );
+  CREATE INDEX file_items_item ON file_items(item_id);
+
+  CREATE TABLE progress (
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    item_id TEXT NOT NULL,
+    position REAL NOT NULL,
+    duration REAL NOT NULL,
+    watched INTEGER NOT NULL,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, item_id)
+  );
+
+  CREATE TABLE swipe_rounds (
+    id TEXT PRIMARY KEY,
+    created_by TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    closed_at TEXT,
+    filters TEXT NOT NULL
+  );
+  CREATE TABLE swipe_people (
+    round_id TEXT NOT NULL REFERENCES swipe_rounds(id) ON DELETE CASCADE,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    PRIMARY KEY (round_id, user_id)
+  );
+  CREATE TABLE swipe_cards (
+    round_id TEXT NOT NULL REFERENCES swipe_rounds(id) ON DELETE CASCADE,
+    movie_id TEXT NOT NULL REFERENCES titles(id) ON DELETE CASCADE,
+    position INTEGER NOT NULL,
+    PRIMARY KEY (round_id, movie_id)
+  );
+  CREATE TABLE swipe_votes (
+    round_id TEXT NOT NULL,
+    movie_id TEXT NOT NULL,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    liked INTEGER NOT NULL,
+    voted_at TEXT NOT NULL,
+    PRIMARY KEY (round_id, movie_id, user_id),
+    FOREIGN KEY (round_id, movie_id) REFERENCES swipe_cards(round_id, movie_id) ON DELETE CASCADE
+  );
+  `,
+];
+
+type Params = Record<string, SQLInputValue> | SQLInputValue[];
+
+/** A thin layer over Node's built-in SQLite, so the server needs no compiled add-ons. */
+export class Database {
+  private readonly raw: DatabaseSync;
+  private readonly statements = new Map<string, StatementSync>();
+  private depth = 0;
+
+  constructor(file: string) {
+    if (file !== ':memory:') mkdirSync(path.dirname(file), { recursive: true });
+    this.raw = new DatabaseSync(file);
+    this.raw.exec('PRAGMA journal_mode = WAL; PRAGMA synchronous = NORMAL; PRAGMA foreign_keys = ON;');
+    this.migrate();
+  }
+
+  all<T>(sql: string, params: Params = []): T[] {
+    return this.execute(sql, params, (statement, args) => statement.all(...args)) as T[];
+  }
+
+  get<T>(sql: string, params: Params = []): T | undefined {
+    return this.execute(sql, params, (statement, args) => statement.get(...args)) as T | undefined;
+  }
+
+  run(sql: string, params: Params = []): number {
+    return Number(this.execute(sql, params, (statement, args) => statement.run(...args)).changes);
+  }
+
+  /** Everything inside happens, or none of it does. The work must not be asynchronous. */
+  transaction<T>(work: () => T): T {
+    if (this.depth > 0) return work();
+    this.raw.exec('BEGIN IMMEDIATE');
+    this.depth++;
+    try {
+      const result = work();
+      this.raw.exec('COMMIT');
+      return result;
+    } catch (error) {
+      this.raw.exec('ROLLBACK');
+      throw error;
+    } finally {
+      this.depth--;
+    }
+  }
+
+  /** Writes a complete copy of the database, safe to do while it is in use. */
+  backup(file: string): void {
+    this.raw.prepare('VACUUM INTO ?').run(file);
+  }
+
+  close(): void {
+    this.raw.close();
+  }
+
+  private execute<R>(
+    sql: string,
+    params: Params,
+    action: (statement: StatementSync, args: SQLInputValue[]) => R,
+  ): R {
+    let statement = this.statements.get(sql);
+    if (!statement) {
+      statement = this.raw.prepare(sql);
+      this.statements.set(sql, statement);
+    }
+    // Named parameters travel as a single object, which the types describe separately.
+    const args = Array.isArray(params) ? params : ([params] as unknown as SQLInputValue[]);
+    return action(statement, args);
+  }
+
+  private migrate(): void {
+    const { user_version: current } = this.raw.prepare('PRAGMA user_version').get() as {
+      user_version: number;
+    };
+    if (current > migrations.length) {
+      throw new Error('This database was made by a newer version of GhiniStreamy. Update the server.');
+    }
+    migrations.slice(current).forEach((sql, index) => {
+      this.transaction(() => this.raw.exec(`${sql}; PRAGMA user_version = ${current + index + 1};`));
+    });
+  }
+}
