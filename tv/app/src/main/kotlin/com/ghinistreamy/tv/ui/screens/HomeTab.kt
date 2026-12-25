@@ -14,8 +14,8 @@ import com.ghinistreamy.tv.ui.services
 
 @Composable
 fun HomeTab(onOpen: (Title) -> Unit, onDetails: (Title) -> Unit) {
-    val api = services.api
-    val model = viewModel(key = "home") { LoaderViewModel(api::home) }
+    val services = services
+    val model = viewModel(key = "home") { LoaderViewModel(services) { services.api.home() } }
     LifecycleResumeEffect(model) {
         model.refresh()
         onPauseOrDispose { }

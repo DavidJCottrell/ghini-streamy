@@ -80,8 +80,16 @@ fun PlayerScreen(itemId: String, startSeconds: Double?, onExit: () -> Unit) {
         model.returnToScreen()
         onStopOrDispose { model.leaveScreen() }
     }
-    BackHandler(enabled = panel != Panel.None && state.phase == Phase.Playing) {
-        panel = if (panel == Panel.Controls) Panel.None else Panel.Controls
+    val leave = {
+        model.leaveScreen()
+        onExit()
+    }
+    BackHandler {
+        when {
+            panel == Panel.None || state.phase != Phase.Playing -> leave()
+            panel == Panel.Controls -> panel = Panel.None
+            else -> panel = Panel.Controls
+        }
     }
     // The controls go away by themselves while the film runs. Menus wait for an answer.
     LaunchedEffect(panel, lastKeyAt, state.playing) {
@@ -137,8 +145,8 @@ fun PlayerScreen(itemId: String, startSeconds: Double?, onExit: () -> Unit) {
 
         when (state.phase) {
             Phase.Loading -> Message("Loading")
-            Phase.Failed -> Failure(model, onExit)
-            Phase.Ended -> Ending(model, onExit)
+            Phase.Failed -> Failure(model, leave)
+            Phase.Ended -> Ending(model, leave)
             Phase.Playing -> {
                 if (state.buffering) Message("Loading")
                 when (panel) {

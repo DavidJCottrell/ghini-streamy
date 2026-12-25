@@ -13,6 +13,9 @@ import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.job
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.withTimeoutOrNull
 
 class App : Application(), SingletonImageLoader.Factory {
     lateinit var services: Services
@@ -41,4 +44,9 @@ class Services(app: Application) {
 
     /** For work that must finish after its screen has gone, such as saving where a film was stopped. */
     val background = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    /** Waits for that work, so that a screen does not show progress from before the film was watched. */
+    suspend fun awaitSaved() {
+        withTimeoutOrNull(3_000) { background.coroutineContext.job.children.toList().joinAll() }
+    }
 }

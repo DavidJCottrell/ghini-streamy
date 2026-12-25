@@ -110,6 +110,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     private var suspended = false
     private var suspendedAt: Double? = null
     private var starting: Job? = null
+    private var seeking: Job? = null
 
     init {
         player.addListener(Listener())
@@ -157,8 +158,14 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     fun seekBy(deltaMs: Long) {
         if (state.phase != Phase.Playing) return
         val end = if (durationMs > 0) durationMs - 1_000 else Long.MAX_VALUE
-        positionMs = (player.currentPosition + deltaMs).coerceIn(0L, maxOf(0L, end))
-        player.seekTo(positionMs)
+        positionMs = (positionMs + deltaMs).coerceIn(0L, maxOf(0L, end))
+        // A held button asks many times a second, and each jump can make the server start converting again.
+        seeking?.cancel()
+        seeking = viewModelScope.launch {
+            delay(SEEK_AFTER_MS)
+            player.seekTo(positionMs)
+            seeking = null
+        }
     }
 
     fun chooseAudio(track: Track) {
@@ -256,6 +263,8 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     private fun play(started: Playback, playing: Boolean) {
         playback = started
         tracksApplied = false
+        seeking?.cancel()
+        seeking = null
         durationMs = (started.durationSeconds * 1000).toLong()
         positionMs = (started.startSeconds * 1000).toLong()
         state = state.copy(
@@ -390,13 +399,13 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     private fun readPosition() {
-        if (state.phase != Phase.Playing || playback == null) return
+        if (state.phase != Phase.Playing || playback == null || seeking != null) return
         positionMs = player.currentPosition
         if (player.duration > 0) durationMs = player.duration
     }
 
     private fun currentSeconds(): Double =
-        (if (playback != null) player.currentPosition else positionMs).coerceAtLeast(0) / 1000.0
+        (if (playback != null && seeking == null) player.currentPosition else positionMs).coerceAtLeast(0) / 1000.0
 
     private fun report() {
         val current = playback ?: return
@@ -413,6 +422,8 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         starting?.cancel()
         val current = playback ?: return
         val at = currentSeconds()
+        seeking?.cancel()
+        seeking = null
         playback = null
         player.stop()
         services.background.launch { stopOnServer(current, at) }
@@ -497,6 +508,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
 
     private companion object {
         const val REPORT_EVERY_MS = 10_000L
+        const val SEEK_AFTER_MS = 350L
         const val MAX_RESTARTS = 3
         const val SEPARATE = "separate-"
     }

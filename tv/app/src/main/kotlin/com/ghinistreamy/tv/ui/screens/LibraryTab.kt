@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.ghinistreamy.tv.Services
 import com.ghinistreamy.tv.data.Api
 import com.ghinistreamy.tv.data.ApiException
 import com.ghinistreamy.tv.data.Title
@@ -23,7 +24,7 @@ import kotlinx.coroutines.launch
 
 enum class LibraryKind { Films, Shows }
 
-class LibraryViewModel(private val api: Api, private val kind: LibraryKind) : ViewModel() {
+class LibraryViewModel(private val services: Services, private val kind: LibraryKind) : ViewModel() {
     var state by mutableStateOf<Load<List<Title>>>(Load.Busy)
         private set
     private var total = 0
@@ -48,6 +49,7 @@ class LibraryViewModel(private val api: Api, private val kind: LibraryKind) : Vi
     private fun fetchUntil(start: List<Title>, wanted: Int) {
         job = viewModelScope.launch {
             try {
+                services.awaitSaved()
                 var titles = start
                 do {
                     val page = page(titles.size)
@@ -61,15 +63,15 @@ class LibraryViewModel(private val api: Api, private val kind: LibraryKind) : Vi
     }
 
     private suspend fun page(offset: Int): List<Title> = when (kind) {
-        LibraryKind.Films -> api.movies(offset).also { total = it.total }.items
-        LibraryKind.Shows -> api.shows(offset).also { total = it.total }.items
+        LibraryKind.Films -> services.api.movies(offset).also { total = it.total }.items
+        LibraryKind.Shows -> services.api.shows(offset).also { total = it.total }.items
     }
 }
 
 @Composable
 fun LibraryTab(kind: LibraryKind, onOpen: (Title) -> Unit, onDetails: (Title) -> Unit) {
-    val api = services.api
-    val model = viewModel(key = kind.name) { LibraryViewModel(api, kind) }
+    val services = services
+    val model = viewModel(key = kind.name) { LibraryViewModel(services, kind) }
     LifecycleResumeEffect(model) {
         model.refresh()
         onPauseOrDispose { }

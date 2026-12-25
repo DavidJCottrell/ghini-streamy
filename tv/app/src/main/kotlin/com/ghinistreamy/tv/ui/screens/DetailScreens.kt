@@ -42,9 +42,10 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun MovieScreen(id: String, onPlay: (id: String, startSeconds: Double?) -> Unit) {
+    val services = services
     val api = services.api
     val scope = rememberCoroutineScope()
-    val model = viewModel { LoaderViewModel { api.movie(id) } }
+    val model = viewModel { LoaderViewModel(services) { api.movie(id) } }
     LifecycleResumeEffect(model) {
         model.refresh()
         onPauseOrDispose { }
@@ -91,8 +92,9 @@ fun MovieScreen(id: String, onPlay: (id: String, startSeconds: Double?) -> Unit)
 /** The same stage as browsing, with a season in each row and its episodes side by side. */
 @Composable
 fun ShowScreen(id: String, onPlay: (id: String, startSeconds: Double?) -> Unit) {
+    val services = services
     val api = services.api
-    val model = viewModel { LoaderViewModel { api.show(id) } }
+    val model = viewModel { LoaderViewModel(services) { api.show(id) } }
     LifecycleResumeEffect(model) {
         model.refresh()
         onPauseOrDispose { }
