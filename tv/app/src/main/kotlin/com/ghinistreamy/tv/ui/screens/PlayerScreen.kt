@@ -217,7 +217,7 @@ private fun Controls(model: PlayerViewModel, onPanel: (Panel) -> Unit) {
             }
             SeekBar(model, Modifier.remembersFocus(focus, "bar"))
             Row(horizontalArrangement = Arrangement.spacedBy(Sizes.gap)) {
-                PillButton(if (state.playing) "Pause" else "Play", model::togglePlaying)
+                PillButton(if (state.paused) "Play" else "Pause", model::togglePlaying)
                 if (state.audioTracks.size > 1) PillButton("Sound", { onPanel(Panel.Audio) })
                 if (state.subtitleTracks.isNotEmpty()) PillButton("Subtitles", { onPanel(Panel.Subtitles) })
                 if (state.nextEpisodeId != null) PillButton("Next episode", model::playNext)

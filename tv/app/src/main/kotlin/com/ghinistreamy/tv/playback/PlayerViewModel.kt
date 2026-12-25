@@ -52,6 +52,8 @@ data class PlayerState(
     val heading: String = "",
     val subheading: String? = null,
     val playing: Boolean = false,
+    /** Paused by a person, and not only waiting for the next part of the film. */
+    val paused: Boolean = false,
     val buffering: Boolean = true,
     val audioTracks: List<Track> = emptyList(),
     val audioTrackId: String? = null,
@@ -269,6 +271,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         positionMs = (started.startSeconds * 1000).toLong()
         state = state.copy(
             phase = Phase.Playing,
+            paused = !playing,
             audioTracks = started.audioTracks,
             audioTrackId = started.audioTrackId,
             subtitleTracks = started.subtitleTracks,
@@ -444,7 +447,10 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
             state = state.copy(playing = isPlaying)
         }
 
-        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) = report()
+        override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
+            state = state.copy(paused = !playWhenReady)
+            report()
+        }
 
         override fun onPositionDiscontinuity(
             oldPosition: Player.PositionInfo,
