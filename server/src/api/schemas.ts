@@ -34,6 +34,16 @@ export const ServerInfo = Type.Object(
   { title: 'ServerInfo' },
 );
 
+export const TvAppInfo = Type.Object(
+  {
+    build: Nullable(
+      Type.Integer({ description: 'Its build number. Null when the server has no TV app yet.' }),
+    ),
+    bytes: Nullable(Type.Integer()),
+  },
+  { title: 'TvAppInfo' },
+);
+
 export const User = Type.Object(
   {
     id: Id('User id'),

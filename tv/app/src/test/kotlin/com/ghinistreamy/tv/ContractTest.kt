@@ -21,6 +21,7 @@ class ContractTest {
     fun `everything read from the server is in the API`() {
         val problems = listOf(
             "ServerInfo" to ServerInfo.serializer(),
+            "TvAppInfo" to TvAppInfo.serializer(),
             "User" to User.serializer(),
             "PairingStart" to PairingStart.serializer(),
             "PairingStatus" to PairingStatus.serializer(),

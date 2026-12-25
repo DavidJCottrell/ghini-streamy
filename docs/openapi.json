@@ -39,6 +39,40 @@
         }
       }
     },
+    "/api/v1/tv-app": {
+      "get": {
+        "operationId": "getTvApp",
+        "tags": [
+          "TV app"
+        ],
+        "summary": "The newest version of the TV app, which TVs update themselves to",
+        "description": "Download it from `/api/v1/tv-app/{build}.apk`. Neither needs a sign-in, so an update can fix signing in.",
+        "security": [],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TvAppInfo"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/setup": {
       "post": {
         "operationId": "setup",
@@ -5391,6 +5425,37 @@
           }
         },
         "title": "Track"
+      },
+      "TvAppInfo": {
+        "type": "object",
+        "required": [
+          "build",
+          "bytes"
+        ],
+        "properties": {
+          "build": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "Its build number. Null when the server has no TV app yet."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "TvAppInfo"
       },
       "UpdateMeRequest": {
         "type": "object",

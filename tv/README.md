@@ -19,7 +19,14 @@ You do this once. It takes about ten minutes.
    computer that the server runs on, such as `192.168.1.20`.
 4. **Sign in.** The TV shows a six-character code. Type it into the web app on a phone or laptop.
 
-For a newer version, repeat step 2. You stay signed in.
+### Newer versions
+
+You never need Downloader again. When there is a new version, the app says so as it opens: choose **Update now**, and
+open it again when it closes. The first time, the TV also asks you to allow it, and the app shows how. You stay
+signed in. After **Later**, it is in Settings until the app next opens.
+
+New versions come from the home server, which looks for them on GitHub every half an hour. Versions 0.1.15 and older
+cannot do this, so replace those by repeating step 2.
 
 ### From a computer instead
 
@@ -63,6 +70,7 @@ Kotlin, with Compose for the screens and Media3 (ExoPlayer) for playback. Open t
 | --- | --- |
 | `data/` | The server's API, finding the server, and who is signed in |
 | `playback/` | What the TV can play, and the player |
+| `update/` | Replacing the app with a newer version from the server |
 | `ui/Stage.kt` | The highlighted film behind the rows. Browsing, search and show pages all use it. |
 | `ui/theme/Theme.kt` | Every colour, size and typeface |
 | `ui/screens/` | One file for each screen |

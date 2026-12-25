@@ -9,6 +9,7 @@ import com.ghinistreamy.tv.data.Api
 import com.ghinistreamy.tv.data.ServerFinder
 import com.ghinistreamy.tv.data.SessionStore
 import com.ghinistreamy.tv.data.createHttpClient
+import com.ghinistreamy.tv.update.Updater
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -44,6 +45,8 @@ class Services(app: Application) {
 
     /** For work that must finish after its screen has gone, such as saving where a film was stopped. */
     val background = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+
+    val updater = Updater(app, api, mediaHttp, background)
 
     /** Waits for that work, so that a screen does not show progress from before the film was watched. */
     suspend fun awaitSaved() {

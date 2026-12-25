@@ -31,6 +31,7 @@ fun SettingsTab() {
     val services = services
     val session by services.sessions.session.collectAsStateWithLifecycle()
     val profile = session.active ?: return
+    val update by services.updater.update.collectAsStateWithLifecycle()
     val focus = rememberFocusMemory(first = "switch")
 
     Column(
@@ -59,6 +60,7 @@ fun SettingsTab() {
                 "GhiniStreamy for TV ${BuildConfig.VERSION_NAME}, connected to ${session.serverUrl?.host}",
                 color = Colors.secondaryText,
             )
+            if (update != null) PillButton("Update to the new version", { services.updater.offerAgain() })
             Row(horizontalArrangement = Arrangement.spacedBy(Sizes.gap), verticalAlignment = Alignment.CenterVertically) {
                 Image(painterResource(R.drawable.tmdb_logo), contentDescription = "TMDB", Modifier.size(48.dp))
                 Text(

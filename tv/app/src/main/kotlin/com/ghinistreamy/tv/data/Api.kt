@@ -65,6 +65,8 @@ class Api(
     /** Checks an address before it is saved. */
     suspend fun serverInfo(server: HttpUrl): ServerInfo = send("GET", "server", server = server)
 
+    suspend fun tvApp(): TvAppInfo = send("GET", "tv-app")
+
     suspend fun startPairing(deviceName: String): PairingStart =
         send("POST", "auth/pairing", body = buildJsonObject { put("deviceName", deviceName) })
 

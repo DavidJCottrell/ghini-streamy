@@ -62,6 +62,7 @@ export async function startServer(settings: Record<string, string> = {}): Promis
     MEDIA_DIRS: library,
     INBOX_DIR: inbox,
     INBOX_SETTLE_SECONDS: '0',
+    TV_APP_RELEASE_URL: 'off',
     TMDB_TOKEN: 'demo',
     TMDB_URL: `${address}/3`,
     TMDB_IMAGE_URL: `${address}/images`,

@@ -47,6 +47,7 @@ import androidx.tv.material3.Text
 import com.ghinistreamy.tv.playback.Phase
 import com.ghinistreamy.tv.playback.PlayerViewModel
 import com.ghinistreamy.tv.ui.Message
+import com.ghinistreamy.tv.ui.Choice
 import com.ghinistreamy.tv.ui.PillButton
 import com.ghinistreamy.tv.ui.ProgressLine
 import com.ghinistreamy.tv.ui.describeTime
@@ -349,21 +350,5 @@ private fun Ending(model: PlayerViewModel, onExit: () -> Unit) {
         LaunchedEffect(Unit) { onExit() }
     } else {
         Choice(model.state.heading, "That was ${model.state.subheading}", "Next episode" to model::playNext, "Back" to onExit)
-    }
-}
-
-@Composable
-private fun Choice(heading: String, more: String?, first: Pair<String, () -> Unit>, second: Pair<String, () -> Unit>) {
-    val focus = rememberFocusMemory(first = "first")
-    Column(
-        Modifier.fillMaxSize().padding(horizontal = Sizes.edge),
-        verticalArrangement = Arrangement.spacedBy(Sizes.gap, Alignment.CenterVertically),
-    ) {
-        Text(heading, style = Type.filmSmall, modifier = Modifier.width(Sizes.textWidth))
-        if (more != null) Text(more, color = Colors.secondaryText, modifier = Modifier.width(Sizes.textWidth))
-        Row(horizontalArrangement = Arrangement.spacedBy(Sizes.gap)) {
-            PillButton(first.first, first.second, Modifier.remembersFocus(focus, "first"))
-            PillButton(second.first, second.second)
-        }
     }
 }

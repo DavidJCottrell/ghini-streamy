@@ -26,6 +26,10 @@ data class ServerInfo(
     val setupRequired: Boolean,
 )
 
+/** [build] is null while the server has no TV app to offer. */
+@Serializable
+data class TvAppInfo(val build: Int?)
+
 @Serializable
 data class User(
     val id: String,

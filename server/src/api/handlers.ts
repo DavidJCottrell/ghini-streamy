@@ -27,7 +27,8 @@ export type Handlers = {
 const ok = { ok: true } as const;
 
 export function createHandlers(services: Services): Handlers {
-  const { accounts, library, playbacks, swiping, inbox, tmdb, scanner, catalogue, db, config } = services;
+  const { accounts, library, playbacks, swiping, inbox, tmdb, scanner, catalogue, db, config, tvApp } =
+    services;
   const settings = () => ({
     tmdbConfigured: tmdb.configured,
     language: tmdb.language,
@@ -43,6 +44,10 @@ export function createHandlers(services: Services): Handlers {
       apiVersion: 1,
       setupRequired: accounts.setupRequired(),
     }),
+    getTvApp: async () => {
+      const newest = await tvApp.newest();
+      return { build: newest?.build ?? null, bytes: newest?.bytes ?? null };
+    },
     setup: async ({ body }, { request, setCookie }) => {
       const user = await accounts.setup(body);
       setCookie(accounts.addDevice(user.id, 'web', deviceName(request)));

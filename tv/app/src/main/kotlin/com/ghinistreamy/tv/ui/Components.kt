@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -97,6 +98,23 @@ fun Message(text: String, modifier: Modifier = Modifier, action: String? = null,
         if (action != null) {
             val focus = rememberFocusMemory(first = "action")
             PillButton(action, onAction, Modifier.remembersFocus(focus, "action"))
+        }
+    }
+}
+
+/** A question that fills the screen, with two answers. */
+@Composable
+fun Choice(heading: String, more: String?, first: Pair<String, () -> Unit>, second: Pair<String, () -> Unit>) {
+    val focus = rememberFocusMemory(first = "first")
+    Column(
+        Modifier.fillMaxSize().padding(horizontal = Sizes.edge),
+        verticalArrangement = Arrangement.spacedBy(Sizes.gap, Alignment.CenterVertically),
+    ) {
+        Text(heading, style = Type.filmSmall, modifier = Modifier.width(Sizes.textWidth))
+        if (more != null) Text(more, color = Colors.secondaryText, modifier = Modifier.width(Sizes.textWidth))
+        Row(horizontalArrangement = Arrangement.spacedBy(Sizes.gap)) {
+            PillButton(first.first, first.second, Modifier.remembersFocus(focus, "first"))
+            PillButton(second.first, second.second)
         }
     }
 }
