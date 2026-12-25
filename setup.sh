@@ -124,7 +124,8 @@ connect_drive() {
     uuid=$(blkid -c /dev/null -s UUID -o value "$device") || fail 'this drive has no identifier.'
   fi
 
-  filesystem=$(blkid -c /dev/null -s TYPE -o value "$device")
+  filesystem=$(blkid -c /dev/null -s TYPE -o value "$device") ||
+    fail 'the film drive could not be read. Check its cable and run this again.'
   options=$(mount_options "$filesystem" "$uid" "$gid" "$access") ||
     fail "Ubuntu cannot open this kind of drive ($filesystem). Nothing was changed on it. Please ask for help."
   read -r kind options <<<"$options"
