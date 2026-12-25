@@ -50,6 +50,7 @@ import com.ghinistreamy.tv.ui.Message
 import com.ghinistreamy.tv.ui.PillButton
 import com.ghinistreamy.tv.ui.ProgressLine
 import com.ghinistreamy.tv.ui.describeTime
+import com.ghinistreamy.tv.ui.isFirstPress
 import com.ghinistreamy.tv.ui.rememberFocusMemory
 import com.ghinistreamy.tv.ui.remembersFocus
 import com.ghinistreamy.tv.ui.theme.Colors
@@ -110,12 +111,12 @@ fun PlayerScreen(itemId: String, startSeconds: Double?, onExit: () -> Unit) {
                 if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                 lastKeyAt = System.nanoTime()
                 when (event.key) {
-                    Key.MediaPlayPause -> model.togglePlaying()
+                    Key.MediaPlayPause -> if (event.isFirstPress) model.togglePlaying()
                     Key.MediaPlay -> model.setPlaying(true)
                     Key.MediaPause, Key.MediaStop -> model.setPlaying(false)
                     Key.MediaFastForward -> model.seekBy(SKIP_MS)
                     Key.MediaRewind -> model.seekBy(-SKIP_MS)
-                    Key.MediaNext -> model.playNext()
+                    Key.MediaNext -> if (event.isFirstPress) model.playNext()
                     else -> return@onPreviewKeyEvent false
                 }
                 if (panel == Panel.None) panel = Panel.Controls
@@ -131,7 +132,7 @@ fun PlayerScreen(itemId: String, startSeconds: Double?, onExit: () -> Unit) {
                 .onKeyEvent { event ->
                     if (event.type != KeyEventType.KeyDown || panel != Panel.None) return@onKeyEvent false
                     when (event.key) {
-                        Key.DirectionCenter, Key.Enter -> model.togglePlaying()
+                        Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> if (event.isFirstPress) model.togglePlaying()
                         Key.DirectionLeft -> model.seekBy(-SKIP_MS)
                         Key.DirectionRight -> model.seekBy(SKIP_MS)
                         Key.DirectionUp, Key.DirectionDown -> Unit
@@ -240,7 +241,7 @@ private fun SeekBar(model: PlayerViewModel, modifier: Modifier) {
                 when (event.key) {
                     Key.DirectionLeft -> model.seekBy(-SKIP_MS)
                     Key.DirectionRight -> model.seekBy(SKIP_MS)
-                    Key.DirectionCenter, Key.Enter -> model.togglePlaying()
+                    Key.DirectionCenter, Key.Enter, Key.NumPadEnter -> if (event.isFirstPress) model.togglePlaying()
                     else -> return@onKeyEvent false
                 }
                 true

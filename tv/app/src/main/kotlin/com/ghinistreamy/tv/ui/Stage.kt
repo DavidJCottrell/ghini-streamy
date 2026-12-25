@@ -160,6 +160,7 @@ private fun Thumbnail(title: Title, onClick: () -> Unit, onLongClick: () -> Unit
         onClick = onClick,
         onLongClick = onLongClick,
         modifier = modifier
+            .ignoresPressesFromElsewhere()
             .size(Sizes.thumbnailWidth, Sizes.thumbnailHeight)
             .onFocusChanged { focused = it.isFocused }
             .alpha(alpha)

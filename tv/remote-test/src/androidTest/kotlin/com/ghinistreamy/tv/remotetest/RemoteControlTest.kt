@@ -212,6 +212,8 @@ class RemoteControlTest {
             repeat(6) {
                 if (isFocused(words)) return
                 press(key)
+                // What the test can read lags a little behind the screen.
+                Thread.sleep(400)
             }
         }
         throw AssertionError("Could not highlight \"$words\"")

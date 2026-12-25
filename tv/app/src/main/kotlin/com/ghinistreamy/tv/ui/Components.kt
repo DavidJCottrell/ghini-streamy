@@ -43,7 +43,7 @@ val services: Services
 fun PillButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Surface(
         onClick = onClick,
-        modifier = modifier,
+        modifier = modifier.ignoresPressesFromElsewhere(),
         shape = ClickableSurfaceDefaults.shape(Shapes.pill),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
         colors = ClickableSurfaceDefaults.colors(
@@ -68,7 +68,7 @@ fun TextTab(label: String, selected: Boolean, onClick: () -> Unit, modifier: Mod
     val color = if (selected || focused) Colors.text else Colors.unselected
     Surface(
         onClick = onClick,
-        modifier = modifier.onFocusChanged { focused = it.isFocused },
+        modifier = modifier.ignoresPressesFromElsewhere().onFocusChanged { focused = it.isFocused },
         shape = ClickableSurfaceDefaults.shape(Shapes.thumbnail),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
         colors = ClickableSurfaceDefaults.colors(

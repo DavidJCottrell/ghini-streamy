@@ -29,6 +29,7 @@ import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.Surface
 import androidx.tv.material3.Text
 import com.ghinistreamy.tv.data.Profile
+import com.ghinistreamy.tv.ui.ignoresPressesFromElsewhere
 import com.ghinistreamy.tv.ui.rememberFocusMemory
 import com.ghinistreamy.tv.ui.remembersFocus
 import com.ghinistreamy.tv.ui.services
@@ -63,7 +64,7 @@ private fun Part(name: String, light: Boolean, onClick: () -> Unit, modifier: Mo
     val ink = if (light) Colors.background else Colors.text
     Surface(
         onClick = onClick,
-        modifier = modifier.fillMaxHeight().onFocusChanged { focused = it.isFocused },
+        modifier = modifier.ignoresPressesFromElsewhere().fillMaxHeight().onFocusChanged { focused = it.isFocused },
         shape = ClickableSurfaceDefaults.shape(RectangleShape),
         scale = ClickableSurfaceDefaults.scale(focusedScale = 1f),
         colors = ClickableSurfaceDefaults.colors(
