@@ -12,6 +12,8 @@ export function advertise(port: number, log: Logger): () => void {
     type: 'ghinistreamy',
     port,
     txt: { apiVersion: '1' },
+    // Checking first would refuse to start after a quick restart, while the old name is remembered.
+    probe: false,
   });
   service.on('error', failed);
   return () => bonjour.unpublishAll(() => bonjour.destroy());

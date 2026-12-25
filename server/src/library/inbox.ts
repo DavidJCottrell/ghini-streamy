@@ -62,6 +62,7 @@ export class Inbox {
     if (!root || this.checking) return;
     this.checking = true;
     try {
+      if (!existsSync(root) && existsSync(this.config.mediaDirs[0]!)) await mkdir(root, { recursive: true });
       const { files } = await walk(root);
       const next = new Map<string, Entry>();
       for (const file of files) {
