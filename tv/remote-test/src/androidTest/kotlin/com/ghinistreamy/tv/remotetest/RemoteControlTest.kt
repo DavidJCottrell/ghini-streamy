@@ -1,5 +1,6 @@
 package com.ghinistreamy.tv.remotetest
 
+import android.os.Build
 import android.view.KeyEvent
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -225,8 +226,16 @@ class RemoteControlTest {
         focusOn(name)
     }
 
-    private fun isFocused(words: String) =
-        device.hasObject(By.focused(true).hasDescendant(By.text(words))) || device.hasObject(By.focused(true).text(words))
+    private fun isFocused(words: String): Boolean {
+        forgetWhatWasRead()
+        return device.hasObject(By.focused(true).hasDescendant(By.text(words))) ||
+            device.hasObject(By.focused(true).text(words))
+    }
+
+    /** Android keeps a copy of the screen for tests, which can go on saying that the previous button is highlighted. */
+    private fun forgetWhatWasRead() {
+        if (Build.VERSION.SDK_INT >= 34) instrumentation.uiAutomation.clearCache()
+    }
 
     private fun showControls() {
         if (!device.hasObject(By.res("position"))) press(KeyEvent.KEYCODE_DPAD_UP)
