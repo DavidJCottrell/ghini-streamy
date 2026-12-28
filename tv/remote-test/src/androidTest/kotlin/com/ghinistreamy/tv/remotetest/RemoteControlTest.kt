@@ -30,9 +30,8 @@ class RemoteControlTest {
     private val pictures = File(instrumentation.targetContext.getExternalFilesDir(null), "pictures").apply { mkdirs() }
     private var pictureCount = 0
     private val server = "http://10.0.2.2:8787/api/v1"
-    private val token by lazy {
-        call("POST", "/auth/login", """{"username":"alex","password":"demo-password","client":"tv"}""").getString("token")
-    }
+    private val alex by lazy { signIn("alex") }
+    private val sam by lazy { signIn("sam") }
 
     @Test
     fun fromFirstLaunchToWatching() {
@@ -43,6 +42,7 @@ class RemoteControlTest {
             "watching a converted film" to { watchFormat("Maple", finds = "Maple Street Runners") },
             "watching a repackaged film" to { watchFormat("Below", finds = "Below the Ice") },
             "looking around" to ::lookAround,
+            "choosing a film matched on" to ::chooseTogether,
             "asking who is watching" to ::askWhoIsWatching,
         ).mapNotNull { (name, step) -> problemWith(name, step) }
         assertEquals(emptyList<String>(), problems)
@@ -79,7 +79,7 @@ class RemoteControlTest {
     }
 
     private fun approve(code: String) {
-        call("POST", "/auth/pairing/approve", """{"code":"$code"}""", token)
+        call("POST", "/auth/pairing/approve", """{"code":"$code"}""", alex.token)
     }
 
     private fun browseHome() {
@@ -162,6 +162,43 @@ class RemoteControlTest {
         chooseTab("Settings")
         see(By.textContains("not endorsed or certified by TMDB"))
         picture("settings")
+    }
+
+    private fun chooseTogether() {
+        chooseTab("Together")
+        see(By.text("Films you both swipe right on appear here."))
+        picture("together-empty")
+
+        swipeTogether(onlyAlexLikes = "Orbit of Two", matchedLast = "The Lantern Keeper")
+        chooseTab("Home")
+        chooseTab("Together")
+        see(By.text("The Lantern Keeper"))
+        settle()
+        picture("together")
+        assertEquals("It shows a film that only one person liked", false, device.hasObject(By.desc("Orbit of Two")))
+        press(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_DOWN)
+        settle()
+        picture("together-next-row")
+
+        press(KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_CENTER)
+        playsFor(1)
+        leavePlayer()
+        see(By.text("The Lantern Keeper"))
+        assertTrue("Leaving the film did not return to it", device.hasObject(By.focused(true).desc("The Lantern Keeper")))
+    }
+
+    /** Both people swipe through every film, as they would on their phones. */
+    private fun swipeTogether(onlyAlexLikes: String, matchedLast: String) {
+        val round = call(
+            "POST", "/swipe/rounds", """{"participantIds":["${alex.id}","${sam.id}"]}""", alex.token,
+        ).getString("id")
+        val cards = call("GET", "/swipe/rounds/$round/cards?limit=50", token = alex.token).getJSONArray("cards")
+        val films = (0 until cards.length()).map(cards::getJSONObject).sortedBy { it.getString("title") == matchedLast }
+        for (film in films) {
+            val vote = "/swipe/rounds/$round/votes/${film.getString("id")}"
+            call("PUT", vote, """{"like":true}""", alex.token)
+            call("PUT", vote, """{"like":${film.getString("title") != onlyAlexLikes}}""", sam.token)
+        }
     }
 
     private fun askWhoIsWatching() {
@@ -341,18 +378,27 @@ class RemoteControlTest {
         device.takeScreenshot(File(pictures, "%02d-%s.png".format(++pictureCount, name)))
     }
 
-    private fun call(method: String, path: String, body: String, token: String? = null): JSONObject {
+    private class Person(val id: String, val token: String)
+
+    private fun signIn(username: String): Person {
+        val answer = call("POST", "/auth/login", """{"username":"$username","password":"demo-password","client":"tv"}""")
+        return Person(answer.getJSONObject("user").getString("id"), answer.getString("token"))
+    }
+
+    private fun call(method: String, path: String, body: String? = null, token: String? = null): JSONObject {
         val connection = URL(server + path).openConnection() as HttpURLConnection
         connection.requestMethod = method
-        connection.doOutput = true
-        connection.setRequestProperty("Content-Type", "application/json")
         if (token != null) connection.setRequestProperty("Authorization", "Bearer $token")
-        connection.outputStream.use { it.write(body.toByteArray()) }
+        if (body != null) {
+            connection.doOutput = true
+            connection.setRequestProperty("Content-Type", "application/json")
+            connection.outputStream.use { it.write(body.toByteArray()) }
+        }
         return JSONObject(connection.inputStream.bufferedReader().readText())
     }
 
     private companion object {
         val playerButtons = listOf("Pause", "Play", "Sound", "Subtitles", "Next episode", "Playback details")
-        val tabs = listOf("Home", "Films", "Shows", "Search", "Settings")
+        val tabs = listOf("Home", "Films", "Shows", "Together", "Search", "Settings")
     }
 }

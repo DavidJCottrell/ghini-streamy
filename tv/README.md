@@ -54,6 +54,8 @@ If it says `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, the two versions were signed wi
 | Hold OK | More about the film | |
 | Back | Go back | Hide the controls, then leave |
 
+**Together** lists the films that you both swiped right on. The swiping itself is done in the web app.
+
 **If a film does not play properly**, press Down, choose **Playback details** and take a photo. It says whether the
 film was converted, which HDR the TV was given, and what went wrong. When the TV cannot play a file, the app asks
 the server for a converted one by itself, and the details say so.

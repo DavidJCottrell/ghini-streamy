@@ -230,6 +230,10 @@ data class SearchResults(
     val episodes: List<Episode>,
 )
 
+/** A set of films that people swipe on together. */
+@Serializable
+data class SwipeRound(val id: String, val matchCount: Int)
+
 @Serializable
 data class Home(
     val continueWatching: List<Title>,

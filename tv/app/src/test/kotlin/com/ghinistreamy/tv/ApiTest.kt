@@ -9,10 +9,13 @@ import com.ghinistreamy.tv.data.Session
 import com.ghinistreamy.tv.data.User
 import com.ghinistreamy.tv.data.createHttpClient
 import com.ghinistreamy.tv.data.parseServerAddress
+import com.ghinistreamy.tv.ui.screens.allMatches
 import kotlinx.coroutines.runBlocking
 import okhttp3.Request
+import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -58,6 +61,22 @@ class ApiTest {
         val request = server.takeRequest()
         assertEquals("/api/v1/home", request.path)
         assertEquals("Bearer secret-token", request.getHeader("Authorization"))
+    }
+
+    @Test
+    fun `matches from every round are listed once, newest round first`() = runBlocking {
+        val film = { id: String -> """{"kind":"movie","id":"$id","title":"Film $id"}""" }
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest) = when (request.path) {
+                "/api/v1/swipe/rounds" -> MockResponse().setBody(
+                    """[{"id":"new","matchCount":2},{"id":"none","matchCount":0},{"id":"old","matchCount":2}]""",
+                )
+                "/api/v1/swipe/rounds/new/matches" -> MockResponse().setBody("[${film("a")},${film("b")}]")
+                "/api/v1/swipe/rounds/old/matches" -> MockResponse().setBody("[${film("b")},${film("c")}]")
+                else -> MockResponse().setResponseCode(404)
+            }
+        }
+        assertEquals(listOf("a", "b", "c"), api.allMatches().map { it.id })
     }
 
     @Test

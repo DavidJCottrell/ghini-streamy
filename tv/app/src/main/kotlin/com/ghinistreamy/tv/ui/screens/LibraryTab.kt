@@ -15,9 +15,7 @@ import com.ghinistreamy.tv.data.Title
 import com.ghinistreamy.tv.ui.Load
 import com.ghinistreamy.tv.ui.Loaded
 import com.ghinistreamy.tv.ui.Message
-import com.ghinistreamy.tv.ui.Stage
-import com.ghinistreamy.tv.ui.StageRow
-import com.ghinistreamy.tv.ui.StageWords
+import com.ghinistreamy.tv.ui.StageGrid
 import com.ghinistreamy.tv.ui.services
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -80,17 +78,7 @@ fun LibraryTab(kind: LibraryKind, onOpen: (Title) -> Unit, onDetails: (Title) ->
         if (titles.isEmpty()) {
             Message("Nothing here yet.")
         } else {
-            Stage(
-                rows = titles.chunked(ACROSS).mapIndexed { index, row -> StageRow("$index", null, row) },
-                onOpen = onOpen,
-                onDetails = onDetails,
-                visibleRows = 2,
-                onNearEnd = model::loadMore,
-                words = { StageWords(it, small = true) },
-            )
+            StageGrid(titles, onOpen, onDetails, onNearEnd = model::loadMore)
         }
     }
 }
-
-/** How many thumbnails fit side by side. */
-private const val ACROSS = 5

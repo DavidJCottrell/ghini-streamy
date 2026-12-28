@@ -89,12 +89,19 @@ fun TextTab(label: String, selected: Boolean, onClick: () -> Unit, modifier: Mod
 }
 
 @Composable
-fun Message(text: String, modifier: Modifier = Modifier, action: String? = null, onAction: () -> Unit = {}) {
+fun Message(
+    text: String,
+    modifier: Modifier = Modifier,
+    more: String? = null,
+    action: String? = null,
+    onAction: () -> Unit = {},
+) {
     Column(
         modifier = modifier.fillMaxSize().padding(horizontal = Sizes.edge),
         verticalArrangement = Arrangement.spacedBy(Sizes.largeGap, Alignment.CenterVertically),
     ) {
         Text(text, style = Type.heading, modifier = Modifier.width(Sizes.textWidth))
+        if (more != null) Text(more, color = Colors.secondaryText, modifier = Modifier.width(Sizes.textWidth))
         if (action != null) {
             val focus = rememberFocusMemory(first = "action")
             PillButton(action, onAction, Modifier.remembersFocus(focus, "action"))
