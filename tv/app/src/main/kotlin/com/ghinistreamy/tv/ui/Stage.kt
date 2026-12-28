@@ -119,6 +119,25 @@ fun Stage(
     }
 }
 
+/** The stage with two rows showing, for a long list with no headings. */
+@Composable
+fun StageGrid(
+    titles: List<Title>,
+    onOpen: (Title) -> Unit,
+    onDetails: (Title) -> Unit,
+    onNearEnd: () -> Unit = {},
+) = Stage(
+    rows = titles.chunked(ACROSS).mapIndexed { index, row -> StageRow("$index", null, row) },
+    onOpen = onOpen,
+    onDetails = onDetails,
+    visibleRows = 2,
+    onNearEnd = onNearEnd,
+    words = { StageWords(it, small = true) },
+)
+
+/** How many thumbnails fit side by side. */
+private const val ACROSS = 5
+
 /** The stage always scrolls by a whole row, so the usual "just enough to see it" is switched off. */
 private val RowsScrollThemselves = object : BringIntoViewSpec {
     override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float) = 0f

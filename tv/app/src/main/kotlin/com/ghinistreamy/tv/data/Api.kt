@@ -93,6 +93,11 @@ class Api(
 
     suspend fun search(text: String): SearchResults = send("GET", "search", query = mapOf("q" to text))
 
+    /** Newest first. */
+    suspend fun swipeRounds(): List<SwipeRound> = send("GET", "swipe/rounds")
+
+    suspend fun swipeMatches(roundId: String): List<Movie> = send("GET", "swipe/rounds", roundId, "matches")
+
     suspend fun setWatched(id: String, watched: Boolean) {
         send<JsonElement>("PUT", "items", id, "watched", body = encode(SetWatchedRequest(watched)))
     }
