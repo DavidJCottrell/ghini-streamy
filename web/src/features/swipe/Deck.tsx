@@ -9,6 +9,7 @@ import { metaLine } from '../../lib/titles';
 import { Empty, ErrorNotice, Loading } from '../../ui/feedback';
 import { CheckIcon, CrossIcon, UndoIcon } from '../../ui/icons';
 import { FULL_SCREEN, Picture } from '../../ui/Picture';
+import { CardWarnings, useWarningsAhead } from '../warnings/CardWarnings';
 import { useDrag } from './useDrag';
 import { useSwipeDeck } from './useSwipeDeck';
 
@@ -24,6 +25,7 @@ export function Deck({ roundId }: { roundId: string }) {
   const round = useQuery(roundQuery(roundId));
   const [leaving, setLeaving] = useState<boolean | null>(null);
   const [top, under] = deck.cards;
+  useWarningsAhead(deck.cards);
 
   const decide = (like: boolean) => {
     if (!top || leaving !== null) return;
@@ -134,6 +136,7 @@ function CardFace({ card, open = false }: { card: SwipeCard; open?: boolean }) {
       <div className="fade deck-text">
         <h2 className="title">{card.title}</h2>
         <p className="secondary">{metaLine(card)}</p>
+        <CardWarnings id={card.id} />
         {card.overview && <p className={`overview ${open ? '' : 'clamp'}`}>{card.overview}</p>}
       </div>
     </>

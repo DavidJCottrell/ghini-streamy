@@ -277,6 +277,41 @@ export const contract = {
     response: S.Ok,
   }),
 
+  // Content warnings
+  getTriggers: op({
+    method: 'GET',
+    path: '/triggers',
+    tag: 'Content warnings',
+    access: 'user',
+    summary: 'What you can be warned about, and what you chose. Nobody else can see your choices.',
+    response: S.Triggers,
+  }),
+  chooseTriggers: op({
+    method: 'PUT',
+    path: '/triggers',
+    tag: 'Content warnings',
+    access: 'user',
+    summary: 'Choose what to be warned about. An empty list switches the warnings off.',
+    body: S.ChooseTriggersRequest,
+    response: S.Ok,
+  }),
+  getWarnings: op({
+    method: 'GET',
+    path: '/titles/:id/warnings',
+    tag: 'Content warnings',
+    access: 'user',
+    summary: 'Warnings about a film or a whole show, for only what you chose',
+    description:
+      'Can take a few seconds the first time. Show "Powered by DoesTheDogDie.com" beside it. Anything but a `no` in a `ready` answer must never look safe.',
+    params: idParam,
+    query: Type.Object({
+      moments: Type.Optional(
+        Type.Boolean({ default: false, description: 'Also look up when it happens. Leave out for lists.' }),
+      ),
+    }),
+    response: S.TitleWarnings,
+  }),
+
   // Playback
   startPlayback: op({
     method: 'POST',

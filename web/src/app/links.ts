@@ -14,6 +14,7 @@ export const links = {
   together: '/together',
   settings: '/settings',
   folders: (path?: string | null) => `/settings/folders${path ? `?in=${encodeURIComponent(path)}` : ''}`,
+  warnings: '/settings/warnings',
   tv: '/tv',
   about: '/about',
 };

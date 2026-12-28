@@ -18,6 +18,9 @@ export const keys = {
   admin: ['admin'] as const,
   status: ['admin', 'status'] as const,
   settings: ['admin', 'settings'] as const,
+  warnings: ['warnings'] as const,
+  triggers: ['warnings', 'triggers'] as const,
+  titleWarnings: ['warnings', 'title'] as const,
 };
 
 export type Kind = 'movie' | 'show';
@@ -161,6 +164,23 @@ export const devicesQuery = queryOptions({
   queryKey: keys.devices,
   queryFn: ({ signal }) => unwrap(client.GET('/api/v1/auth/devices', { signal })),
 });
+
+/** What the signed-in person can be warned about, and what they chose. */
+export const triggersQuery = queryOptions({
+  queryKey: keys.triggers,
+  queryFn: ({ signal }) => unwrap(client.GET('/api/v1/triggers', { signal })),
+});
+
+/** `moments` also looks up when things happen, which takes the server longer. */
+export const warningsQuery = (id: string, moments: boolean) =>
+  queryOptions({
+    queryKey: [...keys.titleWarnings, id, moments],
+    queryFn: ({ signal }) =>
+      unwrap(
+        client.GET('/api/v1/titles/{id}/warnings', { params: { path: { id }, query: { moments } }, signal }),
+      ),
+    refetchInterval: ({ state }) => (state.data?.state === 'unavailable' ? 15_000 : false),
+  });
 
 export const settingsQuery = queryOptions({
   queryKey: keys.settings,

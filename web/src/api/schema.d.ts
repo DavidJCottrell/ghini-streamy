@@ -443,6 +443,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/triggers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What you can be warned about, and what you chose. Nobody else can see your choices. */
+        get: operations["getTriggers"];
+        /** Choose what to be warned about. An empty list switches the warnings off. */
+        put: operations["chooseTriggers"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/titles/{id}/warnings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Warnings about a film or a whole show, for only what you chose
+         * @description Can take a few seconds the first time. Show "Powered by DoesTheDogDie.com" beside it. Anything but a `no` in a `ready` answer must never look safe.
+         */
+        get: operations["getWarnings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/playbacks": {
         parameters: {
             query?: never;
@@ -895,6 +933,10 @@ export interface components {
             currentPassword: string;
             newPassword: string;
         };
+        /** ChooseTriggersRequest */
+        ChooseTriggersRequest: {
+            topicIds: number[];
+        };
         /** CreateSwipeRoundRequest */
         CreateSwipeRoundRequest: {
             /** @description Everyone taking part, including you */
@@ -1137,6 +1179,14 @@ export interface components {
             overview: string | null;
             poster: components["schemas"]["Artwork"] | null;
         };
+        /** Moment */
+        Moment: {
+            seasonNumber: number | null;
+            episodeNumber: number | null;
+            seconds: number | null;
+            untilSeconds: number | null;
+            cue: string | null;
+        };
         /** Movie */
         Movie: {
             /** @constant */
@@ -1337,6 +1387,8 @@ export interface components {
             language: string;
             /** @description For age ratings, such as `GB` */
             country: string;
+            /** @description Whether content warnings can be looked up */
+            warningsConfigured: boolean;
         };
         /** SetupRequest */
         SetupRequest: {
@@ -1492,6 +1544,23 @@ export interface components {
                 finished: boolean;
             }[];
         };
+        /** TitleWarnings */
+        TitleWarnings: {
+            /** @description `off`: this person chose nothing, so show nothing. `unlisted`: the site does not have this title. `unavailable`: it could not be checked, so ask again in a while. */
+            state: "off" | "ready" | "unlisted" | "unavailable";
+            message: string | null;
+            url: string | null;
+            /** @description The most worrying first. Empty when `unavailable`. */
+            warnings: components["schemas"]["Warning"][];
+        };
+        /** Topic */
+        Topic: {
+            id: number;
+            /** @description Such as `A dog dies` */
+            name: string;
+            /** @description Other words for it, to search in */
+            keywords: string;
+        };
         /** Track */
         Track: {
             /** @description Pass back when starting playback */
@@ -1503,6 +1572,15 @@ export interface components {
             default: boolean;
             forced: boolean;
             position: number | null;
+        };
+        /** Triggers */
+        Triggers: {
+            /** @description False until an admin has added a DoesTheDogDie.com key */
+            available: boolean;
+            /** @description Everything that can be chosen */
+            topics: components["schemas"]["Topic"][];
+            /** @description Topic ids. Empty means the warnings are off. */
+            chosen: number[];
         };
         /** TvAppInfo */
         TvAppInfo: {
@@ -1520,6 +1598,8 @@ export interface components {
             tmdbToken?: string;
             language?: string;
             country?: string;
+            /** @description DoesTheDogDie.com API key. Empty removes it. */
+            warningsKey?: string;
         };
         /** User */
         User: {
@@ -1541,6 +1621,16 @@ export interface components {
             /** @description True when this vote completed a match */
             matched: boolean;
             round: components["schemas"]["SwipeRound"];
+        };
+        /** Warning */
+        Warning: {
+            topicId: number;
+            name: string;
+            /** @description `unclear`: few votes, or people disagree. `unknown`: nobody has voted. */
+            answer: "yes" | "unclear" | "unknown" | "no";
+            yesVotes: number;
+            noVotes: number;
+            moments: components["schemas"]["Moment"][] | null;
         };
         /**
          * WatchState
@@ -2413,6 +2503,101 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Something went wrong */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getTriggers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Triggers"];
+                };
+            };
+            /** @description Something went wrong */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    chooseTriggers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChooseTriggersRequest"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Something went wrong */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getWarnings: {
+        parameters: {
+            query?: {
+                moments?: boolean;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TitleWarnings"];
                 };
             };
             /** @description Something went wrong */
