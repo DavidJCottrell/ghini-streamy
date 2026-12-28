@@ -36,12 +36,20 @@ It prints a summary and saves `format-report.json`. The report has file names on
 
 ## Run it for real
 
-On a laptop with a fresh Ubuntu Server, this sets everything up. Running it again updates to the latest version.
+On a laptop with a fresh Ubuntu Server, this sets everything up. Running it again
+updates to the latest version straight away.
 
 ```sh
 curl -fsSLO https://raw.githubusercontent.com/DavidJCottrell/ghini-streamy/main/setup.sh
 sudo bash setup.sh
 ```
+
+From then on it updates itself. It looks for a new version every five minutes, waits until nobody is watching, and
+goes back to the version before if the new one does not work, with the database as it was. Admins can turn this off in
+the app's settings. `journalctl -u ghini-streamy-update` on the server shows what it did.
+
+A few versions change `compose.yaml` or `setup.sh`. The app then says to run `setup.sh` again, because the updater runs
+as root and never replaces those by itself. Raise `SETUP` in `setup.sh` and its label in `Dockerfile` for such a version.
 
 It connects the film drive for reading only. `sudo bash setup.sh --inbox` allows writing too, which the Inbox needs.
 `--films /srv/films` uses a folder on the computer instead of a drive, and later runs remember it. It first checks that
@@ -73,6 +81,7 @@ Then open `http://<server address>:8787` and create the first account.
 | `TRUST_PROXY` | `false` | Set to `true` behind a proxy on the same machine, such as Tailscale Serve |
 | `SCAN_INTERVAL_MINUTES` | `15` | |
 | `TV_APP_RELEASE_URL` | this repository | Where new versions of the TV app come from. `off` never looks for any. |
+| `UPDATES_DIR` | none | Where `update.sh` says what it found. Set by `setup.sh`. |
 | `GITHUB_TOKEN` | none | Only needed to get the TV app from a private repository |
 
 ### How files should be named
@@ -92,6 +101,7 @@ Subtitles can sit beside a video with the same name, such as `The Lantern Keeper
 | --- | --- |
 | `npm run dev` | Run and restart on changes |
 | `npm test` | Tests, which make short videos with FFmpeg |
+| `sudo bash test/update.test.sh <image>` | Tries `update.sh` with real containers, after `docker build` |
 | `npm run typecheck` and `npm run lint` | Checks |
 | `npm run openapi` | Update `docs/openapi.json` after changing `src/api` |
 

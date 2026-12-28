@@ -26,6 +26,7 @@ export type SwipeFilters = Schemas['SwipeFilters'];
 export type SwipeRound = Schemas['SwipeRound'];
 export type Topic = Schemas['Topic'];
 export type Track = Schemas['Track'];
+export type Updates = Schemas['Updates'];
 export type Triggers = Schemas['Triggers'];
 export type User = Schemas['User'];
 export type Warning = Schemas['Warning'];

@@ -565,6 +565,17 @@ option {
   padding: 12px 0 8px;
 }
 
+.commands {
+  margin: 12px 0 0;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--button);
+  font-size: var(--size-small);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
 .list li {
   display: flex;
   align-items: center;

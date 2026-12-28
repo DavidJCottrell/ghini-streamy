@@ -825,6 +825,28 @@ export const ServerStatus = Type.Object(
 );
 export type ServerStatus = Static<typeof ServerStatus>;
 
+export const Updates = Type.Object(
+  {
+    version: Type.String({ description: 'The version that is running' }),
+    updatedAt: Nullable(Timestamp),
+    automatic: Nullable(
+      Type.Boolean({ description: 'Null when setup.sh has not set up automatic updates on this server' }),
+    ),
+    state: Type.Union(
+      [Type.Literal('current'), Type.Literal('waiting'), Type.Literal('needs-setup'), Type.Literal('failed')],
+      {
+        description:
+          '`waiting` for nobody to be using the server, `needs-setup` when setup.sh has to be run again for the ' +
+          'new version, or `failed` when it did not work and the server went back to this one.',
+      },
+    ),
+    newVersion: Nullable(Type.String({ description: 'The version that `state` is about' })),
+    checkedAt: Nullable(Type.String({ description: 'When it last managed to look for a new version' })),
+  },
+  { title: 'Updates' },
+);
+export type Updates = Static<typeof Updates>;
+
 const Tally = Type.Array(Type.Object({ name: Type.String(), files: Type.Integer() }));
 
 export const FormatReport = Type.Object(

@@ -18,6 +18,7 @@ export const keys = {
   admin: ['admin'] as const,
   status: ['admin', 'status'] as const,
   settings: ['admin', 'settings'] as const,
+  updates: ['admin', 'updates'] as const,
   warnings: ['warnings'] as const,
   triggers: ['warnings', 'triggers'] as const,
   titleWarnings: ['warnings', 'title'] as const,
@@ -185,6 +186,11 @@ export const warningsQuery = (id: string, moments: boolean) =>
 export const settingsQuery = queryOptions({
   queryKey: keys.settings,
   queryFn: ({ signal }) => unwrap(client.GET('/api/v1/admin/settings', { signal })),
+});
+
+export const updatesQuery = queryOptions({
+  queryKey: keys.updates,
+  queryFn: ({ signal }) => unwrap(client.GET('/api/v1/admin/updates', { signal })),
 });
 
 export const foldersQuery = (path?: string) =>

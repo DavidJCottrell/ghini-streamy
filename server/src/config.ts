@@ -33,6 +33,8 @@ export interface Config {
   scanIntervalMinutes: number;
   /** GitHub's description of the newest TV app, or null to never look for one. */
   tvAppReleaseUrl: string | null;
+  /** Where update.sh leaves its notes, or null when the server does not update by itself. */
+  updatesDir: string | null;
   /** Only needed to read releases from a private repository. */
   githubToken: string | null;
   /** How long an Inbox file must stay unchanged before it counts as fully copied. */
@@ -91,6 +93,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     trustProxy: text('TRUST_PROXY') === 'true',
     scanIntervalMinutes: number('SCAN_INTERVAL_MINUTES', 15),
     tvAppReleaseUrl: tvAppReleaseUrl === 'off' ? null : tvAppReleaseUrl,
+    updatesDir: text('UPDATES_DIR'),
     githubToken: text('GITHUB_TOKEN'),
     inboxSettleSeconds: number('INBOX_SETTLE_SECONDS', 30),
     logLevel: text('LOG_LEVEL') ?? 'info',

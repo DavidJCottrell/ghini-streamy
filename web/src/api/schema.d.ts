@@ -837,6 +837,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/updates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Which version the server is, and whether it updates itself */
+        get: operations["getUpdates"];
+        /**
+         * Turn automatic updates of the server on or off
+         * @description Answers 409 `updates_not_set_up` when setup.sh has not set them up.
+         */
+        put: operations["setUpdates"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/format-report": {
         parameters: {
             query?: never;
@@ -1591,6 +1612,17 @@ export interface components {
         UpdateMeRequest: {
             displayName?: string;
             color?: string;
+        };
+        /** Updates */
+        Updates: {
+            /** @description The version that is running */
+            version: string;
+            updatedAt: string | null;
+            automatic: boolean | null;
+            /** @description `waiting` for nobody to be using the server, `needs-setup` when setup.sh has to be run again for the new version, or `failed` when it did not work and the server went back to this one. */
+            state: "current" | "waiting" | "needs-setup" | "failed";
+            newVersion: string | null;
+            checkedAt: string | null;
         };
         /** UpdateSettingsRequest */
         UpdateSettingsRequest: {
@@ -3401,6 +3433,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Something went wrong */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getUpdates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Updates"];
+                };
+            };
+            /** @description Something went wrong */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    setUpdates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    automatic: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Updates"];
                 };
             };
             /** @description Something went wrong */
