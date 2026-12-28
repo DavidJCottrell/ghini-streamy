@@ -169,6 +169,8 @@
 .thumbnail-picture {
   position: relative;
   display: block;
+  /* Older Safari does not stretch this inside a button, and with no width it gets no height either. */
+  width: 100%;
   aspect-ratio: 16 / 9;
   overflow: hidden;
   border-radius: var(--radius);
