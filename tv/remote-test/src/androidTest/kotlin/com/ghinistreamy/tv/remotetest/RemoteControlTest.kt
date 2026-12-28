@@ -366,7 +366,8 @@ class RemoteControlTest {
     /** Moves right, then left, until the words are highlighted. */
     private fun focusOn(words: String) {
         for (key in listOf(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_LEFT)) {
-            repeat(6) {
+            // One more look than there are steps, to see where the last step went.
+            repeat(longestRow) {
                 if (isFocused(words)) return
                 press(key)
                 // What the test can read lags a little behind the screen.
@@ -468,5 +469,6 @@ class RemoteControlTest {
     private companion object {
         val playerButtons = listOf("Pause", "Play", "Sound", "Subtitles", "Next episode", "Playback details")
         val tabs = listOf("Home", "Films", "Shows", "Favorites", "Together", "Search", "Settings")
+        val longestRow = maxOf(tabs.size, playerButtons.size)
     }
 }
