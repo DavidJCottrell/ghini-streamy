@@ -34,7 +34,11 @@ export const NextIcon = icon(<path d="M9 5l7 7-7 7" />);
 export const PauseIcon = icon(<path d="M8 5v14M16 5v14" strokeWidth="4" />);
 export const PipIcon = icon(<path d="M3 5h18v14H3zM12 12h6v4h-6z" />);
 export const PlayIcon = icon(<path d="M7 4.5v15l12.5-7.5z" />, true);
+export const QuestionIcon = icon(
+  <path d="M12 21a9 9 0 100-18 9 9 0 000 18zM9.5 9.5a2.5 2.5 0 114 2c-1 .7-1.5 1.2-1.5 2.2M12 16.8v.01" />,
+);
 export const RewindIcon = icon(<path d="M11 6L4 12l7 6zM20 6l-7 6 7 6z" />, true);
 export const SearchIcon = icon(<path d="M10.5 17a6.5 6.5 0 100-13 6.5 6.5 0 000 13zM15.5 15.5L20 20" />);
 export const UndoIcon = icon(<path d="M8 5L4 9l4 4M4 9h10a5.5 5.5 0 010 11H9" />);
 export const VolumeIcon = icon(<path d="M4 10v4h4l5 4V6L8 10zM16.5 9a4.5 4.5 0 010 6" />);
+export const WarningIcon = icon(<path d="M12 4L2.5 20h19zM12 10v4.5M12 17.2v.01" />);

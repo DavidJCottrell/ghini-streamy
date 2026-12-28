@@ -18,6 +18,9 @@ it('adds a show to the favorites and takes it out again', async () => {
       return Response.json({ ok: true });
     }
     const title = show('simpsons', { title: 'The Simpsons' });
+    if (pathname.endsWith('/warnings')) {
+      return Response.json({ state: 'off', message: null, url: null, warnings: [] });
+    }
     if (pathname === '/api/v1/favorites') return Response.json(favorite ? [title] : []);
     return Response.json({ ...title, favorite, directors: [], cast: [], seasons: [], nextEpisode: null });
   });

@@ -7,6 +7,7 @@ import { afterAll } from 'vitest';
 import { buildApp } from '../src/app.js';
 import { type Config, loadConfig } from '../src/config.js';
 import { createDemoTmdb } from '../src/demo/tmdb.js';
+import { createDemoWarnings } from '../src/demo/warnings.js';
 import { run } from '../src/util.js';
 
 export function temporaryFolder(): string {
@@ -56,6 +57,8 @@ export async function startServer(settings: Record<string, string> = {}): Promis
   const tmdb = createDemoTmdb(folder);
   await new Promise<void>((resolve) => tmdb.listen(0, '127.0.0.1', resolve));
   const address = `http://127.0.0.1:${(tmdb.address() as AddressInfo).port}`;
+  const warnings = createDemoWarnings();
+  await new Promise<void>((resolve) => warnings.listen(0, '127.0.0.1', resolve));
   const config = loadConfig({
     LOG_LEVEL: 'silent',
     DATA_DIR: path.join(folder, 'data'),
@@ -66,6 +69,7 @@ export async function startServer(settings: Record<string, string> = {}): Promis
     TMDB_TOKEN: 'demo',
     TMDB_URL: `${address}/3`,
     TMDB_IMAGE_URL: `${address}/images`,
+    DTDD_URL: `http://127.0.0.1:${(warnings.address() as AddressInfo).port}`,
     ...settings,
   });
   const { app, services } = await buildApp(config);
@@ -73,6 +77,7 @@ export async function startServer(settings: Record<string, string> = {}): Promis
   afterAll(async () => {
     await app.close();
     tmdb.close();
+    warnings.close();
   });
 
   const call: TestServer['call'] = async (method, url, token, body) => {
