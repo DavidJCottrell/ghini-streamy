@@ -283,8 +283,10 @@ const detailFields = {
   directors: Type.Array(Type.String({ description: 'Directors of a film, or creators of a show' })),
 };
 
+const Favorite = Type.Boolean({ description: "Whether it is in the signed-in person's favorites" });
+
 export const MovieDetail = Type.Object(
-  { ...Movie.properties, ...detailFields, files: Type.Array(MediaFile) },
+  { ...Movie.properties, ...detailFields, favorite: Favorite, files: Type.Array(MediaFile) },
   { title: 'MovieDetail' },
 );
 export type MovieDetail = Static<typeof MovieDetail>;
@@ -304,6 +306,7 @@ export const ShowDetail = Type.Object(
   {
     ...Show.properties,
     ...detailFields,
+    favorite: Favorite,
     seasons: Type.Array(Season),
     nextEpisode: Nullable(Episode),
   },
@@ -503,6 +506,8 @@ export const PlaybackProgressRequest = Type.Object(
 );
 
 export const SetWatchedRequest = Type.Object({ watched: Type.Boolean() }, { title: 'SetWatchedRequest' });
+
+export const SetFavoriteRequest = Type.Object({ favorite: Type.Boolean() }, { title: 'SetFavoriteRequest' });
 
 // --- Swiping -------------------------------------------------------------------------------
 

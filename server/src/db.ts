@@ -137,6 +137,14 @@ const migrations = [
     FOREIGN KEY (round_id, movie_id) REFERENCES swipe_cards(round_id, movie_id) ON DELETE CASCADE
   );
   `,
+  `
+  CREATE TABLE favorites (
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    title_id TEXT NOT NULL REFERENCES titles(id) ON DELETE CASCADE,
+    added_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, title_id)
+  );
+  `,
 ];
 
 type Params = Record<string, SQLInputValue> | SQLInputValue[];

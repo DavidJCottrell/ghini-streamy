@@ -54,6 +54,9 @@ If it says `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, the two versions were signed wi
 | Hold OK | More about the film | |
 | Back | Go back | Hide the controls, then leave |
 
+**Favorites** is each person's own list of films and whole shows. Hold OK on one and choose **Add to favorites**. On a
+show's page the button is above the episodes.
+
 **Together** lists the films that you both swiped right on. The swiping itself is done in the web app.
 
 **If a film does not play properly**, press Down, choose **Playback details** and take a photo. It says whether the

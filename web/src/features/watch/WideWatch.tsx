@@ -7,6 +7,7 @@ import { inProgress, metaLine } from '../../lib/titles';
 import { FULL_SCREEN, Picture } from '../../ui/Picture';
 import { PlayButton } from '../../ui/PlayButton';
 import { Thumbnails } from '../../ui/Thumbnails';
+import { FavoriteButton } from '../favorites/FavoriteButton';
 import { TitleGrid, TitleTabs } from '../library/TitleGrid';
 import { MatchesGrid } from '../swipe/MatchesGrid';
 import type { FeedItem } from './feed';
@@ -61,7 +62,8 @@ function Hero({ item }: { item: FeedItem }) {
   // The lists leave the description out, so it comes from the title's own page.
   const film = useQuery({ ...movieQuery(item.id), enabled: item.kind === 'movie' });
   const show = useQuery({ ...showQuery(item.id), enabled: item.kind === 'show' });
-  const overview = episode ? item.overview : (film.data ?? show.data)?.overview;
+  const details = film.data ?? show.data;
+  const overview = episode ? item.overview : details?.overview;
 
   return (
     <section className="hero">
@@ -79,6 +81,7 @@ function Hero({ item }: { item: FeedItem }) {
           <Link className="button" to={titleLink(item)}>
             About
           </Link>
+          {details && <FavoriteButton title={details} />}
           <span className="secondary">{metaLine(item)}</span>
           {progress && <span className="secondary">{progress.left}</span>}
         </div>

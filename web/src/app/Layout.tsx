@@ -9,12 +9,19 @@ import { useGoBack } from './useGoBack';
 
 const tabs = [
   { to: links.watch, label: 'Watch' },
+  { to: links.favorites, label: 'Favorites' },
   { to: links.swipe, label: 'Swipe' },
   { to: links.together, label: 'Together' },
 ];
 
 /** Screens reached from the tabs. On a phone the others have a back button instead. */
-const mainScreens = new Set<string>([links.watch, links.library, links.swipe, links.together]);
+const mainScreens = new Set<string>([
+  links.watch,
+  links.library,
+  links.favorites,
+  links.swipe,
+  links.together,
+]);
 
 /** The frame around every screen but the player. */
 export function Layout() {

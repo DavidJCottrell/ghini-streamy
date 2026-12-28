@@ -8,6 +8,7 @@ export const links = {
   show: (id: string) => `/shows/${id}`,
   playFilm: (id: string) => `/watch/film/${id}`,
   playEpisode: (id: string) => `/watch/episode/${id}`,
+  favorites: '/favorites',
   swipe: '/swipe',
   newRound: '/swipe/new',
   together: '/together',

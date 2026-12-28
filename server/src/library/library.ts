@@ -159,7 +159,12 @@ export class Library {
   movie(user: string, id: string): MovieDetail {
     const row = this.db.get<TitleRow>(`${MOVIES} AND t.id = :id`, { user, id });
     if (!row) throw notFound('That film');
-    return { ...this.movies([row])[0]!, ...details(row), files: this.files(id).map(describeFile) };
+    return {
+      ...this.movies([row])[0]!,
+      ...details(row),
+      favorite: this.isFavorite(user, id),
+      files: this.files(id).map(describeFile),
+    };
   }
 
   // --- Shows ---
@@ -196,7 +201,13 @@ export class Library {
     });
     // Specials go last, because few people start there.
     seasons.sort((a, b) => Number(a.seasonNumber === 0) - Number(b.seasonNumber === 0));
-    return { ...toShow(row), ...details(row), seasons, nextEpisode: nextToWatch(episodes) };
+    return {
+      ...toShow(row),
+      ...details(row),
+      favorite: this.isFavorite(user, id),
+      seasons,
+      nextEpisode: nextToWatch(episodes),
+    };
   }
 
   episode(user: string, id: string): EpisodeDetail {
@@ -385,7 +396,40 @@ export class Library {
     });
   }
 
+  // --- Favorites ---
+
+  /** The latest added first. Any whose files are away are left out until they return. */
+  favorites(user: string): (Movie | Show)[] {
+    const wanted = 'AND t.id IN (SELECT title_id FROM favorites WHERE user_id = :user)';
+    const titles = [
+      ...this.movies(this.db.all<TitleRow>(`${MOVIES} ${wanted}`, { user })),
+      ...this.db.all<ShowRow>(`${SHOWS} ${wanted}`, { user }).map(toShow),
+    ];
+    const byId = new Map(titles.map((title) => [title.id, title]));
+    return this.db
+      .all<{ title_id: string }>(
+        'SELECT title_id FROM favorites WHERE user_id = ? ORDER BY added_at DESC, rowid DESC',
+        [user],
+      )
+      .flatMap(({ title_id }) => byId.get(title_id) ?? []);
+  }
+
+  setFavorite(user: string, titleId: string, favorite: boolean): void {
+    if (!this.db.get('SELECT 1 FROM titles WHERE id = ?', [titleId])) throw notFound('That film or show');
+    if (favorite) {
+      this.db.run('INSERT INTO favorites VALUES (?, ?, ?) ON CONFLICT DO NOTHING', [user, titleId, now()]);
+    } else {
+      this.db.run('DELETE FROM favorites WHERE user_id = ? AND title_id = ?', [user, titleId]);
+    }
+  }
+
   // --- Helpers ---
+
+  private isFavorite(user: string, titleId: string): boolean {
+    return (
+      this.db.get('SELECT 1 FROM favorites WHERE user_id = ? AND title_id = ?', [user, titleId]) !== undefined
+    );
+  }
 
   private page<T>(sql: string, user: string, query: TitleQuery, order: string): { rows: T[]; total: number } {
     const params = { user, ...(query.genre ? { genre: query.genre } : {}) };

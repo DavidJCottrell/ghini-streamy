@@ -12,6 +12,7 @@ import androidx.test.uiautomator.Until
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -42,6 +43,7 @@ class RemoteControlTest {
             "watching a converted film" to { watchFormat("Maple", finds = "Maple Street Runners") },
             "watching a repackaged film" to { watchFormat("Below", finds = "Below the Ice") },
             "looking around" to ::lookAround,
+            "keeping favorites" to ::keepFavorites,
             "choosing a film matched on" to ::chooseTogether,
             "asking who is watching" to ::askWhoIsWatching,
         ).mapNotNull { (name, step) -> problemWith(name, step) }
@@ -97,7 +99,7 @@ class RemoteControlTest {
         chooseTab("Search")
         search("Lantern", finds = "The Lantern Keeper")
         // Holding OK shows the film's page.
-        device.executeShellCommand("input keyevent --longpress KEYCODE_DPAD_CENTER")
+        holdOk()
         see(By.text("Play"))
         settle()
         picture("film")
@@ -162,6 +164,63 @@ class RemoteControlTest {
         chooseTab("Settings")
         see(By.textContains("not endorsed or certified by TMDB"))
         picture("settings")
+    }
+
+    private fun keepFavorites() {
+        val nothing = By.text("Films and shows you add to your favorites appear here.")
+        val add = "Add to favorites"
+        val remove = "Remove from favorites"
+        chooseTab("Favorites")
+        see(nothing)
+        picture("favorites-empty")
+
+        chooseTab("Search")
+        search("Orbit", finds = "Orbit of Two")
+        holdOk()
+        see(By.text(add))
+        focusOn(add)
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        see(By.text(remove))
+        settle()
+        picture("film-favorite")
+        press(KeyEvent.KEYCODE_BACK)
+
+        chooseTab("Shows")
+        settle()
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        see(By.text(add))
+        settle()
+        repeat(6) { if (!isFocused(add)) press(KeyEvent.KEYCODE_DPAD_UP) }
+        picture("show-favorite-button")
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        see(By.text(remove))
+        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        assertEquals("Down did not go back to the episodes", false, isFocused(remove))
+        press(KeyEvent.KEYCODE_BACK)
+
+        chooseTab("Favorites")
+        see(By.desc("Orbit of Two"))
+        settle()
+        picture("favorites")
+        val sams = callForList("/favorites", sam.token)
+        assertEquals("Someone else's favorites changed", 0, sams.length())
+
+        // The latest added comes first, so that is the show. Taking both out must leave something highlighted.
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        see(By.text(remove))
+        repeat(6) { if (!isFocused(remove)) press(KeyEvent.KEYCODE_DPAD_UP) }
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        see(By.text(add))
+        press(KeyEvent.KEYCODE_BACK)
+        see(By.focused(true).hasDescendant(By.desc("Orbit of Two")))
+        holdOk()
+        see(By.text(remove))
+        focusOn(remove)
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        see(By.text(add))
+        press(KeyEvent.KEYCODE_BACK)
+        see(nothing)
+        assertTrue("The tab is not highlighted", isFocused("Favorites"))
     }
 
     private fun chooseTogether() {
@@ -280,6 +339,10 @@ class RemoteControlTest {
         assertNotNull("Nothing is highlighted after ${KeyEvent.keyCodeToString(it)}", see(By.focused(true)))
     }
 
+    private fun holdOk() {
+        device.executeShellCommand("input keyevent --longpress KEYCODE_DPAD_CENTER")
+    }
+
     private fun type(text: String) {
         device.executeShellCommand("input text ${text.replace(" ", "%s")}")
         Thread.sleep(500)
@@ -385,7 +448,12 @@ class RemoteControlTest {
         return Person(answer.getJSONObject("user").getString("id"), answer.getString("token"))
     }
 
-    private fun call(method: String, path: String, body: String? = null, token: String? = null): JSONObject {
+    private fun call(method: String, path: String, body: String? = null, token: String? = null) =
+        JSONObject(request(method, path, body, token))
+
+    private fun callForList(path: String, token: String) = JSONArray(request("GET", path, null, token))
+
+    private fun request(method: String, path: String, body: String?, token: String?): String {
         val connection = URL(server + path).openConnection() as HttpURLConnection
         connection.requestMethod = method
         if (token != null) connection.setRequestProperty("Authorization", "Bearer $token")
@@ -394,11 +462,11 @@ class RemoteControlTest {
             connection.setRequestProperty("Content-Type", "application/json")
             connection.outputStream.use { it.write(body.toByteArray()) }
         }
-        return JSONObject(connection.inputStream.bufferedReader().readText())
+        return connection.inputStream.bufferedReader().readText()
     }
 
     private companion object {
         val playerButtons = listOf("Pause", "Play", "Sound", "Subtitles", "Next episode", "Playback details")
-        val tabs = listOf("Home", "Films", "Shows", "Together", "Search", "Settings")
+        val tabs = listOf("Home", "Films", "Shows", "Favorites", "Together", "Search", "Settings")
     }
 }

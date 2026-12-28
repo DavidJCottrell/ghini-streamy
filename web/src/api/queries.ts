@@ -53,6 +53,12 @@ export const homeQuery = queryOptions({
   queryFn: ({ signal }) => unwrap(client.GET('/api/v1/home', { signal })),
 });
 
+/** The signed-in person's own list, the latest added first. */
+export const favoritesQuery = queryOptions({
+  queryKey: [...keys.library, 'favorites'],
+  queryFn: ({ signal }) => unwrap(client.GET('/api/v1/favorites', { signal })),
+});
+
 const nextOffset = <Page extends { total: number; items: unknown[] }>(last: Page, pages: Page[]) => {
   const loaded = pages.reduce((sum, page) => sum + page.items.length, 0);
   return loaded < last.total ? loaded : undefined;

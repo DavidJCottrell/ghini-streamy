@@ -56,6 +56,7 @@ class ContractTest {
             "StartPlaybackRequest" to StartPlaybackRequest.serializer(),
             "PlaybackProgressRequest" to PlaybackProgressRequest.serializer(),
             "SetWatchedRequest" to SetWatchedRequest.serializer(),
+            "SetFavoriteRequest" to SetFavoriteRequest.serializer(),
         ).flatMap { (name, serializer) ->
             val ours = serializer.descriptor.fields().map { it.first }.toSet()
             val schema = schemas[name]!!.jsonObject
