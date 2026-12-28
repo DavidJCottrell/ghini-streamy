@@ -1514,6 +1514,153 @@
         }
       }
     },
+    "/api/v1/items/{id}/download": {
+      "get": {
+        "operationId": "getDownload",
+        "tags": [
+          "Downloads"
+        ],
+        "summary": "How far a film or episode has got in being prepared for a phone",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Download"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "startDownload",
+        "tags": [
+          "Downloads"
+        ],
+        "summary": "Prepare a film or episode to be kept on a phone",
+        "description": "Answers straight away. Ask again with GET until it is `ready`. Asking twice does no harm, and tries again after a failure.",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Download"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "cancelDownload",
+        "tags": [
+          "Downloads"
+        ],
+        "summary": "Stop preparing a film or episode",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Download"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/swipe/rounds": {
       "get": {
         "operationId": "listRounds",
@@ -2724,6 +2871,102 @@
           }
         },
         "title": "Device"
+      },
+      "Download": {
+        "type": "object",
+        "required": [
+          "state",
+          "percent",
+          "secondsLeft",
+          "url",
+          "bytes",
+          "message"
+        ],
+        "properties": {
+          "state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "none"
+              },
+              {
+                "type": "string",
+                "const": "waiting"
+              },
+              {
+                "type": "string",
+                "const": "preparing"
+              },
+              {
+                "type": "string",
+                "const": "ready"
+              },
+              {
+                "type": "string",
+                "const": "failed"
+              }
+            ],
+            "description": "`none`: nobody has asked for it yet. `waiting`: another one is being prepared first. `ready`: fetch `url`."
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 100,
+                "description": "While `preparing`"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "secondsLeft": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "A rough guess, once there is enough to go on"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "An MP4 that iPhones can keep. It needs no cookie or header. Do not store it."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bytes": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "When `ready`"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "What went wrong, when `failed`"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "Download"
       },
       "Episode": {
         "type": "object",

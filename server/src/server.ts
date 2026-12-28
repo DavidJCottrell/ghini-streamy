@@ -10,6 +10,7 @@ import { Library } from './library/library.js';
 import { Scanner } from './library/scanner.js';
 import { ArtworkCache } from './metadata/artwork.js';
 import { Tmdb } from './metadata/tmdb.js';
+import { Downloads } from './playback/downloads.js';
 import { chooseEncoder } from './playback/encoder.js';
 import { Playbacks } from './playback/playbacks.js';
 import { Subtitles } from './playback/subtitles.js';
@@ -33,6 +34,7 @@ export class Services {
   readonly inbox: Inbox;
   readonly subtitles: Subtitles;
   readonly playbacks: Playbacks;
+  readonly downloads: Downloads;
   readonly swiping: Swiping;
   readonly tvApp: TvApp;
   private readonly timers: NodeJS.Timeout[] = [];
@@ -51,6 +53,7 @@ export class Services {
     this.inbox = new Inbox(config, this.tmdb, this.scanner, this.events, log);
     this.subtitles = new Subtitles(config, this.db, log);
     this.playbacks = new Playbacks(config, this.library, this.subtitles, log);
+    this.downloads = new Downloads(config, this.library, () => this.playbacks.encoder, log);
     this.swiping = new Swiping(this.db, this.accounts, this.library, this.events);
     this.tvApp = new TvApp(config, log);
   }
@@ -61,6 +64,8 @@ export class Services {
     this.playbacks.encoder = await chooseEncoder(this.config, this.log);
     this.log.info({ encoder: this.playbacks.encoder }, 'Chose how to convert video');
 
+    await this.downloads.cleanUp();
+    this.every(60, () => this.downloads.cleanUp());
     this.backUp();
     this.every(24 * 60, () => this.backUp());
     void this.tvApp.check();
@@ -77,6 +82,7 @@ export class Services {
   async close(): Promise<void> {
     for (const timer of this.timers) clearInterval(timer);
     this.inbox.close();
+    await this.downloads.close();
     await this.playbacks.close();
     this.db.close();
   }

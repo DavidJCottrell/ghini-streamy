@@ -93,6 +93,21 @@ export function ffmpegArgs(config: Config, job: Job, start: number, nextKeyframe
   ];
 }
 
+/** The FFmpeg command that makes a complete MP4 to keep on a phone, reporting its progress as it goes. */
+export function wholeFileArgs(config: Config, job: Job, output: string): string[] {
+  const { info, picture, audio } = job;
+  const hardware = picture?.encoder === 'vaapi';
+  return [
+    ...['-v', 'error', '-nostdin', '-y', '-nostats', '-progress', 'pipe:1'],
+    ...(hardware ? [...vaapiDevice(config), '-hwaccel', 'vaapi', '-hwaccel_device', 'va'] : []),
+    ...['-i', job.file],
+    ...(picture ? pictureArgs(info, picture, job.segmentSeconds) : copyArgs(info)),
+    ...(audio ? ['-map', `0:${audio.source.index}`, ...audioArgs(audio.convert)] : []),
+    ...['-sn', '-dn', '-map_metadata', '-1', '-map_chapters', '-1', '-strict', '-2'],
+    ...['-max_muxing_queue_size', '4096', '-movflags', '+faststart', '-f', 'mp4', output],
+  ];
+}
+
 function seekArgs(start: number, copying: boolean, nextKeyframe: number | null): string[] {
   if (start === 0) return [];
   if (!copying) return ['-ss', start.toFixed(3)];
