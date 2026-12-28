@@ -6,6 +6,7 @@ export type Artwork = Schemas['Artwork'];
 export type Capabilities = Schemas['Capabilities'];
 export type CastMember = Schemas['CastMember'];
 export type Device = Schemas['Device'];
+export type Download = Schemas['Download'];
 export type Episode = Schemas['Episode'];
 export type EpisodeDetail = Schemas['EpisodeDetail'];
 export type Home = Schemas['Home'];

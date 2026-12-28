@@ -19,8 +19,10 @@ export async function buildApp(config: Config): Promise<{ app: FastifyInstance; 
   const app = Fastify({
     logger: {
       level: config.logLevel,
-      // Addresses of playing videos contain a secret, so they stay out of the log.
-      serializers: { req: ({ method, url }) => ({ method, url: url.replace(/^(\/stream\/)[^/]+/, '$1…') }) },
+      // Addresses of videos contain a secret, so they stay out of the log.
+      serializers: {
+        req: ({ method, url }) => ({ method, url: url.replace(/^(\/(?:stream|download)\/)[^/]+/, '$1…') }),
+      },
     },
     trustProxy: config.trustProxy ? 'loopback' : false,
     forceCloseConnections: true,
@@ -35,6 +37,7 @@ export async function buildApp(config: Config): Promise<{ app: FastifyInstance; 
   addArtwork(app, services);
   addTvApp(app, services);
   addVideo(app, services);
+  addDownloads(app, services);
   await addWebApp(app, config);
   return { app, services };
 }
@@ -202,6 +205,21 @@ function addVideo(app: FastifyInstance, services: Services): void {
   });
 }
 
+/** Like video, this has a secret in its address, so it also opens in a browser that is not signed in. */
+function addDownloads(app: FastifyInstance, services: Services): void {
+  app.get<{ Params: { token: string } }>('/download/:token/video.mp4', async (request, reply) => {
+    const { file, name } = await services.downloads.byToken(request.params.token);
+    // Names can have any letters in them, which only the second form allows.
+    const plain = name.replace(/[^\x20-\x7e]|["\\%]/g, '_');
+    const encoded = encodeURIComponent(name).replace(
+      /['()*]/g,
+      (letter) => `%${letter.charCodeAt(0).toString(16)}`,
+    );
+    reply.header('content-disposition', `attachment; filename="${plain}"; filename*=UTF-8''${encoded}`);
+    return sendFile(request, reply, file);
+  });
+}
+
 const FILE_TYPES: Record<string, string> = {
   '.mp4': 'video/mp4',
   '.m4v': 'video/mp4',
@@ -257,7 +275,7 @@ async function addWebApp(app: FastifyInstance, config: Config): Promise<void> {
   app.setNotFoundHandler((request, reply) => {
     const isPage =
       request.method === 'GET' &&
-      !/^\/(api|stream)\//.test(request.url) &&
+      !/^\/(api|stream|download)\//.test(request.url) &&
       request.headers.accept?.includes('text/html');
     // The web app decides for itself what to show at each address.
     return isPage

@@ -90,6 +90,16 @@ browsers, and `MediaCodecList`, `AudioCapabilities` and `Display.getHdrCapabilit
   "maxAudioChannels": 6, "switchesTracks": true, "imageSubtitles": true }
 ```
 
+## Downloading to a phone
+
+`POST /items/{id}/download` prepares a film or episode as an MP4 that iPhones can keep in Photos, and
+`GET` on the same address follows it until `state` is `ready`. Then open `url`, which downloads the file.
+
+- A file that already suits an iPhone is ready at once. Otherwise the server makes a copy, one at a time. Only a
+  picture that iPhones cannot play, or that would fill the phone, is converted, to 1080p at most.
+- The copy has the main sound track and no subtitles.
+- Copies are deleted a day after they were last fetched, and never touch the film drive.
+
 ## Swiping
 
 1. `POST /swipe/rounds` with everyone's ids from `GET /users`, and optional filters.

@@ -31,7 +31,7 @@ On an iPhone, open the app in Safari and choose Share, then Add to Home Screen, 
 | --- | --- |
 | `src/api` | Talking to the server. The types are generated. |
 | `src/app` | The frame around every screen, addresses and live updates |
-| `src/features` | One folder for each part: watch, library, title, player, swipe, auth and settings |
+| `src/features` | One folder for each part: watch, library, title, player, download, swipe, auth and settings |
 | `src/ui` | Pieces that several screens share |
 | `src/styles` | How everything looks. Colours, type and sizes are in `tokens.css`. |
 
@@ -45,6 +45,9 @@ nothing about the screen, so `Controls.tsx`, `Deck.tsx` and the stylesheets can 
   player, which draws them itself.
 - If a video will not play, the player tries once more, then asks the server for the most widely supported formats
   before it gives up.
+- The Download button only appears on iPhones and iPads. A web page cannot put a film straight into Photos, so the
+  button downloads to Files and explains the last step. Apps opened from the home screen get stuck on downloads
+  ([WebKit bug 290847](https://bugs.webkit.org/show_bug.cgi?id=290847)), so there the link opens in Safari instead.
 - Sound, subtitle and quality choices are remembered on each device.
 
 ## Still to do

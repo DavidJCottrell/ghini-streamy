@@ -7,6 +7,7 @@ import { fileSize } from '../../lib/format';
 import { inProgress } from '../../lib/titles';
 import { ErrorNotice, Loading } from '../../ui/feedback';
 import { ProgressLine } from '../../ui/Picture';
+import { DownloadButton } from '../download/DownloadButton';
 import { TitleView } from './TitleView';
 
 export function FilmPage() {
@@ -22,17 +23,20 @@ export function FilmPage() {
     <TitleView
       title={film}
       note={
-        progress && (
-          <>
-            <div className="slide-progress">
-              <ProgressLine percent={progress.percent} />
-              {progress.left}
-            </div>
-            <Link className="button" to={`${links.playFilm(film.id)}?from=start`}>
-              Play from the start
-            </Link>
-          </>
-        )
+        <>
+          {progress && (
+            <>
+              <div className="slide-progress">
+                <ProgressLine percent={progress.percent} />
+                {progress.left}
+              </div>
+              <Link className="button" to={`${links.playFilm(film.id)}?from=start`}>
+                Play from the start
+              </Link>
+            </>
+          )}
+          <DownloadButton id={film.id} name={film.title} />
+        </>
       }
     >
       {film.files.length > 0 && (

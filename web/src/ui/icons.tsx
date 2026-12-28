@@ -23,6 +23,7 @@ export const AirPlayIcon = icon(<path d="M7 17H4V5h16v12h-3M12 14l5 6H7z" />);
 export const BackIcon = icon(<path d="M15 5l-7 7 7 7" />);
 export const CheckIcon = icon(<path d="M5 12.5l4.5 4.5L19 7.5" />);
 export const CrossIcon = icon(<path d="M6 6l12 12M18 6L6 18" />);
+export const DownloadIcon = icon(<path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h14" />);
 export const ForwardIcon = icon(<path d="M13 6l7 6-7 6zM4 6l7 6-7 6z" />, true);
 export const FullscreenIcon = icon(<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />);
 export const MutedIcon = icon(<path d="M4 10v4h4l5 4V6L8 10zM17 10l4 4M21 10l-4 4" />);
