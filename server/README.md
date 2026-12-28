@@ -62,6 +62,7 @@ Then open `http://<server address>:8787` and create the first account.
 | --- | --- | --- |
 | `MEDIA_DIRS` | none | Folders to scan, separated by commas. New files are filed into the first. |
 | `MEDIA_NAME` | the path | What the app calls the first of those folders |
+| `MEDIA_ALSO_AT` | none | Where that first folder can also be found inside `MEDIA_PLACES`, so that it is not added twice |
 | `MEDIA_PLACES` | none | Where an admin can add more folders from, such as `Videos=/home/me/Videos,Drives=/media`. Nothing else can be seen. |
 | `INBOX_DIR` | off | Folder to watch for new files |
 | `DATA_DIR` | `data` | Database, posters and temporary video. Keep it on the internal drive. |

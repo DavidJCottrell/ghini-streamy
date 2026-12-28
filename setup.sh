@@ -270,7 +270,9 @@ check_folder() {
 
 # Lets GhiniStreamy see the home folder and plugged-in drives, so its settings can offer folders from them.
 share_places() {
-  local home=$1 person=$2 names volumes private
+  local home=$1 person=$2 films=$3 names volumes private also=''
+  # The films can be inside the home folder too. This stops them from being added a second time.
+  case $films/ in "$home"/*) also=/places/home${films#"$home"} ;; esac
   names='Home=/places/home,'
   volumes="      - {type: bind, source: \"$home\", target: /places/home, read_only: true}"$'\n'
   # Nobody keeps films where programs keep keys and saved passwords, so GhiniStreamy sees those as empty.
@@ -288,6 +290,7 @@ services:
   ghini-streamy:
     environment:
       MEDIA_PLACES: "$names"
+      MEDIA_ALSO_AT: "$also"
     volumes:
 $volumes
 EOF
@@ -309,7 +312,7 @@ PGID=$gid
 RENDER_GID=$(getent group render | cut -d: -f3)
 TZ=$(timedatectl show --property=Timezone --value)
 EOF
-  share_places "$home" "$(id -nu "$uid")"
+  share_places "$home" "$(id -nu "$uid")" "$films"
   docker compose --project-directory "$APP" pull --quiet
   docker compose --project-directory "$APP" up --detach --remove-orphans
 

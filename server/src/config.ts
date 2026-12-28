@@ -9,6 +9,8 @@ export interface Config {
   mediaDirs: string[];
   /** What people call the first of those, when its path means nothing to them. */
   mediaName: string | null;
+  /** Where the first of those also appears inside `places`, so that it is not added twice. */
+  mediaAlsoAt: string | null;
   /** The only places an admin can add more folders from, in the app's settings. */
   places: { name: string; path: string }[];
   /** Folder watched for new files, or null when the Inbox is switched off. */
@@ -62,6 +64,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       .filter(Boolean)
       .map((dir) => path.resolve(dir)),
     mediaName: text('MEDIA_NAME'),
+    mediaAlsoAt: text('MEDIA_ALSO_AT'),
     places: (text('MEDIA_PLACES') ?? '')
       .split(',')
       .filter((place) => place.trim())
