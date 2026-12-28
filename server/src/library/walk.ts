@@ -21,7 +21,8 @@ export interface WalkResult {
   complete: boolean;
 }
 
-const SYSTEM_FOLDERS = /^(\.|\$RECYCLE\.BIN$|System Volume Information$|lost\+found$|@eaDir$|#recycle$)/i;
+export const SYSTEM_FOLDERS =
+  /^(\.|\$RECYCLE\.BIN$|System Volume Information$|lost\+found$|@eaDir$|#recycle$)/i;
 const DISC_FOLDERS = /^(BDMV|VIDEO_TS)$/i;
 const SUBTITLE_FOLDERS = /^(subs?|subtitles?)$/i;
 

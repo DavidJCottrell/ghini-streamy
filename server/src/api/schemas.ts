@@ -686,6 +686,23 @@ export const UpdateSettingsRequest = Type.Object(
   { title: 'UpdateSettingsRequest' },
 );
 
+const Folder = Type.Object({ path: Type.String(), name: Type.String() });
+
+export const FolderListing = Type.Object(
+  {
+    path: Nullable(Type.String({ description: 'Null for the list of places to start from' })),
+    name: Nullable(Type.String()),
+    parent: Nullable(Type.String({ description: 'Null when going up leads to the list of places' })),
+    videoCount: Type.Integer({ description: 'Videos directly in this folder, not in the folders inside it' }),
+    unavailable: Nullable(
+      Type.String({ description: 'Why this folder cannot be added, in plain English. Null when it can.' }),
+    ),
+    folders: Type.Array(Folder),
+  },
+  { title: 'FolderListing' },
+);
+export type FolderListing = Static<typeof FolderListing>;
+
 export const ServerStatus = Type.Object(
   {
     version: Type.String(),
@@ -699,6 +716,8 @@ export const ServerStatus = Type.Object(
     mediaFolders: Type.Array(
       Type.Object({
         path: Type.String(),
+        name: Type.String({ description: 'What to call it on screen' }),
+        removable: Type.Boolean({ description: 'True when it was added in the settings' }),
         available: Type.Boolean({ description: 'False when the drive is unplugged' }),
         freeBytes: Nullable(Type.Number()),
         totalBytes: Nullable(Type.Number()),

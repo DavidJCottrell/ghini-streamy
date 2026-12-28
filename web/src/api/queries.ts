@@ -15,6 +15,7 @@ export const keys = {
   devices: ['devices'] as const,
   users: ['users'] as const,
   download: (id: string) => ['download', id] as const,
+  admin: ['admin'] as const,
   status: ['admin', 'status'] as const,
   settings: ['admin', 'settings'] as const,
 };
@@ -159,6 +160,13 @@ export const settingsQuery = queryOptions({
   queryKey: keys.settings,
   queryFn: ({ signal }) => unwrap(client.GET('/api/v1/admin/settings', { signal })),
 });
+
+export const foldersQuery = (path?: string) =>
+  queryOptions({
+    queryKey: [...keys.admin, 'folders', path ?? null],
+    queryFn: ({ signal }) =>
+      unwrap(client.GET('/api/v1/admin/folders', { params: { query: { path } }, signal })),
+  });
 
 export const statusQuery = queryOptions({
   queryKey: keys.status,

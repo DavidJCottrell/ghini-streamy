@@ -27,6 +27,7 @@ export const DownloadIcon = icon(<path d="M12 4v11M7.5 11l4.5 4.5 4.5-4.5M5 20h1
 export const ForwardIcon = icon(<path d="M13 6l7 6-7 6zM4 6l7 6-7 6z" />, true);
 export const FullscreenIcon = icon(<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />);
 export const MutedIcon = icon(<path d="M4 10v4h4l5 4V6L8 10zM17 10l4 4M21 10l-4 4" />);
+export const NextIcon = icon(<path d="M9 5l7 7-7 7" />);
 export const PauseIcon = icon(<path d="M8 5v14M16 5v14" strokeWidth="4" />);
 export const PipIcon = icon(<path d="M3 5h18v14H3zM12 12h6v4h-6z" />);
 export const PlayIcon = icon(<path d="M7 4.5v15l12.5-7.5z" />, true);
