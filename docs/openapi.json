@@ -431,6 +431,165 @@
         }
       }
     },
+    "/api/v1/auth/away": {
+      "get": {
+        "operationId": "getAway",
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "How to watch away from home, and whether you are ready to",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Away"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/phone-code": {
+      "post": {
+        "operationId": "startPhoneCode",
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Begin setting up the codes your phone shows",
+        "description": "Nothing changes until a code is confirmed. Setting up again replaces the old phone.",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "password"
+                ],
+                "properties": {
+                  "password": {
+                    "type": "string",
+                    "maxLength": 200
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhoneCodeStart"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/phone-code/confirm": {
+      "post": {
+        "operationId": "confirmPhoneCode",
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "Finish setting up, with a code from the phone",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "code"
+                ],
+                "properties": {
+                  "code": {
+                    "type": "string",
+                    "maxLength": 12
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/pairing": {
       "post": {
         "operationId": "startPairing",
@@ -2487,6 +2646,36 @@
         "title": "Artwork",
         "description": "Paths on this server, needing the same sign-in as the API. Posters are about 342, 500 and 780 pixels wide, and backdrops 300, 780 and 1280. Photos and stills have fewer sizes, so `medium` and `large` can be the same."
       },
+      "Away": {
+        "type": "object",
+        "required": [
+          "url",
+          "phoneCodeOn",
+          "atHome"
+        ],
+        "properties": {
+          "url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "What to open away from home. Null when that is switched off."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "phoneCodeOn": {
+            "type": "boolean",
+            "description": "Whether you have set up codes, which signing in away needs"
+          },
+          "atHome": {
+            "type": "boolean",
+            "description": "Whether this request came from the home network"
+          }
+        },
+        "title": "Away"
+      },
       "Capabilities": {
         "type": "object",
         "required": [
@@ -3529,6 +3718,11 @@
             "type": "string",
             "maxLength": 60,
             "description": "Shown in the list of devices"
+          },
+          "phoneCode": {
+            "type": "string",
+            "maxLength": 12,
+            "description": "Needed away from home. See `phone_code_needed`."
           }
         },
         "title": "LoginRequest"
@@ -4118,6 +4312,24 @@
           }
         },
         "title": "PairingStatus"
+      },
+      "PhoneCodeStart": {
+        "type": "object",
+        "required": [
+          "secret",
+          "link"
+        ],
+        "properties": {
+          "secret": {
+            "type": "string",
+            "description": "For typing into an authenticator app by hand"
+          },
+          "link": {
+            "type": "string",
+            "description": "An `otpauth:` link, to open on a phone or show as a QR code"
+          }
+        },
+        "title": "PhoneCodeStart"
       },
       "Playback": {
         "type": "object",

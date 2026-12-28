@@ -19,8 +19,12 @@ export interface Config {
   ffprobe: string;
   videoEncoder: 'auto' | 'software' | 'vaapi';
   vaapiDevice: string;
-  /** Set when a proxy on this machine, such as Tailscale Serve, passes requests on. */
+  /** Set when a proxy on this machine, such as Caddy, passes requests on. */
   trustProxy: boolean;
+  /** Where to leave Caddy its settings, or null when watching away from home is switched off. */
+  awayDir: string | null;
+  /** Answers with a line such as "ip=203.0.113.7", the address this home has on the internet. */
+  awayLookupUrl: string;
   scanIntervalMinutes: number;
   /** GitHub's description of the newest TV app, or null to never look for one. */
   tvAppReleaseUrl: string | null;
@@ -45,6 +49,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     throw new Error(`VIDEO_ENCODER must be auto, software or vaapi, not "${videoEncoder}"`);
   }
   const inbox = text('INBOX_DIR');
+  const away = text('AWAY_DIR');
   const tvAppReleaseUrl =
     text('TV_APP_RELEASE_URL') ?? 'https://api.github.com/repos/DavidJCottrell/ghini-streamy/releases/latest';
 
@@ -67,6 +72,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     videoEncoder,
     vaapiDevice: text('VAAPI_DEVICE') ?? '/dev/dri/renderD128',
     trustProxy: text('TRUST_PROXY') === 'true',
+    awayDir: away && path.resolve(away),
+    awayLookupUrl: text('AWAY_LOOKUP_URL') ?? 'https://1.1.1.1/cdn-cgi/trace',
     scanIntervalMinutes: number('SCAN_INTERVAL_MINUTES', 15),
     tvAppReleaseUrl: tvAppReleaseUrl === 'off' ? null : tvAppReleaseUrl,
     githubToken: text('GITHUB_TOKEN'),

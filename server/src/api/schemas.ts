@@ -77,6 +77,9 @@ export const LoginRequest = Type.Object(
     password: Type.String({ maxLength: 200 }),
     client: ClientKind,
     deviceName: Type.Optional(Type.String({ maxLength: 60, description: 'Shown in the list of devices' })),
+    phoneCode: Type.Optional(
+      Type.String({ maxLength: 12, description: 'Needed away from home. See `phone_code_needed`.' }),
+    ),
   },
   { title: 'LoginRequest' },
 );
@@ -116,6 +119,25 @@ export const Device = Type.Object(
     current: Type.Boolean({ description: 'True for the device making this request' }),
   },
   { title: 'Device' },
+);
+
+export const Away = Type.Object(
+  {
+    url: Nullable(
+      Type.String({ description: 'What to open away from home. Null when that is switched off.' }),
+    ),
+    phoneCodeOn: Type.Boolean({ description: 'Whether you have set up codes, which signing in away needs' }),
+    atHome: Type.Boolean({ description: 'Whether this request came from the home network' }),
+  },
+  { title: 'Away' },
+);
+
+export const PhoneCodeStart = Type.Object(
+  {
+    secret: Type.String({ description: 'For typing into an authenticator app by hand' }),
+    link: Type.String({ description: 'An `otpauth:` link, to open on a phone or show as a QR code' }),
+  },
+  { title: 'PhoneCodeStart' },
 );
 
 export const PairingStart = Type.Object(

@@ -137,6 +137,11 @@ const migrations = [
     FOREIGN KEY (round_id, movie_id) REFERENCES swipe_cards(round_id, movie_id) ON DELETE CASCADE
   );
   `,
+  `
+  -- For the codes a phone shows, which signing in away from home needs.
+  ALTER TABLE users ADD COLUMN phone_secret TEXT;
+  ALTER TABLE users ADD COLUMN phone_step INTEGER NOT NULL DEFAULT 0;
+  `,
 ];
 
 type Params = Record<string, SQLInputValue> | SQLInputValue[];

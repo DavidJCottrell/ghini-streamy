@@ -629,6 +629,26 @@ option {
   color: #ffffff40;
 }
 
+.away-address {
+  font-size: 22px;
+  font-weight: 300;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.qr-code {
+  align-self: center;
+  width: min(100%, 240px);
+  background: var(--text);
+  fill: var(--background);
+}
+
+.secret {
+  color: var(--text);
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

@@ -14,6 +14,7 @@ export const keys = {
   matches: (id: string) => ['swipe', 'matches', id] as const,
   devices: ['devices'] as const,
   users: ['users'] as const,
+  away: ['away'] as const,
   status: ['admin', 'status'] as const,
   settings: ['admin', 'settings'] as const,
 };
@@ -143,6 +144,11 @@ export const usersQuery = queryOptions({
 export const devicesQuery = queryOptions({
   queryKey: keys.devices,
   queryFn: ({ signal }) => unwrap(client.GET('/api/v1/auth/devices', { signal })),
+});
+
+export const awayQuery = queryOptions({
+  queryKey: keys.away,
+  queryFn: ({ signal }) => unwrap(client.GET('/api/v1/auth/away', { signal })),
 });
 
 export const settingsQuery = queryOptions({

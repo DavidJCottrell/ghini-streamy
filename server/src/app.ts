@@ -57,6 +57,16 @@ function handleErrors(app: FastifyInstance): void {
   });
 }
 
+/**
+ * Caddy adds this header to everything that comes from the internet. Nothing else does, and adding it
+ * by hand only gives a request less access, so there is nothing to gain by faking it.
+ */
+const isAway = (request: FastifyRequest): boolean => 'x-forwarded-for' in request.headers;
+
+function requireHome(request: FastifyRequest): void {
+  if (isAway(request)) throw new AppError(403, 'home_only', 'That only works on your home network.');
+}
+
 function signedInFrom(request: FastifyRequest, services: Services): SignedIn | null {
   const bearer = /^Bearer (.+)$/.exec(request.headers.authorization ?? '')?.[1];
   const token = bearer ?? request.cookies[COOKIE];
@@ -91,6 +101,7 @@ function addApi(app: FastifyInstance, services: Services): void {
       },
       // Signing in is checked before the request is read, so strangers learn nothing from errors.
       onRequest: async (request) => {
+        if (operation.homeOnly) requireHome(request);
         if (operation.access === 'public') return;
         const signedIn = requireSignIn(request, services);
         if (operation.access === 'admin' && !signedIn.user.isAdmin) {
@@ -109,6 +120,7 @@ function addApi(app: FastifyInstance, services: Services): void {
             },
             request,
             reply,
+            away: isAway(request),
             setCookie: (token) => {
               reply.setCookie(COOKIE, token ?? '', {
                 path: '/',
@@ -166,6 +178,7 @@ function addArtwork(app: FastifyInstance, services: Services): void {
 function addTvApp(app: FastifyInstance, services: Services): void {
   // The number is in the address, so a TV never gets a different version from the one it asked about.
   app.get<{ Params: { build: string } }>(`${API_PREFIX}/tv-app/:build.apk`, async (request, reply) => {
+    requireHome(request);
     const file = path.join(services.tvApp.folder, `${Number(request.params.build)}.apk`);
     return sendFile(request, reply, file);
   });

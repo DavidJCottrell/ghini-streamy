@@ -15,6 +15,8 @@ export interface Context {
   request: FastifyRequest;
   reply: FastifyReply;
   setCookie: (token: string | null) => void;
+  /** True when the request came from the internet rather than the home network. */
+  away: boolean;
 }
 
 export type Handlers = {
@@ -27,7 +29,7 @@ export type Handlers = {
 const ok = { ok: true } as const;
 
 export function createHandlers(services: Services): Handlers {
-  const { accounts, library, playbacks, swiping, inbox, tmdb, scanner, catalogue, db, config, tvApp } =
+  const { accounts, library, playbacks, swiping, inbox, tmdb, scanner, catalogue, db, config, tvApp, away } =
     services;
   const settings = () => ({
     tmdbConfigured: tmdb.configured,
@@ -53,8 +55,8 @@ export function createHandlers(services: Services): Handlers {
       setCookie(accounts.addDevice(user.id, 'web', deviceName(request)));
       return { user, token: null };
     },
-    login: async ({ body }, { request, setCookie }) => {
-      const user = await accounts.login(body.username, body.password, request.ip);
+    login: async ({ body }, { request, setCookie, away }) => {
+      const user = await accounts.login({ ...body, address: request.ip, away });
       const token = accounts.addDevice(user.id, body.client, body.deviceName ?? deviceName(request));
       if (body.client === 'tv') return { user, token };
       setCookie(token);
@@ -74,6 +76,16 @@ export function createHandlers(services: Services): Handlers {
     listDevices: (_, { signedIn }) => accounts.devices(signedIn),
     removeDevice: ({ params }, { signedIn }) => {
       accounts.removeDevice(signedIn.user.id, params.id);
+      return ok;
+    },
+    getAway: (_, { signedIn, away: isAway }) => ({
+      url: away.url,
+      phoneCodeOn: accounts.phoneCodeOn(signedIn.user.id),
+      atHome: !isAway,
+    }),
+    startPhoneCode: ({ body }, { signedIn }) => accounts.startPhoneCode(signedIn.user, body.password),
+    confirmPhoneCode: ({ body }, { signedIn }) => {
+      accounts.confirmPhoneCode(signedIn.user, body.code);
       return ok;
     },
     startPairing: ({ body }, { request }) => accounts.startPairing(body.deviceName, request.ip),

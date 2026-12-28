@@ -3,6 +3,7 @@ import { links } from '../../app/links';
 import { useMe } from '../../app/me';
 import { errorMessage } from '../../ui/feedback';
 import { useSignOut } from '../auth/session';
+import { AwaySection } from './AwaySection';
 import { DevicesSection } from './DevicesSection';
 import { LibrarySection } from './LibrarySection';
 import { PeopleSection } from './PeopleSection';
@@ -29,6 +30,7 @@ export function SettingsPage() {
       </div>
       {signOut.error && <p role="alert">{errorMessage(signOut.error)}</p>}
       <YouSection />
+      <AwaySection />
       <DevicesSection />
       {me.isAdmin && <PeopleSection />}
       {me.isAdmin && <LibrarySection />}

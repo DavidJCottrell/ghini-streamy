@@ -11,6 +11,8 @@ services:
     environment:
       TZ: ${TZ:-Europe/London}
       TRUST_PROXY: ${TRUST_PROXY:-false}
+      # Empty switches off watching away from home.
+      AWAY_DIR: ${AWAY_DIR-}
       # Empty switches the Inbox off, for a drive that should only be read.
       INBOX_DIR: ${INBOX_DIR-/media/Inbox}
     volumes:
@@ -26,3 +28,21 @@ services:
       - /dev/dri:/dev/dri
     group_add:
       - "${RENDER_GID:?Set RENDER_GID in .env}"
+
+  # Answers the internet over https, for watching away from home. It only runs with COMPOSE_PROFILES=away,
+  # and the server above writes its settings.
+  caddy:
+    image: caddy:2
+    profiles: [away]
+    restart: unless-stopped
+    network_mode: host
+    command: caddy run --config /away/Caddyfile --adapter caddyfile --watch
+    # Strangers can reach this one, so it can change nothing except its own certificates.
+    read_only: true
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: [/config]
+    volumes:
+      - ${DATA_FOLDER:?Set DATA_FOLDER in .env}/away:/away:ro
+      - ${DATA_FOLDER:?Set DATA_FOLDER in .env}/caddy:/data

@@ -1,6 +1,7 @@
 import { mkdirSync, readdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { Accounts } from './accounts.js';
+import { AwayAccess } from './away.js';
 import type { Config } from './config.js';
 import { Database } from './db.js';
 import { Events } from './events.js';
@@ -19,6 +20,7 @@ import { errorText, type Logger } from './util.js';
 
 const BACKUPS_KEPT = 7;
 const TV_APP_CHECK_MINUTES = 30;
+const AWAY_CHECK_MINUTES = 5;
 
 /** All the parts of the server, connected together. */
 export class Services {
@@ -35,6 +37,7 @@ export class Services {
   readonly playbacks: Playbacks;
   readonly swiping: Swiping;
   readonly tvApp: TvApp;
+  readonly away: AwayAccess;
   private readonly timers: NodeJS.Timeout[] = [];
 
   constructor(
@@ -53,6 +56,7 @@ export class Services {
     this.playbacks = new Playbacks(config, this.library, this.subtitles, log);
     this.swiping = new Swiping(this.db, this.accounts, this.library, this.events);
     this.tvApp = new TvApp(config, log);
+    this.away = new AwayAccess(config, log);
   }
 
   /** Begins the work that goes on in the background. */
@@ -63,6 +67,8 @@ export class Services {
 
     this.backUp();
     this.every(24 * 60, () => this.backUp());
+    void this.away.check();
+    this.every(AWAY_CHECK_MINUTES, () => this.away.check());
     void this.tvApp.check();
     this.every(TV_APP_CHECK_MINUTES, () => this.tvApp.check());
     void this.scan();

@@ -3,6 +3,7 @@
 #
 #   sudo bash setup.sh           set up or update, only ever reading the film drive
 #   sudo bash setup.sh --inbox   also allow writing to the film drive, so the Inbox can file new films
+#   sudo bash setup.sh --away    also allow watching away from home. This stays on until --no-away.
 #
 # It never formats, erases or repairs a drive.
 set -euo pipefail
@@ -43,6 +44,8 @@ EOF
   apt-get update -q
   apt-get install -y -q docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 }
+
+home_address() { ip -4 route get 1.1.1.1 | sed -n 's/.* src \([0-9.]*\).*/\1/p'; }
 
 set_level() { { echo "$2" >"$1"; } 2>/dev/null; }
 
@@ -169,7 +172,7 @@ connect_drive() {
 }
 
 start_server() {
-  local access=$1 uid=$2 gid=$3 inbox=''
+  local access=$1 uid=$2 gid=$3 away=$4 inbox=''
   if [ "$access" = rw ]; then inbox=/media/Inbox; fi
   say 'Starting GhiniStreamy'
   mkdir -p "$APP" "$DATA"
@@ -184,8 +187,12 @@ PGID=$gid
 RENDER_GID=$(getent group render | cut -d: -f3)
 TZ=$(timedatectl show --property=Timezone --value)
 EOF
+  if [ "$away" = yes ]; then
+    printf 'COMPOSE_PROFILES=away\nAWAY_DIR=/data/away\nTRUST_PROXY=true\n' >>"$APP/.env"
+    install -d -o "$uid" -g "$gid" "$DATA/away"
+  fi
   docker compose --project-directory "$APP" pull --quiet
-  docker compose --project-directory "$APP" up --detach --remove-orphans
+  docker compose --project-directory "$APP" up --detach --remove-orphans ghini-streamy
 
   for _ in $(seq 60); do
     if curl -fs http://localhost:8787/api/v1/server >/dev/null; then return; fi
@@ -193,6 +200,84 @@ EOF
   done
   docker compose --project-directory "$APP" logs --tail 30
   fail 'GhiniStreamy did not start. The lines above say why.'
+}
+
+# Lets the internet in through Caddy. A certificate is only given out after Let's Encrypt has reached this
+# laptop from outside, so getting the first one also proves that the router is set up.
+open_door() {
+  local url='' first=yes
+  if [ -d "$DATA/caddy/caddy/certificates" ]; then first=no; fi
+  for _ in $(seq 30); do
+    url=$(sed -n 's/^\(https:[^ ]*\) {$/\1/p' "$DATA/away/Caddyfile" 2>/dev/null) || url=''
+    if [ -n "$url" ]; then break; fi
+    sleep 1
+  done
+  if [ -z "$url" ]; then
+    echo 'Your internet address could not be found, so watching away from home is not ready. Run this again later.'
+    return
+  fi
+
+  if [ "$first" = yes ]; then
+    say 'Now your router needs two changes'
+    echo "  1. Always give this laptop the address $(home_address)"
+    echo "  2. Forward port 443 (TCP, sometimes called HTTPS) to $(home_address), port 443"
+    read -rp 'Press Enter when both are done. ' _ || true
+  fi
+
+  say 'Checking that the internet can reach this laptop. This can take two minutes.'
+  docker compose --project-directory "$APP" up --detach caddy
+  for _ in $(seq 40); do
+    if curl -fs --max-time 5 --connect-to '::127.0.0.1:443' "$url/api/v1/server" >/dev/null; then
+      update_caddy_weekly
+      say 'Away from home, open this, including the https part:'
+      echo "  $url"
+      echo '  First, at home, open Settings in GhiniStreamy and set up the code from your phone.'
+      return
+    fi
+    sleep 3
+  done
+  docker compose --project-directory "$APP" logs --tail 10 caddy
+  # Trying again and again would use up the few attempts that Let's Encrypt allows.
+  if [ "$first" = yes ]; then docker compose --project-directory "$APP" stop caddy; fi
+  say 'The internet could not reach this laptop. Everything still works at home.'
+  echo '  - Check both router changes, then run this again.'
+  echo "  - Find the internet address on your router's own page. If it is not ${url#https://}, your broadband"
+  echo '    provider shares addresses between homes, and this cannot work without asking them.'
+}
+
+# Caddy is the part that strangers can reach, so it gets its security fixes without anyone asking.
+update_caddy_weekly() {
+  cat >/etc/systemd/system/ghini-streamy-caddy.service <<EOF
+[Unit]
+Description=Update Caddy for GhiniStreamy
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/docker compose --project-directory $APP pull --quiet caddy
+ExecStart=/usr/bin/docker compose --project-directory $APP up --detach caddy
+EOF
+  cat >/etc/systemd/system/ghini-streamy-caddy.timer <<'EOF'
+[Unit]
+Description=Update Caddy for GhiniStreamy every week
+
+[Timer]
+OnCalendar=Mon 05:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+EOF
+  systemctl daemon-reload
+  systemctl enable --now --quiet ghini-streamy-caddy.timer
+}
+
+close_door() {
+  if [ ! -f /etc/systemd/system/ghini-streamy-caddy.timer ]; then return; fi
+  systemctl disable --now --quiet ghini-streamy-caddy.timer
+  rm /etc/systemd/system/ghini-streamy-caddy.timer /etc/systemd/system/ghini-streamy-caddy.service
+  systemctl daemon-reload
 }
 
 check_formats() {
@@ -203,12 +288,16 @@ check_formats() {
 }
 
 main() {
-  local access=ro person uid gid home
-  case ${1:-} in
-    '') ;;
-    --inbox) access=rw ;;
-    *) fail "\"$1\" is not an option. Use --inbox or nothing." ;;
-  esac
+  local access=ro away=no person uid gid home option
+  if grep -qsx 'COMPOSE_PROFILES=away' "$APP/.env"; then away=yes; fi
+  for option in "$@"; do
+    case $option in
+      --inbox) access=rw ;;
+      --away) away=yes ;;
+      --no-away) away=no ;;
+      *) fail "\"$option\" is not an option. Use --inbox, --away, --no-away or nothing." ;;
+    esac
+  done
   [ "$(id -u)" = 0 ] || fail 'start this with sudo: sudo bash setup.sh'
   person=${SUDO_USER:-}
   { [ -n "$person" ] && [ "$person" != root ]; } || fail 'run this from your own account, with sudo.'
@@ -222,11 +311,12 @@ main() {
   # Stopped first, so nothing is using the drive while it is connected again.
   if [ -f "$APP/compose.yaml" ]; then docker compose --project-directory "$APP" down; fi
   connect_drive "$access" "$uid" "$gid"
-  start_server "$access" "$uid" "$gid"
+  start_server "$access" "$uid" "$gid" "$away"
+  if [ "$away" = yes ]; then open_door; else close_door; fi
   if [ ! -f "$home/format-report.json" ]; then check_formats "$uid" "$gid" "$home"; fi
 
   say 'All done. On a phone or computer at home, open:'
-  echo "  http://$(ip -4 route get 1.1.1.1 | sed -n 's/.* src \([0-9.]*\).*/\1/p'):8787"
+  echo "  http://$(home_address):8787"
 }
 
 # Sourcing this file, as the test does, only defines the functions.

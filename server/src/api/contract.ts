@@ -15,6 +15,8 @@ export interface Operation {
   summary: string;
   description?: string;
   access: Access;
+  /** Refused when the request comes from the internet. Checked before signing in. */
+  homeOnly?: true;
   params?: TSchema;
   query?: TSchema;
   body?: TSchema;
@@ -42,6 +44,7 @@ export const contract = {
     path: '/tv-app',
     tag: 'TV app',
     access: 'public',
+    homeOnly: true,
     summary: 'The newest version of the TV app, which TVs update themselves to',
     description:
       'Download it from `/api/v1/tv-app/{build}.apk`. Neither needs a sign-in, so an update can fix signing in.',
@@ -52,6 +55,7 @@ export const contract = {
     path: '/setup',
     tag: 'Accounts',
     access: 'public',
+    homeOnly: true,
     summary: 'Create the first account, which is an admin, and sign in on the web',
     description: 'Only works once. Afterwards it answers 409 `already_set_up`.',
     body: S.SetupRequest,
@@ -117,11 +121,41 @@ export const contract = {
     params: idParam,
     response: S.Ok,
   }),
+  getAway: op({
+    method: 'GET',
+    path: '/auth/away',
+    tag: 'Accounts',
+    access: 'user',
+    summary: 'How to watch away from home, and whether you are ready to',
+    response: S.Away,
+  }),
+  startPhoneCode: op({
+    method: 'POST',
+    path: '/auth/phone-code',
+    tag: 'Accounts',
+    access: 'user',
+    homeOnly: true,
+    summary: 'Begin setting up the codes your phone shows',
+    description: 'Nothing changes until a code is confirmed. Setting up again replaces the old phone.',
+    body: Type.Object({ password: Type.String({ maxLength: 200 }) }),
+    response: S.PhoneCodeStart,
+  }),
+  confirmPhoneCode: op({
+    method: 'POST',
+    path: '/auth/phone-code/confirm',
+    tag: 'Accounts',
+    access: 'user',
+    homeOnly: true,
+    summary: 'Finish setting up, with a code from the phone',
+    body: Type.Object({ code: Type.String({ maxLength: 12 }) }),
+    response: S.Ok,
+  }),
   startPairing: op({
     method: 'POST',
     path: '/auth/pairing',
     tag: 'Accounts',
     access: 'public',
+    homeOnly: true,
     summary: 'TV: get a code to show on screen',
     description:
       'Signing in on a TV without typing a password. The TV shows the code, the person enters it in the web app, and the TV polls until it is approved.',
@@ -133,6 +167,7 @@ export const contract = {
     path: '/auth/pairing/poll',
     tag: 'Accounts',
     access: 'public',
+    homeOnly: true,
     summary: 'TV: ask whether the code has been approved',
     body: Type.Object({ secret: Type.String({ maxLength: 100 }) }),
     response: S.PairingStatus,

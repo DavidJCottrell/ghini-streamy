@@ -164,6 +164,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/away": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How to watch away from home, and whether you are ready to */
+        get: operations["getAway"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/phone-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Begin setting up the codes your phone shows
+         * @description Nothing changes until a code is confirmed. Setting up again replaces the old phone.
+         */
+        post: operations["startPhoneCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/phone-code/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Finish setting up, with a code from the phone */
+        post: operations["confirmPhoneCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/pairing": {
         parameters: {
             query?: never;
@@ -752,6 +806,14 @@ export interface components {
             medium: string;
             large: string;
         };
+        /** Away */
+        Away: {
+            url: string | null;
+            /** @description Whether you have set up codes, which signing in away needs */
+            phoneCodeOn: boolean;
+            /** @description Whether this request came from the home network */
+            atHome: boolean;
+        };
         /** Capabilities */
         Capabilities: {
             /** @description File types the player opens directly, such as `mp4`, `mkv`, `webm`, `ts` */
@@ -977,6 +1039,8 @@ export interface components {
             client: "web" | "tv";
             /** @description Shown in the list of devices */
             deviceName?: string;
+            /** @description Needed away from home. See `phone_code_needed`. */
+            phoneCode?: string;
         };
         /** LoginResponse */
         LoginResponse: {
@@ -1085,6 +1149,13 @@ export interface components {
             status: "waiting" | "approved" | "expired";
             token: string | null;
             user: components["schemas"]["User"] | null;
+        };
+        /** PhoneCodeStart */
+        PhoneCodeStart: {
+            /** @description For typing into an authenticator app by hand */
+            secret: string;
+            /** @description An `otpauth:` link, to open on a phone or show as a QR code */
+            link: string;
         };
         /** Playback */
         Playback: {
@@ -1711,6 +1782,105 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Something went wrong */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getAway: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Away"];
+                };
+            };
+            /** @description Something went wrong */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    startPhoneCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    password: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhoneCodeStart"];
+                };
+            };
+            /** @description Something went wrong */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    confirmPhoneCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    code: string;
+                };
+            };
+        };
         responses: {
             /** @description Success */
             200: {

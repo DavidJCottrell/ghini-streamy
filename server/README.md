@@ -44,6 +44,26 @@ sudo bash setup.sh
 ```
 
 It connects the film drive for reading only. `sudo bash setup.sh --inbox` allows writing too, which the Inbox needs.
+
+### Watching away from home
+
+```sh
+sudo bash setup.sh --away
+```
+
+This says which two changes the router needs, waits, and then checks them. Afterwards the app opens in any browser at
+`https://` and your home's internet address, which is also shown in Settings. It stays on until
+`sudo bash setup.sh --no-away`.
+
+- [Caddy](https://caddyserver.com) answers the internet over https and passes requests on. Its certificate comes from
+  [Let's Encrypt](https://letsencrypt.org/2026/01/15/6day-and-ip-general-availability), which gives them to plain
+  addresses too. The server writes Caddy's settings, and again within five minutes when the address changes.
+- Only port 443 is opened. The server's own port stays on the home network.
+- Signing in from away needs a code from the person's phone, set up in Settings at home.
+- The first account, signing TVs in and updating them, and setting up phones only work at home.
+
+### Without the setup script
+
 On any other computer with Docker, use `compose.yaml` and `.env.example` from the top of this repository.
 
 To run it without Docker instead:
@@ -64,7 +84,8 @@ Then open `http://<server address>:8787` and create the first account.
 | `PORT` | `8787` | |
 | `TMDB_TOKEN` | none | Can also be set in the app. Create a free one at [themoviedb.org](https://www.themoviedb.org/settings/api). |
 | `VIDEO_ENCODER` | `auto` | `auto` uses the graphics chip when it works. `software` and `vaapi` force a choice. |
-| `TRUST_PROXY` | `false` | Set to `true` behind a proxy on the same machine, such as Tailscale Serve |
+| `TRUST_PROXY` | `false` | Set to `true` behind a proxy on the same machine, such as Caddy |
+| `AWAY_DIR` | off | Where to write Caddy's settings, for watching away from home |
 | `SCAN_INTERVAL_MINUTES` | `15` | |
 | `TV_APP_RELEASE_URL` | this repository | Where new versions of the TV app come from. `off` never looks for any. |
 | `GITHUB_TOKEN` | none | Only needed to get the TV app from a private repository |

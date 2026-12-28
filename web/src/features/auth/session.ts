@@ -36,7 +36,7 @@ function useStartSession() {
 export function useSignIn() {
   const startSession = useStartSession();
   return useMutation({
-    mutationFn: (body: { username: string; password: string }) =>
+    mutationFn: (body: { username: string; password: string; phoneCode?: string }) =>
       unwrap(
         client.POST('/api/v1/auth/login', { body: { ...body, client: 'web', deviceName: deviceName() } }),
       ),

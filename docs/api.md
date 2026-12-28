@@ -34,6 +34,15 @@ to the server.
 Each person has their own account, and progress belongs to the account. For a "who's watching?" screen on a
 shared TV, pair once for each person and keep both tokens. A `401` means the token no longer works, so pair again.
 
+**Away from home.** A request that came from the internet needs a third thing to sign in:
+
+1. `POST /auth/login` answers `phone_code_needed`. Ask for the code the person's phone shows.
+2. Send the same request again with `phoneCode`.
+
+`phone_code_not_set_up` means the person has to do that first, at home, with `POST /auth/phone-code` and then
+`/auth/phone-code/confirm`. `GET /auth/away` says whether they have, and which address to use away from home. Setup,
+TV pairing and TV updates answer `home_only` from the internet.
+
 ## Browsing
 
 | Screen | Request |

@@ -1,4 +1,6 @@
 import { type FormEvent, useState } from 'react';
+import { ApiFailure } from '../../api/client';
+import { CodeField } from '../../ui/CodeField';
 import { Field } from '../../ui/Field';
 import { errorMessage } from '../../ui/feedback';
 import { type Person, rememberedPeople } from './people';
@@ -35,11 +37,16 @@ function SignInForm({ person, onSomeoneElse }: { person: Person | null; onSomeon
   const signIn = useSignIn();
   const [typedName, setTypedName] = useState('');
   const [password, setPassword] = useState('');
+  const [phoneCode, setPhoneCode] = useState('');
+  const [codeNeeded, setCodeNeeded] = useState(false);
   const username = person?.username ?? typedName;
 
   const submit = (event: FormEvent) => {
     event.preventDefault();
-    signIn.mutate({ username: username.trim(), password });
+    signIn.mutate(
+      { username: username.trim(), password, ...(codeNeeded ? { phoneCode } : {}) },
+      { onError: (error) => setCodeNeeded(codeNeeded || needsCode(error)) },
+    );
   };
 
   return (
@@ -68,7 +75,16 @@ function SignInForm({ person, onSomeoneElse }: { person: Person | null; onSomeon
           value={password}
           onChange={(event) => setPassword(event.target.value)}
         />
-        {signIn.error && <p role="alert">{errorMessage(signIn.error)}</p>}
+        {codeNeeded && (
+          <CodeField
+            label="Code from your phone"
+            hint="Six digits, from the app you set up at home. On an iPhone that is Passwords."
+            autoFocus
+            value={phoneCode}
+            onValue={setPhoneCode}
+          />
+        )}
+        {signIn.error && !needsCode(signIn.error) && <p role="alert">{errorMessage(signIn.error)}</p>}
         <button type="submit" className="button button-main" disabled={signIn.isPending}>
           {signIn.isPending ? 'Signing in…' : 'Sign in'}
         </button>
@@ -81,3 +97,6 @@ function SignInForm({ person, onSomeoneElse }: { person: Person | null; onSomeon
     </main>
   );
 }
+
+/** The password was right, and only the code is missing. That is a next step rather than a mistake. */
+const needsCode = (error: unknown) => error instanceof ApiFailure && error.code === 'phone_code_needed';
