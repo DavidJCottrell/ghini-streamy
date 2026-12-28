@@ -1,9 +1,16 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, renderHook, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen, waitFor } from '@testing-library/react';
 import type { ReactNode } from 'react';
+import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { brightness } from '../src/features/swipe/Deck';
-import { announceMatch, dismissMatch, useMatchNews } from '../src/features/swipe/matchAnnouncer';
+import { MatchNotice, SHOWN_MS } from '../src/features/swipe/MatchNotice';
+import {
+  announceMatch,
+  dismissMatch,
+  useMatchNews,
+  withdrawMatch,
+} from '../src/features/swipe/matchAnnouncer';
 import { swipeDirection } from '../src/features/swipe/useDrag';
 import { useSwipeDeck } from '../src/features/swipe/useSwipeDeck';
 import { movie, round } from './samples';
@@ -35,6 +42,36 @@ describe('match news', () => {
     expect(result.current).toEqual(news);
     act(dismissMatch);
     expect(result.current).toBeUndefined();
+  });
+
+  it('shows the newest match, and takes it back when its own swipe is undone', () => {
+    const { result } = renderHook(useMatchNews);
+    act(() => {
+      announceMatch({ roundId: 'newest', movie: movie('first') });
+      announceMatch({ roundId: 'newest', movie: movie('second') });
+    });
+    expect(result.current?.movie.id).toBe('second');
+    act(() => withdrawMatch('newest', 'first'));
+    expect(result.current?.movie.id).toBe('second');
+    act(() => withdrawMatch('newest', 'second'));
+    expect(result.current).toBeUndefined();
+  });
+
+  it('is read out, blocks nothing and leaves by itself unless someone is on it', () => {
+    vi.useFakeTimers();
+    render(<MatchNotice />, { wrapper: MemoryRouter });
+    const status = screen.getByRole('status');
+    act(() => announceMatch({ roundId: 'notice', movie: movie('film') }));
+    expect(status.textContent).toContain('You both want to watch');
+    expect(screen.queryByRole('dialog')).toBeNull();
+
+    const notice = screen.getByRole('link');
+    fireEvent.focus(notice);
+    act(() => vi.advanceTimersByTime(SHOWN_MS * 2));
+    expect(status.contains(notice)).toBe(true);
+    fireEvent.blur(notice);
+    act(() => vi.advanceTimersByTime(SHOWN_MS));
+    expect(status.childElementCount).toBe(0);
   });
 });
 

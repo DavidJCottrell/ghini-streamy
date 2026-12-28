@@ -95,25 +95,38 @@
   }
 }
 
-/* A match: the two halves of the picture slide together. */
+/* A match: a small note under the top bar, where the two halves of the picture slide together. */
 
 .match {
   position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100dvh;
-  max-width: none;
-  max-height: none;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  overflow: hidden;
-  background: var(--background);
-  color: var(--text);
+  z-index: 4;
+  inset: calc(var(--safe-top) + 70px) 16px auto;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
 }
 
-.match::backdrop {
-  background: var(--background);
+.match-notice {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+  max-width: 420px;
+  padding: 8px 20px 8px 8px;
+  border-radius: 14px;
+  background: #0c0c0ed9;
+  text-decoration: none;
+  pointer-events: auto;
+  animation: match-in 0.3s ease-out;
+}
+
+.match-picture {
+  position: relative;
+  flex: none;
+  width: 86px;
+  height: 48px;
+  border-radius: var(--radius);
+  overflow: hidden;
 }
 
 .match-half {
@@ -123,13 +136,43 @@
 }
 
 .match-left {
-  clip-path: inset(0 50% 0 0);
+  /* A little over half, so no seam shows. */
+  clip-path: inset(0 48% 0 0);
   animation-name: from-left;
 }
 
 .match-right {
   clip-path: inset(0 0 0 50%);
   animation-name: from-right;
+}
+
+.match-text {
+  min-width: 0;
+  line-height: 1.3;
+}
+
+.match-lead,
+.match-name {
+  display: block;
+}
+
+.match-lead {
+  font-size: var(--size-smallest);
+  color: var(--text-secondary);
+}
+
+.match-name {
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@keyframes match-in {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
 }
 
 @keyframes from-left {
@@ -144,33 +187,10 @@
   }
 }
 
-.match-text {
-  position: absolute;
-  inset: auto 0 0;
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 12px;
-  padding: 170px var(--side) calc(var(--safe-bottom) + 32px);
-}
-
-.match-text > p:first-child {
-  font-size: 18px;
-  font-weight: 500;
-}
-
-.match-text .button {
-  min-height: 58px;
-}
-
-.match-text .button-main {
-  margin-top: 10px;
-}
-
+/* On a laptop the bottom right corner is free. */
 @media (min-width: 800px) {
-  .match-text .button {
-    align-self: flex-start;
-    min-width: 260px;
+  .match {
+    inset: auto var(--side) 40px auto;
   }
 }
 

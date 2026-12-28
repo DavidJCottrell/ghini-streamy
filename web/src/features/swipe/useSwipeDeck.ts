@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { client, unwrap } from '../../api/client';
 import { keys } from '../../api/queries';
 import type { SwipeCard } from '../../api/types';
-import { announceMatch } from './matchAnnouncer';
+import { announceMatch, withdrawMatch } from './matchAnnouncer';
 import { storeRound } from './rounds';
 
 const BATCH = 10;
@@ -114,6 +114,7 @@ export function useSwipeDeck(roundId: string) {
         }),
       );
       storeRound(queryClient, round);
+      withdrawMatch(roundId, card.id);
       void queryClient.invalidateQueries({ queryKey: keys.matches(roundId) });
       putBack(card);
     });
