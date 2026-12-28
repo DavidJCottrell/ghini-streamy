@@ -42,11 +42,13 @@ export function createHandlers(services: Services): Handlers {
     config,
     tvApp,
     updates,
+    warnings,
   } = services;
   const settings = () => ({
     tmdbConfigured: tmdb.configured,
     language: tmdb.language,
     country: tmdb.country,
+    warningsConfigured: warnings.configured,
   });
   const deviceName = (request: FastifyRequest) => describeBrowser(request.headers['user-agent'] ?? '');
 
@@ -123,6 +125,15 @@ export function createHandlers(services: Services): Handlers {
       library.setFavorite(signedIn.user.id, params.id, body.favorite);
       return ok;
     },
+
+    // Content warnings
+    getTriggers: (_, { signedIn }) => warnings.triggers(signedIn.user.id),
+    chooseTriggers: ({ body }, { signedIn }) => {
+      warnings.choose(signedIn.user.id, body.topicIds);
+      return ok;
+    },
+    getWarnings: ({ params, query }, { signedIn }) =>
+      warnings.forTitle(signedIn.user.id, params.id, query.moments ?? false),
 
     // Playback
     startPlayback: ({ body }, { signedIn }) => playbacks.start(signedIn.user, body),
@@ -205,8 +216,11 @@ export function createHandlers(services: Services): Handlers {
     },
     getSettings: settings,
     updateSettings: async ({ body }) => {
+      const { warningsKey, ...forTmdb } = body;
+      if (warningsKey !== undefined) await warnings.saveKey(warningsKey.trim());
+      if (Object.keys(forTmdb).length === 0) return settings();
       if (body.tmdbToken) await tmdb.checkToken(body.tmdbToken.trim());
-      tmdb.save(body);
+      tmdb.save(forTmdb);
       catalogue.forgetLookups();
       void services.scan();
       return settings();

@@ -21,6 +21,9 @@ export interface Config {
   tmdbToken: string | null;
   tmdbUrl: string;
   tmdbImageUrl: string;
+  /** Overrides the DoesTheDogDie.com key saved in the app's settings. */
+  warningsKey: string | null;
+  warningsUrl: string;
   ffmpeg: string;
   ffprobe: string;
   videoEncoder: 'auto' | 'software' | 'vaapi';
@@ -81,6 +84,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     tmdbToken: text('TMDB_TOKEN'),
     tmdbUrl: text('TMDB_URL') ?? 'https://api.themoviedb.org/3',
     tmdbImageUrl: text('TMDB_IMAGE_URL') ?? 'https://image.tmdb.org/t/p',
+    warningsKey: text('DTDD_KEY'),
+    warningsUrl: text('DTDD_URL') ?? 'https://www.doesthedogdie.com/api/v3',
     ffmpeg: text('FFMPEG_PATH') ?? 'ffmpeg',
     ffprobe: text('FFPROBE_PATH') ?? 'ffprobe',
     videoEncoder,

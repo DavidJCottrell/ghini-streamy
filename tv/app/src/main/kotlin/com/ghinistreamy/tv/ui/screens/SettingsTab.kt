@@ -19,6 +19,7 @@ import androidx.tv.material3.Text
 import com.ghinistreamy.tv.BuildConfig
 import com.ghinistreamy.tv.R
 import com.ghinistreamy.tv.data.ApiException
+import com.ghinistreamy.tv.ui.POWERED_BY
 import com.ghinistreamy.tv.ui.PillButton
 import com.ghinistreamy.tv.ui.rememberFocusMemory
 import com.ghinistreamy.tv.ui.remembersFocus
@@ -71,6 +72,10 @@ fun SettingsTab() {
             val serverName = listOfNotNull("server", serverVersion).joinToString(" ")
             Text(
                 "GhiniStreamy for TV ${BuildConfig.VERSION_NAME}, connected to $serverName at ${session.serverUrl?.host}",
+                color = Colors.secondaryText,
+            )
+            Text(
+                "Choose your content warnings in the web app's settings. $POWERED_BY.",
                 color = Colors.secondaryText,
             )
             if (update != null) PillButton("Update to the new version", { services.updater.offerAgain() })

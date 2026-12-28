@@ -24,7 +24,9 @@ import com.ghinistreamy.tv.ui.screens.MovieScreen
 import com.ghinistreamy.tv.ui.screens.OfferUpdateFirst
 import com.ghinistreamy.tv.ui.screens.PairScreen
 import com.ghinistreamy.tv.ui.screens.PlayerScreen
+import com.ghinistreamy.tv.ui.screens.ShowAboutScreen
 import com.ghinistreamy.tv.ui.screens.ShowScreen
+import com.ghinistreamy.tv.ui.screens.WarningsScreen
 import com.ghinistreamy.tv.ui.screens.WhoScreen
 import kotlinx.serialization.Serializable
 
@@ -36,6 +38,12 @@ private data class MovieRoute(val id: String)
 
 @Serializable
 private data class ShowRoute(val id: String)
+
+@Serializable
+private data class ShowAboutRoute(val id: String)
+
+@Serializable
+private data class WarningsRoute(val titleId: String)
 
 /** [startSeconds] below zero means carry on where this person stopped. */
 @Serializable
@@ -72,7 +80,7 @@ fun GhiniApp() {
 private fun Screens() {
     val navigation = rememberNavController()
     val play = { id: String, start: Double? -> navigation.navigate(PlayerRoute(id, start ?: -1.0)) }
-    // OK plays, and holding OK shows more about the film. A show has to be opened to choose an episode.
+    // OK plays, and holding OK shows more about the film or show. A show has to be opened to choose an episode.
     val open = { title: Title ->
         when (title) {
             is Movie, is Episode -> play(title.id, null)
@@ -82,7 +90,7 @@ private fun Screens() {
     val details = { title: Title ->
         when (title) {
             is Movie -> navigation.navigate(MovieRoute(title.id))
-            is Show -> navigation.navigate(ShowRoute(title.id))
+            is Show -> navigation.navigate(ShowAboutRoute(title.id))
             is Episode -> navigation.navigate(ShowRoute(title.showId))
         }
     }
@@ -94,8 +102,24 @@ private fun Screens() {
         exitTransition = { ExitTransition.None },
     ) {
         composable<BrowseRoute> { OfferUpdateFirst { BrowseScreen(open, details) } }
-        composable<MovieRoute> { MovieScreen(it.toRoute<MovieRoute>().id, play) }
-        composable<ShowRoute> { ShowScreen(it.toRoute<ShowRoute>().id, play) }
+        composable<MovieRoute> {
+            val id = it.toRoute<MovieRoute>().id
+            MovieScreen(id, play, onWarnings = { navigation.navigate(WarningsRoute(id)) })
+        }
+        composable<ShowRoute> {
+            val id = it.toRoute<ShowRoute>().id
+            ShowScreen(id, play, onAbout = { navigation.navigate(ShowAboutRoute(id)) })
+        }
+        composable<ShowAboutRoute> {
+            val id = it.toRoute<ShowAboutRoute>().id
+            ShowAboutScreen(
+                id,
+                play,
+                onEpisodes = { navigation.navigate(ShowRoute(id)) },
+                onWarnings = { navigation.navigate(WarningsRoute(id)) },
+            )
+        }
+        composable<WarningsRoute> { WarningsScreen(it.toRoute<WarningsRoute>().titleId) }
         composable<PlayerRoute> {
             val route = it.toRoute<PlayerRoute>()
             PlayerScreen(

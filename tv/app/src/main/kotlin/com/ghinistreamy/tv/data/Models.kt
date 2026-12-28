@@ -305,3 +305,28 @@ data class SetWatchedRequest(val watched: Boolean)
 
 @Serializable
 data class SetFavoriteRequest(val favorite: Boolean)
+
+/** `off`, `ready`, `unlisted` or `unavailable`. Anything else must be treated as not checked. */
+@Serializable
+data class TitleWarnings(val state: String, val message: String? = null, val warnings: List<Warning>)
+
+/** [answer] is `yes`, `unclear`, `unknown` or `no`. Only `no` means that people voted no. */
+@Serializable
+data class Warning(
+    val topicId: Int,
+    val name: String,
+    val answer: String,
+    val yesVotes: Int,
+    val noVotes: Int,
+    /** When it happens. Null when that could not be looked up. */
+    val moments: List<Moment>? = null,
+)
+
+@Serializable
+data class Moment(
+    val seasonNumber: Int? = null,
+    val episodeNumber: Int? = null,
+    val seconds: Int? = null,
+    val untilSeconds: Int? = null,
+    val cue: String? = null,
+)

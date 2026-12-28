@@ -145,6 +145,14 @@ const migrations = [
     PRIMARY KEY (user_id, title_id)
   );
   `,
+  `
+  -- What each person wants to be warned about, by its number on DoesTheDogDie.com.
+  CREATE TABLE triggers (
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    topic_id INTEGER NOT NULL,
+    PRIMARY KEY (user_id, topic_id)
+  );
+  `,
 ];
 
 type Params = Record<string, SQLInputValue> | SQLInputValue[];

@@ -1452,6 +1452,155 @@
         }
       }
     },
+    "/api/v1/triggers": {
+      "get": {
+        "operationId": "getTriggers",
+        "tags": [
+          "Content warnings"
+        ],
+        "summary": "What you can be warned about, and what you chose. Nobody else can see your choices.",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Triggers"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "chooseTriggers",
+        "tags": [
+          "Content warnings"
+        ],
+        "summary": "Choose what to be warned about. An empty list switches the warnings off.",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChooseTriggersRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/titles/{id}/warnings": {
+      "get": {
+        "operationId": "getWarnings",
+        "tags": [
+          "Content warnings"
+        ],
+        "summary": "Warnings about a film or a whole show, for only what you chose",
+        "description": "Can take a few seconds the first time. Show \"Powered by DoesTheDogDie.com\" beside it. Anything but a `no` in a `ready` answer must never look safe.",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          },
+          {
+            "name": "moments",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "description": "Also look up when it happens. Leave out for lists."
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TitleWarnings"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/playbacks": {
       "post": {
         "operationId": "startPlayback",
@@ -3141,6 +3290,23 @@
         },
         "title": "ChangePasswordRequest"
       },
+      "ChooseTriggersRequest": {
+        "type": "object",
+        "required": [
+          "topicIds"
+        ],
+        "properties": {
+          "topicIds": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "maxItems": 100
+          }
+        },
+        "title": "ChooseTriggersRequest"
+      },
       "CreateSwipeRoundRequest": {
         "type": "object",
         "required": [
@@ -4387,6 +4553,72 @@
         },
         "title": "MetadataResult"
       },
+      "Moment": {
+        "type": "object",
+        "required": [
+          "seasonNumber",
+          "episodeNumber",
+          "seconds",
+          "untilSeconds",
+          "cue"
+        ],
+        "properties": {
+          "seasonNumber": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "episodeNumber": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "seconds": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "Roughly when it starts. Versions of a film can differ."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "untilSeconds": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "When it is over"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cue": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "What happens just before, as someone wrote it"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "Moment"
+      },
       "Movie": {
         "type": "object",
         "required": [
@@ -5352,7 +5584,8 @@
         "required": [
           "tmdbConfigured",
           "language",
-          "country"
+          "country",
+          "warningsConfigured"
         ],
         "properties": {
           "tmdbConfigured": {
@@ -5366,6 +5599,10 @@
           "country": {
             "type": "string",
             "description": "For age ratings, such as `GB`"
+          },
+          "warningsConfigured": {
+            "type": "boolean",
+            "description": "Whether content warnings can be looked up"
           }
         },
         "title": "Settings"
@@ -6097,6 +6334,90 @@
         },
         "title": "SwipeRound"
       },
+      "TitleWarnings": {
+        "type": "object",
+        "required": [
+          "state",
+          "message",
+          "url",
+          "warnings"
+        ],
+        "properties": {
+          "state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "off"
+              },
+              {
+                "type": "string",
+                "const": "ready"
+              },
+              {
+                "type": "string",
+                "const": "unlisted"
+              },
+              {
+                "type": "string",
+                "const": "unavailable"
+              }
+            ],
+            "description": "`off`: this person chose nothing, so show nothing. `unlisted`: the site does not have this title. `unavailable`: it could not be checked, so ask again in a while."
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Why nothing is known, when not `ready`"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Its page on DoesTheDogDie.com"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Warning"
+            },
+            "description": "The most worrying first. Empty when `unavailable`."
+          }
+        },
+        "title": "TitleWarnings"
+      },
+      "Topic": {
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "keywords"
+        ],
+        "properties": {
+          "id": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string",
+            "description": "Such as `A dog dies`"
+          },
+          "keywords": {
+            "type": "string",
+            "description": "Other words for it, to search in"
+          }
+        },
+        "title": "Topic"
+      },
       "Track": {
         "type": "object",
         "required": [
@@ -6150,6 +6471,35 @@
           }
         },
         "title": "Track"
+      },
+      "Triggers": {
+        "type": "object",
+        "required": [
+          "available",
+          "topics",
+          "chosen"
+        ],
+        "properties": {
+          "available": {
+            "type": "boolean",
+            "description": "False until an admin has added a DoesTheDogDie.com key"
+          },
+          "topics": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Topic"
+            },
+            "description": "Everything that can be chosen"
+          },
+          "chosen": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "Topic ids. Empty means the warnings are off."
+          }
+        },
+        "title": "Triggers"
       },
       "TvAppInfo": {
         "type": "object",
@@ -6295,6 +6645,11 @@
           "country": {
             "type": "string",
             "pattern": "^[A-Z]{2}$"
+          },
+          "warningsKey": {
+            "type": "string",
+            "maxLength": 1000,
+            "description": "DoesTheDogDie.com API key. Empty removes it."
           }
         },
         "title": "UpdateSettingsRequest"
@@ -6360,6 +6715,67 @@
           }
         },
         "title": "VoteResponse"
+      },
+      "Warning": {
+        "type": "object",
+        "required": [
+          "topicId",
+          "name",
+          "answer",
+          "yesVotes",
+          "noVotes",
+          "moments"
+        ],
+        "properties": {
+          "topicId": {
+            "type": "integer"
+          },
+          "name": {
+            "type": "string"
+          },
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "yes"
+              },
+              {
+                "type": "string",
+                "const": "unclear"
+              },
+              {
+                "type": "string",
+                "const": "unknown"
+              },
+              {
+                "type": "string",
+                "const": "no"
+              }
+            ],
+            "description": "`unclear`: few votes, or people disagree. `unknown`: nobody has voted."
+          },
+          "yesVotes": {
+            "type": "integer"
+          },
+          "noVotes": {
+            "type": "integer"
+          },
+          "moments": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/Moment"
+                },
+                "description": "Null when not asked for, or when they could not be looked up"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "Warning"
       },
       "WatchState": {
         "type": "object",

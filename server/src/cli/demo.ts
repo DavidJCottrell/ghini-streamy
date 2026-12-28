@@ -4,6 +4,7 @@ import { buildApp } from '../app.js';
 import { loadConfig } from '../config.js';
 import { makeDemoMedia } from '../demo/media.js';
 import { createDemoTmdb } from '../demo/tmdb.js';
+import { createDemoWarnings } from '../demo/warnings.js';
 import { advertise } from '../discovery.js';
 
 /** Starts the server with a made-up library and two accounts, for trying things out. */
@@ -14,6 +15,8 @@ const pictures = path.join(folder, 'pictures');
 const tmdb = createDemoTmdb(pictures);
 await new Promise<void>((resolve) => tmdb.listen(0, '127.0.0.1', resolve));
 const address = `http://127.0.0.1:${(tmdb.address() as AddressInfo).port}`;
+const warnings = createDemoWarnings();
+await new Promise<void>((resolve) => warnings.listen(0, '127.0.0.1', resolve));
 
 const config = loadConfig({
   LOG_LEVEL: 'warn',
@@ -26,6 +29,8 @@ const config = loadConfig({
   TMDB_TOKEN: 'demo',
   TMDB_URL: `${address}/3`,
   TMDB_IMAGE_URL: `${address}/images`,
+  DTDD_KEY: 'demo',
+  DTDD_URL: `http://127.0.0.1:${(warnings.address() as AddressInfo).port}`,
 });
 
 console.log('Making the demo films. This takes a minute the first time.');
@@ -62,6 +67,7 @@ for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.once(signal, () => {
     stopAdvertising();
     tmdb.close();
+    warnings.close();
     app.close().finally(() => process.exit(0));
   });
 }

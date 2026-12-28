@@ -31,7 +31,7 @@ On an iPhone, open the app in Safari and choose Share, then Add to Home Screen, 
 | --- | --- |
 | `src/api` | Talking to the server. The types are generated. |
 | `src/app` | The frame around every screen, addresses and live updates |
-| `src/features` | One folder for each part: watch, library, title, player, download, swipe, auth and settings |
+| `src/features` | One folder for each part: watch, library, title, player, download, swipe, warnings, auth and settings |
 | `src/ui` | Pieces that several screens share |
 | `src/styles` | How everything looks. Colours, type and sizes are in `tokens.css`. |
 

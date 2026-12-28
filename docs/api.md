@@ -54,6 +54,18 @@ and show pages say in `favorite` whether it is there. Seasons and episodes canno
 If the app shows TMDB information, its About or Credits screen must carry an approved TMDB logo and the words
 "This product uses the TMDB API but is not endorsed or certified by TMDB."
 
+## Content warnings
+
+Optional, and private to each person. `GET /triggers` lists what can be chosen and what this person chose, and
+`PUT /triggers` saves their choices. `GET /titles/{id}/warnings` answers for a film or a whole show.
+
+- `state: "off"` means the person chose nothing. Show nothing.
+- **Only an `answer` of `no` in a `ready` answer means that people voted no.** Show everything else as a warning or
+  as not known: `unclear`, `unknown`, `unlisted`, `unavailable`, and a request that failed.
+- Show the number of votes, and "Powered by DoesTheDogDie.com" wherever the votes appear, with a link where possible.
+- Copies of the votes are kept for at most 28 days, outside the database and its backups, because of
+  [their terms](https://www.doesthedogdie.com/api/terms).
+
 ## Playing something
 
 1. `POST /playbacks` with the item and what this device can play. The server answers with a `url`.

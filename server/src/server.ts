@@ -11,6 +11,7 @@ import { Library } from './library/library.js';
 import { Scanner } from './library/scanner.js';
 import { ArtworkCache } from './metadata/artwork.js';
 import { Tmdb } from './metadata/tmdb.js';
+import { ContentWarnings } from './metadata/warnings.js';
 import { Downloads } from './playback/downloads.js';
 import { chooseEncoder } from './playback/encoder.js';
 import { Playbacks } from './playback/playbacks.js';
@@ -29,6 +30,7 @@ export class Services {
   readonly events = new Events();
   readonly accounts: Accounts;
   readonly tmdb: Tmdb;
+  readonly warnings: ContentWarnings;
   readonly artwork: ArtworkCache;
   readonly library: Library;
   readonly catalogue: Catalogue;
@@ -50,6 +52,7 @@ export class Services {
     this.db = new Database(path.join(config.dataDir, 'ghini-streamy.db'));
     this.accounts = new Accounts(this.db);
     this.tmdb = new Tmdb(config, this.db);
+    this.warnings = new ContentWarnings(config, this.db, log);
     this.artwork = new ArtworkCache(config);
     this.library = new Library(this.db);
     this.catalogue = new Catalogue(this.db, this.tmdb, log);
@@ -74,6 +77,8 @@ export class Services {
 
     await this.downloads.cleanUp();
     this.every(60, () => this.downloads.cleanUp());
+    void this.warnings.cleanUp();
+    this.every(24 * 60, () => this.warnings.cleanUp());
     this.backUp();
     this.every(24 * 60, () => this.backUp());
     void this.tvApp.check();

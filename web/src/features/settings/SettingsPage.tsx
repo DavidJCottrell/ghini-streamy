@@ -7,6 +7,7 @@ import { DevicesSection } from './DevicesSection';
 import { LibrarySection } from './LibrarySection';
 import { PeopleSection } from './PeopleSection';
 import { UpdatesSection } from './UpdatesSection';
+import { WarningsSection } from './WarningsSection';
 import { YouSection } from './YouSection';
 
 export function SettingsPage() {
@@ -30,6 +31,7 @@ export function SettingsPage() {
       </div>
       {signOut.error && <p role="alert">{errorMessage(signOut.error)}</p>}
       <YouSection />
+      <WarningsSection />
       <DevicesSection />
       {me.isAdmin && <PeopleSection />}
       {me.isAdmin && <LibrarySection />}
