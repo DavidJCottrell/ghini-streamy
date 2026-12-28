@@ -183,8 +183,8 @@ class RemoteControlTest {
         press(KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_CENTER)
         playsFor(1)
         leavePlayer()
-        see(By.text("The Lantern Keeper"))
-        assertTrue("Leaving the film did not return to it", device.hasObject(By.focused(true).desc("The Lantern Keeper")))
+        // A thumbnail's spoken name is read as something inside it, not as part of the highlighted thing itself.
+        see(By.focused(true).hasDescendant(By.desc("The Lantern Keeper")))
     }
 
     /** Both people swipe through every film, as they would on their phones. */
