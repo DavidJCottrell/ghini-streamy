@@ -1207,6 +1207,7 @@ export interface components {
             seconds: number | null;
             untilSeconds: number | null;
             cue: string | null;
+            comment: string | null;
         };
         /** Movie */
         Movie: {
@@ -1663,6 +1664,15 @@ export interface components {
             yesVotes: number;
             noVotes: number;
             moments: components["schemas"]["Moment"][] | null;
+            comments: components["schemas"]["WarningComment"][] | null;
+        };
+        /** WarningComment */
+        WarningComment: {
+            text: string;
+            /** @description Written by someone who voted no */
+            saysNo: boolean;
+            seasonNumber: number | null;
+            episodeNumber: number | null;
         };
         /**
          * WatchState

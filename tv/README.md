@@ -58,7 +58,8 @@ If it says `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, the two versions were signed wi
 show's page the button is above the episodes.
 
 **Content warnings** are chosen by each person in the web app's settings. They appear on the pages of films and shows,
-and only while the TV is using that person's name.
+and only while the TV is using that person's name. **Content warnings** on such a page opens the full list, with the
+times and comments people added.
 
 **Together** lists the films that you both swiped right on. The swiping itself is done in the web app.
 

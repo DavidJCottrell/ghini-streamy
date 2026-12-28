@@ -4560,7 +4560,8 @@
           "episodeNumber",
           "seconds",
           "untilSeconds",
-          "cue"
+          "cue",
+          "comment"
         ],
         "properties": {
           "seasonNumber": {
@@ -4610,6 +4611,17 @@
               {
                 "type": "string",
                 "description": "What happens just before, as someone wrote it"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "What someone wrote about it"
               },
               {
                 "type": "null"
@@ -6724,7 +6736,8 @@
           "answer",
           "yesVotes",
           "noVotes",
-          "moments"
+          "moments",
+          "comments"
         ],
         "properties": {
           "topicId": {
@@ -6773,9 +6786,62 @@
                 "type": "null"
               }
             ]
+          },
+          "comments": {
+            "anyOf": [
+              {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/WarningComment"
+                },
+                "description": "What else people wrote, the most helpful first. The text often says when it happens. Null when `moments` is."
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "title": "Warning"
+      },
+      "WarningComment": {
+        "type": "object",
+        "required": [
+          "text",
+          "saysNo",
+          "seasonNumber",
+          "episodeNumber"
+        ],
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "saysNo": {
+            "type": "boolean",
+            "description": "Written by someone who voted no"
+          },
+          "seasonNumber": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "episodeNumber": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "WarningComment"
       },
       "WatchState": {
         "type": "object",

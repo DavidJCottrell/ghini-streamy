@@ -1,6 +1,6 @@
 import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { Moment, TitleWarnings, Topic, Triggers, Warning } from '../api/schemas.js';
+import type { Moment, TitleWarnings, Topic, Triggers, Warning, WarningComment } from '../api/schemas.js';
 import type { Config } from '../config.js';
 import type { Database } from '../db.js';
 import { normalise } from '../media/names.js';
@@ -34,6 +34,10 @@ interface RawItemDetail extends RawItem {
 interface RawRating {
   yes?: number;
   no?: number;
+  /** How helpful others found it. */
+  voteSum?: number;
+  /** The comment. */
+  triggerDescription?: string | null;
   index1?: number | null;
   index2?: number | null;
   position1?: number | null;
@@ -51,6 +55,12 @@ interface Votes {
   topics: Record<string, { yes: number; no: number }>;
 }
 
+/** What people wrote about one topic in one title. */
+interface Details {
+  moments: Moment[];
+  comments: WarningComment[];
+}
+
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 const FRESH = 7 * DAY;
@@ -60,7 +70,7 @@ const FRESH_WHEN_EMPTY = DAY;
 const OLDEST = 28 * DAY;
 /** The free tier allows 30 requests a minute. */
 const PER_MINUTE = 28;
-const MOST_MOMENTS = 50;
+const MOST_DETAILS = 50;
 /** With fewer votes than this, "no" is one or two people's memory. */
 const ENOUGH_VOTES = 5;
 /** From this share of yes votes, people disagree too much to call it a "no". */
@@ -130,13 +140,16 @@ export class ContentWarnings {
       const warnings: Warning[] = await Promise.all(
         chosen.map(async (topicId) => {
           const { yes, no } = votes?.topics[topicId] ?? { yes: 0, no: 0 };
+          const details =
+            withMoments && itemId !== null && yes > 0 ? await this.details(itemId, topicId) : null;
           return {
             topicId,
             name: topics.get(topicId) ?? 'Something no longer listed on DoesTheDogDie.com',
             answer: judge(yes, no),
             yesVotes: yes,
             noVotes: no,
-            moments: withMoments && itemId !== null && yes > 0 ? await this.moments(itemId, topicId) : null,
+            moments: details?.moments ?? null,
+            comments: details?.comments ?? null,
           };
         }),
       );
@@ -199,10 +212,10 @@ export class ContentWarnings {
   }
 
   /** Null when they could not be fetched. The votes are worth showing without them. */
-  private async moments(itemId: number, topicId: number): Promise<Moment[] | null> {
+  private async details(itemId: number, topicId: number): Promise<Details | null> {
     try {
-      return await this.cached(`moments-${itemId}-${topicId}`, async () =>
-        toMoments(asList<RawRating>(await this.request(`/items/${itemId}/ratings?topicId=${topicId}`))),
+      return await this.cached(`details-${itemId}-${topicId}`, async () =>
+        toDetails(asList<RawRating>(await this.request(`/items/${itemId}/ratings?topicId=${topicId}`))),
       );
     } catch (error) {
       if (error instanceof AppError) return null;
@@ -323,25 +336,46 @@ function pickItem(title: TitleRow, tmdbId: number, items: RawItem[]): RawItem | 
   return fitting.length === 1 ? fitting[0]! : null;
 }
 
-function toMoments(ratings: RawRating[]): Moment[] {
-  const moments = ratings
-    .filter((rating) => count(rating.yes) > 0 && count(rating.yes) >= count(rating.no))
-    .map((rating) => ({
-      seasonNumber: indexOf(rating.index1),
-      episodeNumber: indexOf(rating.index2),
-      seconds: secondsOf(rating.position1, rating.position2, rating.position3),
-      untilSeconds: secondsOf(rating.safePosition1, rating.safePosition2, rating.safePosition3),
-      cue: rating.cueDescription?.trim() || null,
-    }))
-    .filter((moment) => moment.seconds !== null || moment.episodeNumber !== null)
-    .sort(
-      (a, b) =>
-        (a.seasonNumber ?? 0) - (b.seasonNumber ?? 0) ||
-        (a.episodeNumber ?? 0) - (b.episodeNumber ?? 0) ||
-        (a.seconds ?? 0) - (b.seconds ?? 0),
-    );
-  return moments.slice(0, MOST_MOMENTS);
+/** Most people write the time in their comment instead of filling it in, so every comment is kept. */
+function toDetails(ratings: RawRating[]): Details {
+  const moments: Moment[] = [];
+  const comments: (WarningComment & { helpful: number })[] = [];
+  for (const rating of ratings) {
+    const [yes, no] = [count(rating.yes), count(rating.no)];
+    const seasonNumber = indexOf(rating.index1);
+    const episodeNumber = indexOf(rating.index2);
+    const seconds = secondsOf(rating.position1, rating.position2, rating.position3);
+    const comment = textOf(rating.triggerDescription);
+    const cue = textOf(rating.cueDescription);
+    if (yes > 0 && yes >= no && (seconds !== null || episodeNumber !== null)) {
+      const untilSeconds = secondsOf(rating.safePosition1, rating.safePosition2, rating.safePosition3);
+      moments.push({ seasonNumber, episodeNumber, seconds, untilSeconds, cue, comment });
+      continue;
+    }
+    const text = comment ?? (cue && `Just before: ${cue}`);
+    if (!text) continue;
+    comments.push({
+      text,
+      saysNo: no > yes,
+      seasonNumber,
+      episodeNumber,
+      helpful: Number(rating.voteSum) || 0,
+    });
+  }
+  moments.sort(
+    (a, b) =>
+      (a.seasonNumber ?? 0) - (b.seasonNumber ?? 0) ||
+      (a.episodeNumber ?? 0) - (b.episodeNumber ?? 0) ||
+      (a.seconds ?? 0) - (b.seconds ?? 0),
+  );
+  comments.sort((a, b) => b.helpful - a.helpful);
+  return {
+    moments: moments.slice(0, MOST_DETAILS),
+    comments: comments.slice(0, MOST_DETAILS).map(({ helpful: _, ...comment }) => comment),
+  };
 }
+
+const textOf = (value: unknown): string | null => (typeof value === 'string' && value.trim()) || null;
 
 const count = (value: unknown): number => Math.max(0, Number(value) || 0);
 

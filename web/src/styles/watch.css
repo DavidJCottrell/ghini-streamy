@@ -427,6 +427,19 @@
   display: block;
 }
 
+.warning .warning-detail {
+  margin-top: 8px;
+}
+
+.warning-detail > * {
+  display: block;
+}
+
+.warning-detail q {
+  color: var(--text);
+  white-space: pre-line;
+}
+
 .warning-yes,
 .warning-yes .warning-name {
   font-weight: 600;

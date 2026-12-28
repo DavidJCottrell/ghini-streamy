@@ -62,6 +62,8 @@ Optional, and private to each person. `GET /triggers` lists what can be chosen a
 - `state: "off"` means the person chose nothing. Show nothing.
 - **Only an `answer` of `no` in a `ready` answer means that people voted no.** Show everything else as a warning or
   as not known: `unclear`, `unknown`, `unlisted`, `unavailable`, and a request that failed.
+- With `moments=true` each warning has `moments`, which have a time or an episode, and `comments`, the rest of what
+  people wrote. Most people write the time in the comment, so show both, and mark a comment that `saysNo`.
 - Show the number of votes, and "Powered by DoesTheDogDie.com" wherever the votes appear, with a link where possible.
 - Copies of the votes are kept for at most 28 days, outside the database and its backups, because of
   [their terms](https://www.doesthedogdie.com/api/terms).

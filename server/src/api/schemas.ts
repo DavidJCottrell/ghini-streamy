@@ -410,10 +410,22 @@ export const Moment = Type.Object(
     ),
     untilSeconds: Nullable(Type.Integer({ description: 'When it is over' })),
     cue: Nullable(Type.String({ description: 'What happens just before, as someone wrote it' })),
+    comment: Nullable(Type.String({ description: 'What someone wrote about it' })),
   },
   { title: 'Moment' },
 );
 export type Moment = Static<typeof Moment>;
+
+export const WarningComment = Type.Object(
+  {
+    text: Type.String(),
+    saysNo: Type.Boolean({ description: 'Written by someone who voted no' }),
+    seasonNumber: Nullable(Type.Integer()),
+    episodeNumber: Nullable(Type.Integer()),
+  },
+  { title: 'WarningComment' },
+);
+export type WarningComment = Static<typeof WarningComment>;
 
 export const Warning = Type.Object(
   {
@@ -427,6 +439,12 @@ export const Warning = Type.Object(
     noVotes: Type.Integer(),
     moments: Nullable(
       Type.Array(Moment, { description: 'Null when not asked for, or when they could not be looked up' }),
+    ),
+    comments: Nullable(
+      Type.Array(WarningComment, {
+        description:
+          'What else people wrote, the most helpful first. The text often says when it happens. Null when `moments` is.',
+      }),
     ),
   },
   { title: 'Warning' },

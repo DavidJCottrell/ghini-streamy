@@ -17,6 +17,7 @@ const warning = (name: string, answer: Warning['answer'], yesVotes: number, noVo
   yesVotes,
   noVotes,
   moments: null,
+  comments: null,
 });
 const moment = (fields: Partial<Moment>): Moment => ({
   seasonNumber: null,
@@ -24,6 +25,7 @@ const moment = (fields: Partial<Moment>): Moment => ({
   seconds: null,
   untilSeconds: null,
   cue: null,
+  comment: null,
   ...fields,
 });
 
@@ -63,6 +65,36 @@ it('shows the votes and when it happens', async () => {
   expect(screen.getByText('Not known. Nobody has voted.')).toBeTruthy();
   const link = screen.getByRole('link', { name: 'Powered by DoesTheDogDie.com' });
   expect(link.getAttribute('href')).toBe('https://www.doesthedogdie.com/media/1');
+});
+
+it('shows what people wrote, a few at a time', async () => {
+  const comment = (text: string, saysNo = false) => ({
+    text,
+    saysNo,
+    seasonNumber: null,
+    episodeNumber: null,
+  });
+  answerWith({
+    state: 'ready',
+    message: null,
+    url: null,
+    warnings: [
+      {
+        ...warning('A dog dies', 'yes', 42, 3),
+        moments: [moment({ seconds: 2530, comment: 'Heard, not seen' })],
+        comments: [comment('An hour in'), comment('It lives', true), comment('Near the end')],
+      },
+      { ...warning('There are spiders', 'yes', 2, 0), moments: [], comments: [] },
+    ],
+  });
+  show(<TitleWarnings id="film" kind="movie" />);
+  expect(await screen.findByText('Heard, not seen')).toBeTruthy();
+  expect(screen.getByText('An hour in')).toBeTruthy();
+  expect(screen.getByText('From someone who voted no')).toBeTruthy();
+  expect(screen.getByText('There are no times or comments to show.')).toBeTruthy();
+  expect(screen.queryByText('Near the end')).toBeNull();
+  await userEvent.click(screen.getByRole('button', { name: 'Show all 4' }));
+  expect(screen.getByText('Near the end')).toBeTruthy();
 });
 
 it('never goes quiet when it could not check', async () => {
