@@ -87,9 +87,29 @@ it('warns each person about only what they chose', async () => {
     { name: 'There are clowns', answer: 'no', yesVotes: 1, noVotes: 58 },
   ]);
   expect(found.warnings[0].moments).toEqual([
-    { seasonNumber: null, episodeNumber: null, seconds: 2530, untilSeconds: null, cue: 'The storm starts' },
-    { seasonNumber: null, episodeNumber: null, seconds: 4205, untilSeconds: 4320, cue: null },
+    {
+      seasonNumber: null,
+      episodeNumber: null,
+      seconds: 2530,
+      untilSeconds: null,
+      cue: 'The storm starts',
+      comment: 'Heard but not seen. It is over quickly.',
+    },
+    { seasonNumber: null, episodeNumber: null, seconds: 4205, untilSeconds: 4320, cue: null, comment: null },
   ]);
+  // The most helpful first, whichever way its writer voted.
+  expect(found.warnings[0].comments).toMatchObject([
+    {
+      text: expect.stringMatching(/^Very sudden, about forty two minutes in/),
+      saysNo: false,
+      episodeNumber: null,
+    },
+    { text: expect.stringMatching(/^The other dog/), saysNo: true },
+    { text: 'Also mentioned near the end.', saysNo: false },
+  ]);
+  // Comments without a time anywhere still count.
+  expect(found.warnings[1]).toMatchObject({ moments: [], comments: [{ saysNo: false }] });
+  expect(found.warnings[2].comments).toBeNull();
 
   const show = await warnings(await idOf('Harbour'));
   expect(show.warnings[0].moments).toMatchObject([

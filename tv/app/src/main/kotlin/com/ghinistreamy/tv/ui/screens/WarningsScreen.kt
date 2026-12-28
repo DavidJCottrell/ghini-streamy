@@ -7,8 +7,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,11 +17,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.tv.material3.Text
 import com.ghinistreamy.tv.data.Warning
 import com.ghinistreamy.tv.ui.Message
 import com.ghinistreamy.tv.ui.POWERED_BY
+import com.ghinistreamy.tv.ui.WarningDetail
 import com.ghinistreamy.tv.ui.WarningMark
+import com.ghinistreamy.tv.ui.details
 import com.ghinistreamy.tv.ui.isOff
 import com.ghinistreamy.tv.ui.mark
 import com.ghinistreamy.tv.ui.rememberFocusMemory
@@ -33,9 +37,8 @@ import com.ghinistreamy.tv.ui.theme.Sizes
 import com.ghinistreamy.tv.ui.theme.Type
 import com.ghinistreamy.tv.ui.votes
 import com.ghinistreamy.tv.ui.wasChecked
-import com.ghinistreamy.tv.ui.words
 
-/** Every warning this person chose, with when it happens. Up and down go through them. */
+/** Every warning this person chose, with when it happens and what people wrote. Up and down go through them. */
 @Composable
 fun WarningsScreen(titleId: String) {
     val warnings = rememberWarnings(titleId) ?: return Message("Checking your content warnings")
@@ -50,12 +53,26 @@ fun WarningsScreen(titleId: String) {
     ) {
         Text("Content warnings", style = Type.filmSmall)
         Text(
-            warnings.message ?: "These are votes from the public, so they can be wrong. Versions of a film can differ in time.",
+            warnings.message ?: "These are votes and comments from the public, so they can be wrong. Versions of a film can differ in time.",
             color = Colors.secondaryText,
         )
         LazyColumn(Modifier.weight(1f).fillMaxWidth()) {
-            itemsIndexed(warnings.warnings, key = { _, warning -> warning.topicId }) { index, warning ->
-                WarningRow(warning, Modifier.remembersFocus(focus, "warning-$index"))
+            warnings.warnings.forEachIndexed { index, warning ->
+                item(key = "warning-$index") {
+                    WarningRow(warning, Modifier.remembersFocus(focus, "warning-$index"))
+                }
+                val details = warning.details()
+                // Each has a stop of its own, because together they can be taller than the screen.
+                details.take(DETAILS_SHOWN).forEachIndexed { detailIndex, detail ->
+                    val key = "warning-$index-$detailIndex"
+                    item(key = key) {
+                        DetailRow(
+                            detail,
+                            more = (details.size - DETAILS_SHOWN).takeIf { it > 0 && detailIndex == DETAILS_SHOWN - 1 },
+                            Modifier.remembersFocus(focus, key),
+                        )
+                    }
+                }
             }
         }
         Text(POWERED_BY, style = Type.small, color = Colors.secondaryText)
@@ -64,6 +81,36 @@ fun WarningsScreen(titleId: String) {
 
 @Composable
 private fun WarningRow(warning: Warning, modifier: Modifier) {
+    ReadableRow(modifier, warning.mark) {
+        Text(warning.name, style = Type.strong)
+        Text(warning.votes(), color = Colors.secondaryText)
+        if (warning.mark != null && warning.yesVotes > 0 && warning.details().isEmpty()) {
+            Text(
+                if (warning.moments == null) {
+                    "The times and comments could not be checked."
+                } else {
+                    "There are no times or comments to show."
+                },
+                color = Colors.secondaryText,
+            )
+        }
+    }
+}
+
+@Composable
+private fun DetailRow(detail: WarningDetail, more: Int?, modifier: Modifier) {
+    ReadableRow(modifier, mark = null) {
+        detail.heading?.let { Text(it, color = Colors.secondaryText) }
+        detail.text?.let {
+            Text("\u201C$it\u201D", maxLines = LINES_SHOWN, overflow = TextOverflow.Ellipsis)
+        }
+        if (more != null) Text("And $more more in the web app", color = Colors.secondaryText)
+    }
+}
+
+/** Cannot be pressed, only read, and is bright while it is its turn. */
+@Composable
+private fun ReadableRow(modifier: Modifier, mark: String?, content: @Composable () -> Unit) {
     var focused by remember { mutableStateOf(false) }
     Row(
         modifier
@@ -74,25 +121,13 @@ private fun WarningRow(warning: Warning, modifier: Modifier) {
             .padding(vertical = Sizes.smallGap),
         horizontalArrangement = Arrangement.spacedBy(Sizes.gap),
     ) {
-        WarningMark(warning.mark)
-        Column {
-            Text(warning.name, style = Type.strong)
-            Text(warning.votes(), color = Colors.secondaryText)
-            for (moment in warning.moments.orEmpty().take(MOMENTS_SHOWN)) {
-                val cue = moment.cue?.let { ". Just before: $it" }.orEmpty()
-                Text(moment.words() + cue, color = Colors.secondaryText)
-            }
-            val more = warning.moments.orEmpty().size - MOMENTS_SHOWN
-            if (more > 0) Text("And $more more on their site", color = Colors.secondaryText)
-            if (warning.mark != null && warning.yesVotes > 0 && warning.moments.isNullOrEmpty()) {
-                Text(
-                    if (warning.moments == null) "The times could not be checked." else "Nobody has said when.",
-                    color = Colors.secondaryText,
-                )
-            }
-        }
+        WarningMark(mark)
+        Column(Modifier.widthIn(max = 720.dp)) { content() }
     }
 }
 
-/** A row taller than the screen could not be read to its end. */
-private const val MOMENTS_SHOWN = 6
+/** More than this is a lot of presses to get past. */
+private const val DETAILS_SHOWN = 10
+
+/** Something taller than the screen could not be read to its end. */
+private const val LINES_SHOWN = 12

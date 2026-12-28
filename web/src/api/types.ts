@@ -13,6 +13,7 @@ export type Home = Schemas['Home'];
 export type LiveEvent = Schemas['LiveEvent'];
 export type MediaFile = Schemas['MediaFile'];
 export type Moment = Schemas['Moment'];
+export type WarningComment = Schemas['WarningComment'];
 export type Movie = Schemas['Movie'];
 export type MovieDetail = Schemas['MovieDetail'];
 export type Playback = Schemas['Playback'];

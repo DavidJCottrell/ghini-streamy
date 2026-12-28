@@ -1,12 +1,12 @@
 import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { warningsQuery } from '../../api/queries';
 import type { Warning } from '../../api/types';
-import { plural } from '../../lib/format';
 import { QuestionIcon, WarningIcon } from '../../ui/icons';
 import { PoweredBy } from './PoweredBy';
-import { votes, when } from './words';
+import { details, votes } from './words';
 
-const MOMENTS_SHOWN = 5;
+const DETAILS_SHOWN = 3;
 
 /** This person's own warnings on the page of a film or show. Nothing at all when they chose none. */
 export function TitleWarnings({ id, kind }: { id: string; kind: 'movie' | 'show' }) {
@@ -39,7 +39,9 @@ export function TitleWarnings({ id, kind }: { id: string; kind: 'movie' | 'show'
             ))}
           </ul>
           <p className="secondary">
-            {kind === 'show' ? 'Votes from the public, about the whole show.' : 'Votes from the public.'}{' '}
+            {kind === 'show'
+              ? 'Votes and comments from the public, about the whole show.'
+              : 'Votes and comments from the public.'}{' '}
             <PoweredBy url={data.url} />
           </p>
         </>
@@ -64,26 +66,31 @@ function NotChecked({ message, onRetry }: { message: string; onRetry: () => void
 
 function WarningRow({ warning }: { warning: Warning }) {
   const { answer, moments, name } = warning;
+  const [all, setAll] = useState(false);
+  const everything = details(warning);
+  const shown = all ? everything : everything.slice(0, DETAILS_SHOWN);
   return (
     <li className={`warning warning-${answer}`}>
       <AnswerIcon answer={answer} />
       <span>
         <span className="warning-name">{name}</span>
         <span className="secondary">{votes(warning)}</span>
-        {moments?.slice(0, MOMENTS_SHOWN).map((moment) => (
-          <span key={JSON.stringify(moment)} className="secondary">
-            {when(moment)}
-            {moment.cue && `. Just before: ${moment.cue}`}
+        {shown.map(({ heading, text }, index) => (
+          <span key={index} className="warning-detail secondary">
+            {heading && <span>{heading}</span>}
+            {text && <q>{text}</q>}
           </span>
         ))}
-        {moments && moments.length > MOMENTS_SHOWN && (
-          <span className="secondary">
-            And {plural(moments.length - MOMENTS_SHOWN, 'more time', 'more times')} on their site
-          </span>
+        {everything.length > DETAILS_SHOWN && (
+          <button type="button" className="text-button" aria-expanded={all} onClick={() => setAll(!all)}>
+            {all ? 'Show fewer' : `Show all ${everything.length}`}
+          </button>
         )}
-        {(answer === 'yes' || answer === 'unclear') && warning.yesVotes > 0 && !moments?.length && (
+        {(answer === 'yes' || answer === 'unclear') && warning.yesVotes > 0 && everything.length === 0 && (
           <span className="secondary">
-            {moments ? 'Nobody has said when.' : 'The times could not be checked.'}
+            {moments
+              ? 'There are no times or comments to show.'
+              : 'The times and comments could not be checked.'}
           </span>
         )}
       </span>

@@ -27,6 +27,7 @@ import com.ghinistreamy.tv.data.ApiException
 import com.ghinistreamy.tv.data.Moment
 import com.ghinistreamy.tv.data.TitleWarnings
 import com.ghinistreamy.tv.data.Warning
+import com.ghinistreamy.tv.data.WarningComment
 import com.ghinistreamy.tv.ui.theme.Colors
 import com.ghinistreamy.tv.ui.theme.Shapes
 import com.ghinistreamy.tv.ui.theme.Sizes
@@ -92,7 +93,10 @@ fun WarningLines(warnings: TitleWarnings?) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         for (warning in warnings.warnings.take(LINES_SHOWN)) {
             val times = warning.moments.orEmpty().map { it.words() }.filter { it.isNotEmpty() }.joinToString("; ")
-            WarningLine(warning.mark, warning.name, joinFacts(warning.votes(), times))
+            val comments = warning.comments.orEmpty().size
+            // The comments often say when, and the page of all warnings shows them.
+            val more = times.ifEmpty { countOf(comments, "comment").takeIf { comments > 0 } }
+            WarningLine(warning.mark, warning.name, joinFacts(warning.votes(), more))
         }
         val more = warnings.warnings.size - LINES_SHOWN
         Text(
@@ -185,6 +189,24 @@ fun Moment.words(): String {
         "around ${clock(start)}" + if (end == null) "" else " to ${clock(end)}"
     }
     return listOfNotNull(episode, time).joinToString(", ").replaceFirstChar(Char::uppercase)
+}
+
+/** One thing that someone wrote or timed. Either part can be missing. */
+data class WarningDetail(val heading: String?, val text: String?)
+
+/** Everything people wrote or timed, with the times first. */
+fun Warning.details(): List<WarningDetail> =
+    moments.orEmpty().map { moment ->
+        WarningDetail(moment.words() + moment.cue?.let { ". Just before: $it" }.orEmpty(), moment.comment)
+    } + comments.orEmpty().map { WarningDetail(it.writer(), it.text) }
+
+private fun WarningComment.writer(): String? {
+    val where = when {
+        episodeNumber != null -> Moment(seasonNumber, episodeNumber).words()
+        seasonNumber != null -> "Season $seasonNumber"
+        else -> null
+    }
+    return listOfNotNull(where, "From someone who voted no".takeIf { saysNo }).joinToString(". ").ifEmpty { null }
 }
 
 /** Every answer in as few words as possible. Long lists of the calmer ones are counted. */

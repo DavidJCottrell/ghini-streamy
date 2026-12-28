@@ -261,7 +261,13 @@ class RemoteControlTest {
         press(KeyEvent.KEYCODE_DPAD_CENTER)
         see(By.text("Around 42:10. Just before: The storm starts"))
         press(KeyEvent.KEYCODE_DPAD_DOWN)
+        see(By.textContains("Heard but not seen"))
         picture("all-warnings")
+        // Past both times, to the most helpful comment.
+        press(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN)
+        see(By.textContains("about forty two minutes in"))
+        settle()
+        picture("all-warnings-comments")
         launch()
         see(By.text("Keep watching"))
         chooseTab("Search")

@@ -3,6 +3,9 @@ package com.ghinistreamy.tv
 import com.ghinistreamy.tv.data.Moment
 import com.ghinistreamy.tv.data.TitleWarnings
 import com.ghinistreamy.tv.data.Warning
+import com.ghinistreamy.tv.data.WarningComment
+import com.ghinistreamy.tv.ui.WarningDetail
+import com.ghinistreamy.tv.ui.details
 import com.ghinistreamy.tv.ui.mark
 import com.ghinistreamy.tv.ui.summary
 import com.ghinistreamy.tv.ui.votes
@@ -39,5 +42,21 @@ class WarningsTest {
         assertEquals("Around 1:10:05 to 1:12:00", Moment(seconds = 4205, untilSeconds = 4320).words())
         assertEquals("S1 E3, around 21:00", Moment(1, 3, 1260).words())
         assertEquals("S2 E1", Moment(2, 1).words())
+    }
+
+    @Test
+    fun `comments are shown with or without a time`() {
+        val warning = warning("Dogs", "yes").copy(
+            moments = listOf(Moment(seconds = 2530, cue = "A storm", comment = "Heard only"), Moment(2, 1)),
+            comments = listOf(WarningComment("An hour in"), WarningComment("It lives", saysNo = true, seasonNumber = 2)),
+        )
+        val expected = listOf(
+            WarningDetail("Around 42:10. Just before: A storm", "Heard only"),
+            WarningDetail("S2 E1", null),
+            WarningDetail(null, "An hour in"),
+            WarningDetail("Season 2. From someone who voted no", "It lives"),
+        )
+        assertEquals(expected, warning.details())
+        assertEquals(emptyList<WarningDetail>(), warning("Dogs", "yes").details())
     }
 }

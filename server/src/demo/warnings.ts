@@ -40,8 +40,34 @@ const MOMENTS: Record<string, object[]> = {
       yes: 1,
       no: 0,
       cueDescription: 'The storm starts',
+      triggerDescription: 'Heard but not seen. It is over quickly.',
     },
     { ...unset, position1: 0, position2: 0, position3: 0, yes: 0, no: 1, cueDescription: null },
+    {
+      ...unset,
+      yes: 0,
+      no: 1,
+      voteSum: 2,
+      triggerDescription: 'The other dog, the one in the boat, is fine at the end.',
+    },
+    {
+      ...unset,
+      yes: 1,
+      no: 0,
+      voteSum: 26,
+      triggerDescription:
+        'Very sudden, about forty two minutes in, just after she drops the lamp on the stairs. Skip from 42:00 to 42:40 and you will not miss anything.',
+    },
+    { ...unset, yes: 1, no: 0, voteSum: 1, triggerDescription: 'Also mentioned near the end.' },
+  ],
+  '101-202': [
+    {
+      ...unset,
+      yes: 1,
+      no: 0,
+      voteSum: 4,
+      triggerDescription: 'The lighthouse beam sweeps the room for most of the last half hour.',
+    },
   ],
   '201-153': [
     { ...unset, index1: 1, index2: 3, position1: 0, position2: 21, position3: 0, yes: 1, no: 0 },

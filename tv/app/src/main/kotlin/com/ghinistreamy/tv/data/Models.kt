@@ -320,6 +320,8 @@ data class Warning(
     val noVotes: Int,
     /** When it happens. Null when that could not be looked up. */
     val moments: List<Moment>? = null,
+    /** What else people wrote, the most helpful first. */
+    val comments: List<WarningComment>? = null,
 )
 
 @Serializable
@@ -329,4 +331,13 @@ data class Moment(
     val seconds: Int? = null,
     val untilSeconds: Int? = null,
     val cue: String? = null,
+    val comment: String? = null,
+)
+
+@Serializable
+data class WarningComment(
+    val text: String,
+    val saysNo: Boolean = false,
+    val seasonNumber: Int? = null,
+    val episodeNumber: Int? = null,
 )
