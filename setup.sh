@@ -226,8 +226,33 @@ check_folder() {
   echo "Nothing is missing. Files checked: $(wc -l <<<"$originals")."
 }
 
+# Lets GhiniStreamy see the home folder and plugged-in drives, so its settings can offer folders from them.
+share_places() {
+  local home=$1 person=$2 names volumes private
+  names='Home=/places/home,'
+  volumes="      - {type: bind, source: \"$home\", target: /places/home, read_only: true}"$'\n'
+  # Nobody keeps films where programs keep keys and saved passwords, so GhiniStreamy sees those as empty.
+  for private in .ssh .gnupg .config .local snap; do
+    if [ -d "$home/$private" ]; then volumes+="      - {type: tmpfs, target: /places/home/$private}"$'\n'; fi
+  done
+  # Where Ubuntu Desktop opens drives. It is made again at every start, because the server needs it to exist.
+  echo 'd /run/media 0755 root root' >/etc/tmpfiles.d/ghini-streamy-drives.conf
+  mkdir -p /run/media
+  names+="Plugged-in drives=/places/drives/$person"
+  volumes+='      - {type: bind, source: /run/media, target: /places/drives, read_only: true, bind: {propagation: rslave}}'
+  cat >"$APP/compose.override.yaml" <<EOF
+# Written by setup.sh each time it runs.
+services:
+  ghini-streamy:
+    environment:
+      MEDIA_PLACES: "$names"
+    volumes:
+$volumes
+EOF
+}
+
 start_server() {
-  local films=$1 access=$2 uid=$3 gid=$4 away=$5 inbox=''
+  local films=$1 access=$2 uid=$3 gid=$4 home=$5 away=$6 inbox=''
   if [ "$access" = rw ]; then inbox=/media/Inbox; fi
   say 'Starting GhiniStreamy'
   mkdir -p "$APP" "$DATA"
@@ -246,6 +271,7 @@ EOF
     printf 'COMPOSE_PROFILES=away\nAWAY_DIR=/data/away\nTRUST_PROXY=true\n' >>"$APP/.env"
     install -d -o "$uid" -g "$gid" "$DATA/away"
   fi
+  share_places "$home" "$(id -nu "$uid")"
   docker compose --project-directory "$APP" pull --quiet
   docker compose --project-directory "$APP" up --detach --remove-orphans ghini-streamy
 
@@ -378,7 +404,7 @@ main() {
   # Stopped first, so nothing is using the drive while it is connected again.
   if [ -f "$APP/compose.yaml" ]; then docker compose --project-directory "$APP" down; fi
   if [ "$films" = "$MEDIA" ]; then connect_drive "$access" "$uid" "$gid"; else disconnect_drive; fi
-  start_server "$films" "$access" "$uid" "$gid" "$away"
+  start_server "$films" "$access" "$uid" "$gid" "$home" "$away"
   if [ "$away" = yes ]; then open_door; else close_door; fi
   if [ ! -f "$home/format-report.json" ]; then check_formats "$films" "$uid" "$gid" "$home"; fi
 

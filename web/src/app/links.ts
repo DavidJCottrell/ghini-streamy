@@ -12,6 +12,7 @@ export const links = {
   newRound: '/swipe/new',
   together: '/together',
   settings: '/settings',
+  folders: (path?: string | null) => `/settings/folders${path ? `?in=${encodeURIComponent(path)}` : ''}`,
   tv: '/tv',
   about: '/about',
 };

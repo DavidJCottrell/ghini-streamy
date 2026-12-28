@@ -2664,6 +2664,169 @@
         }
       }
     },
+    "/api/v1/admin/folders": {
+      "get": {
+        "operationId": "browseFolders",
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Look through the folders that could be added to the library",
+        "description": "Leave out `path` for the places to start from. Nothing outside them can be seen.",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "path",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FolderListing"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/media-folders": {
+      "post": {
+        "operationId": "addMediaFolder",
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Add a folder of films or shows to the library",
+        "description": "Answers straight away. Looking through the folder continues in the background.",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "path"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4096
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "operationId": "removeMediaFolder",
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Stop using a folder that was added",
+        "description": "Its files are not deleted. Progress is kept, and returns if the folder is added again.",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/format-report": {
       "get": {
         "operationId": "getFormatReport",
@@ -3500,6 +3663,85 @@
           }
         },
         "title": "FileInboxItemRequest"
+      },
+      "FolderListing": {
+        "type": "object",
+        "required": [
+          "path",
+          "name",
+          "parent",
+          "videoCount",
+          "unavailable",
+          "folders"
+        ],
+        "properties": {
+          "path": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Null for the list of places to start from"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Null when going up leads to the list of places"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "videoCount": {
+            "type": "integer",
+            "description": "Videos directly in this folder, not in the folders inside it"
+          },
+          "unavailable": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "Why this folder cannot be added, in plain English. Null when it can."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "folders": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": [
+                "path",
+                "name"
+              ],
+              "properties": {
+                "path": {
+                  "type": "string"
+                },
+                "name": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "title": "FolderListing"
       },
       "FormatReport": {
         "type": "object",
@@ -4980,6 +5222,8 @@
               "type": "object",
               "required": [
                 "path",
+                "name",
+                "removable",
                 "available",
                 "freeBytes",
                 "totalBytes"
@@ -4987,6 +5231,14 @@
               "properties": {
                 "path": {
                   "type": "string"
+                },
+                "name": {
+                  "type": "string",
+                  "description": "What to call it on screen"
+                },
+                "removable": {
+                  "type": "boolean",
+                  "description": "True when it was added in the settings"
                 },
                 "available": {
                   "type": "boolean",

@@ -1,7 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
+import { Link } from 'react-router';
 import { client, unwrap } from '../../api/client';
-import { keys, settingsQuery, statusQuery } from '../../api/queries';
+import { awayQuery, keys, settingsQuery, statusQuery } from '../../api/queries';
+import type { ServerStatus } from '../../api/types';
+import { links } from '../../app/links';
 import { fileSize, plural } from '../../lib/format';
 import { Field } from '../../ui/Field';
 import { ErrorNotice, errorMessage, Loading } from '../../ui/feedback';
@@ -19,6 +22,8 @@ export function LibrarySection() {
 function Status() {
   const queryClient = useQueryClient();
   const status = useQuery(statusQuery);
+  // Folders can only be changed at home. The server refuses it from anywhere else.
+  const atHome = useQuery(awayQuery).data?.atHome ?? false;
   const scan = useMutation({
     mutationFn: () => unwrap(client.POST('/api/v1/admin/scan')),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.status }),
@@ -36,18 +41,14 @@ function Status() {
       </p>
       <ul className="list">
         {mediaFolders.map((folder) => (
-          <li key={folder.path}>
-            <span>
-              {folder.path}
-              <span className="secondary">
-                {!folder.available
-                  ? 'Cannot be found. Is the drive plugged in?'
-                  : folder.freeBytes !== null && `${fileSize(folder.freeBytes)} free`}
-              </span>
-            </span>
-          </li>
+          <FolderRow key={folder.path} folder={folder} canRemove={atHome && folder.removable} />
         ))}
       </ul>
+      {atHome && (
+        <Link className="text-button" to={links.folders()}>
+          Add a folder
+        </Link>
+      )}
       {progress.running ? (
         <p role="status">
           Looking through your files: {progress.filesDone} of {progress.filesTotal}
@@ -74,6 +75,59 @@ function Status() {
         </details>
       )}
     </>
+  );
+}
+
+interface FolderRowProps {
+  folder: ServerStatus['mediaFolders'][number];
+  canRemove: boolean;
+}
+
+function FolderRow({ folder, canRemove }: FolderRowProps) {
+  const queryClient = useQueryClient();
+  const [asking, setAsking] = useState(false);
+  const remove = useMutation({
+    mutationFn: () =>
+      unwrap(client.DELETE('/api/v1/admin/media-folders', { params: { query: { path: folder.path } } })),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.admin }),
+  });
+  const state = !folder.available
+    ? 'Cannot be found. Is the drive plugged in?'
+    : folder.freeBytes !== null && `${fileSize(folder.freeBytes)} free`;
+  return (
+    <li>
+      <span>
+        {folder.name}
+        <span className="secondary">
+          {asking ? 'Its films and shows will leave the app. The files are not deleted.' : state}
+        </span>
+        {remove.error && <span role="alert">{errorMessage(remove.error)}</span>}
+      </span>
+      {!canRemove ? null : asking ? (
+        <>
+          <button type="button" className="text-button" onClick={() => setAsking(false)}>
+            Keep
+          </button>
+          <button
+            type="button"
+            className="text-button"
+            disabled={remove.isPending}
+            onClick={() => remove.mutate()}
+          >
+            Remove
+          </button>
+        </>
+      ) : (
+        <button
+          type="button"
+          className="text-button"
+          aria-label={`Remove ${folder.name}`}
+          onClick={() => setAsking(true)}
+        >
+          Remove
+        </button>
+      )}
+    </li>
   );
 }
 

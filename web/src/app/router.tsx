@@ -1,6 +1,7 @@
 import { createBrowserRouter } from 'react-router';
 import { LibraryPage } from '../features/library/LibraryPage';
 import { AboutPage } from '../features/settings/AboutPage';
+import { FoldersPage } from '../features/settings/FoldersPage';
 import { SettingsPage } from '../features/settings/SettingsPage';
 import { TvPage } from '../features/settings/TvPage';
 import { NewRoundPage } from '../features/swipe/NewRoundPage';
@@ -27,6 +28,7 @@ export const router = createBrowserRouter([
           { path: '/swipe/new', element: <NewRoundPage /> },
           { path: '/together', element: <TogetherPage /> },
           { path: '/settings', element: <SettingsPage /> },
+          { path: '/settings/folders', element: <FoldersPage /> },
           { path: '/tv', element: <TvPage /> },
           { path: '/about', element: <AboutPage /> },
           { path: '*', element: <NotFoundPage /> },

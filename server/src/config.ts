@@ -7,6 +7,10 @@ export interface Config {
   dataDir: string;
   /** Folders to scan for films and shows. New films are filed into the first one. */
   mediaDirs: string[];
+  /** What people call the first of those, when its path means nothing to them. */
+  mediaName: string | null;
+  /** The only places an admin can add more folders from, in the app's settings. */
+  places: { name: string; path: string }[];
   /** Folder watched for new files, or null when the Inbox is switched off. */
   inboxDir: string | null;
   /** The built web app, served to browsers when the folder exists. */
@@ -62,6 +66,16 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       .map((dir) => dir.trim())
       .filter(Boolean)
       .map((dir) => path.resolve(dir)),
+    mediaName: text('MEDIA_NAME'),
+    places: (text('MEDIA_PLACES') ?? '')
+      .split(',')
+      .filter((place) => place.trim())
+      .map((place) => {
+        const [name, folder] = place.split('=').map((part) => part.trim());
+        if (!name || !folder)
+          throw new Error(`MEDIA_PLACES must look like "Videos=/home/me/Videos", not "${place}"`);
+        return { name, path: path.resolve(folder) };
+      }),
     inboxDir: inbox && path.resolve(inbox),
     webDir: path.resolve(text('WEB_DIR') ?? '../web/dist'),
     tmdbToken: text('TMDB_TOKEN'),

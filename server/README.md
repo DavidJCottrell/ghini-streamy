@@ -62,7 +62,7 @@ This says which two changes the router needs, waits, and then checks them. After
   addresses too. The server writes Caddy's settings, and again within five minutes when the address changes.
 - Only port 443 is opened. The server's own port stays on the home network.
 - Signing in from away needs a code from the person's phone, set up in Settings at home.
-- The first account, signing TVs in and updating them, and setting up phones only work at home.
+- The first account, signing TVs in and updating them, setting up phones, and choosing media folders only work at home.
 
 ### Without the setup script
 
@@ -81,6 +81,8 @@ Then open `http://<server address>:8787` and create the first account.
 | Setting | Default | |
 | --- | --- | --- |
 | `MEDIA_DIRS` | none | Folders to scan, separated by commas. New files are filed into the first. |
+| `MEDIA_NAME` | the path | What the app calls the first of those folders |
+| `MEDIA_PLACES` | none | Where an admin can add more folders from, such as `Videos=/home/me/Videos,Drives=/media`. Nothing else can be seen. |
 | `INBOX_DIR` | off | Folder to watch for new files |
 | `DATA_DIR` | `data` | Database, posters and temporary video. Keep it on the internal drive. |
 | `PORT` | `8787` | |

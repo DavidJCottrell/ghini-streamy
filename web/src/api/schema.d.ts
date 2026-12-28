@@ -772,6 +772,50 @@ export interface paths {
         patch: operations["updateSettings"];
         trace?: never;
     };
+    "/api/v1/admin/folders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Look through the folders that could be added to the library
+         * @description Leave out `path` for the places to start from. Nothing outside them can be seen.
+         */
+        get: operations["browseFolders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/media-folders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add a folder of films or shows to the library
+         * @description Answers straight away. Looking through the folder continues in the background.
+         */
+        post: operations["addMediaFolder"];
+        /**
+         * Stop using a folder that was added
+         * @description Its files are not deleted. Progress is kept, and returns if the folder is added again.
+         */
+        delete: operations["removeMediaFolder"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/format-report": {
         parameters: {
             query?: never;
@@ -969,6 +1013,19 @@ export interface components {
             year?: number;
             seasonNumber?: number;
             episodeNumbers?: number[];
+        };
+        /** FolderListing */
+        FolderListing: {
+            path: string | null;
+            name: string | null;
+            parent: string | null;
+            /** @description Videos directly in this folder, not in the folders inside it */
+            videoCount: number;
+            unavailable: string | null;
+            folders: {
+                path: string;
+                name: string;
+            }[];
         };
         /** FormatReport */
         FormatReport: {
@@ -1275,6 +1332,10 @@ export interface components {
             };
             mediaFolders: {
                 path: string;
+                /** @description What to call it on screen */
+                name: string;
+                /** @description True when it was added in the settings */
+                removable: boolean;
                 /** @description False when the drive is unplugged */
                 available: boolean;
                 freeBytes: number | null;
@@ -3119,6 +3180,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Settings"];
+                };
+            };
+            /** @description Something went wrong */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    browseFolders: {
+        parameters: {
+            query?: {
+                path?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FolderListing"];
+                };
+            };
+            /** @description Something went wrong */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    addMediaFolder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    path: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Something went wrong */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    removeMediaFolder: {
+        parameters: {
+            query: {
+                path: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
                 };
             };
             /** @description Something went wrong */

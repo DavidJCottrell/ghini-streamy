@@ -29,6 +29,8 @@ const idParam = Type.Object({ id: Type.String({ maxLength: 64 }) });
 
 export const API_PREFIX = '/api/v1';
 
+const FolderPath = Type.String({ minLength: 1, maxLength: 4096 });
+
 export const contract = {
   // Server and accounts
   getServer: op({
@@ -511,6 +513,39 @@ export const contract = {
     summary: 'Change server settings',
     body: S.UpdateSettingsRequest,
     response: S.Settings,
+  }),
+  browseFolders: op({
+    method: 'GET',
+    path: '/admin/folders',
+    tag: 'Admin',
+    access: 'admin',
+    homeOnly: true,
+    summary: 'Look through the folders that could be added to the library',
+    description: 'Leave out `path` for the places to start from. Nothing outside them can be seen.',
+    query: Type.Object({ path: Type.Optional(FolderPath) }),
+    response: S.FolderListing,
+  }),
+  addMediaFolder: op({
+    method: 'POST',
+    path: '/admin/media-folders',
+    tag: 'Admin',
+    access: 'admin',
+    homeOnly: true,
+    summary: 'Add a folder of films or shows to the library',
+    description: 'Answers straight away. Looking through the folder continues in the background.',
+    body: Type.Object({ path: FolderPath }),
+    response: S.Ok,
+  }),
+  removeMediaFolder: op({
+    method: 'DELETE',
+    path: '/admin/media-folders',
+    tag: 'Admin',
+    access: 'admin',
+    homeOnly: true,
+    summary: 'Stop using a folder that was added',
+    description: 'Its files are not deleted. Progress is kept, and returns if the folder is added again.',
+    query: Type.Object({ path: FolderPath }),
+    response: S.Ok,
   }),
   getFormatReport: op({
     method: 'GET',

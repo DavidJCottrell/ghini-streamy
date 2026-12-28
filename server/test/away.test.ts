@@ -108,6 +108,25 @@ it('keeps things for the home network at home', async () => {
   }
 });
 
+it('lets an admin choose media folders only at home', async () => {
+  const { token } = await server.person('admin', true);
+  for (const [method, url] of [
+    ['GET', '/admin/folders'],
+    ['POST', '/admin/media-folders'],
+    ['DELETE', '/admin/media-folders?path=/films'],
+  ] as const) {
+    const request = { method, url: `/api/v1${url}`, payload: { path: '/films' } };
+    const headers = { authorization: `Bearer ${token}` };
+    const away = await server.app.inject({
+      ...request,
+      headers: { ...headers, 'x-forwarded-for': '198.51.100.1' },
+    });
+    expect(away.json().error.code).toBe('home_only');
+    const home = await server.app.inject({ ...request, headers });
+    expect(home.json().error?.code).not.toBe('home_only');
+  }
+});
+
 it('follows the home when its address changes', async () => {
   const settings = () => readFileSync(path.join(folder, 'Caddyfile'), 'utf8');
   const { token } = await server.person('taylor');

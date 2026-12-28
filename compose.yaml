@@ -11,6 +11,7 @@ services:
     environment:
       TZ: ${TZ:-Europe/London}
       TRUST_PROXY: ${TRUST_PROXY:-false}
+      MEDIA_NAME: ${MEDIA_FOLDER}
       # Empty switches off watching away from home.
       AWAY_DIR: ${AWAY_DIR-}
       # Empty switches the Inbox off, for a drive that should only be read.

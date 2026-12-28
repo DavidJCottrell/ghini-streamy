@@ -38,6 +38,7 @@ export function createHandlers(services: Services): Handlers {
     inbox,
     tmdb,
     scanner,
+    folders,
     catalogue,
     db,
     config,
@@ -179,10 +180,10 @@ export function createHandlers(services: Services): Handlers {
       version: VERSION,
       scan: scanner.status,
       mediaFolders: await Promise.all(
-        config.mediaDirs.map(async (folder) => {
-          const disk = await statfs(folder).catch(() => null);
+        folders.list().map(async (folder) => {
+          const disk = await statfs(folder.path).catch(() => null);
           return {
-            path: folder,
+            ...folder,
             available: disk !== null,
             freeBytes: disk && disk.bavail * disk.bsize,
             totalBytes: disk && disk.blocks * disk.bsize,
@@ -195,6 +196,17 @@ export function createHandlers(services: Services): Handlers {
       counts: library.counts(),
     }),
     startScan: () => {
+      void services.scan();
+      return ok;
+    },
+    browseFolders: ({ query }) => folders.browse(query.path),
+    addMediaFolder: async ({ body }) => {
+      await folders.add(body.path);
+      void services.scan();
+      return ok;
+    },
+    removeMediaFolder: ({ query }) => {
+      folders.remove(query.path);
       void services.scan();
       return ok;
     },

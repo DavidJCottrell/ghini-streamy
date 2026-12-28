@@ -6,6 +6,7 @@ import { guessFromPath } from '../media/names.js';
 import { probe } from '../media/probe.js';
 import { eachLimit, errorText, type Logger, newId, now } from '../util.js';
 import type { Catalogue } from './catalogue.js';
+import { isInside, type MediaFolders } from './folders.js';
 import { type FoundFile, walk } from './walk.js';
 
 interface FileRow {
@@ -32,6 +33,7 @@ export class Scanner {
 
   constructor(
     private readonly config: Config,
+    private readonly folders: MediaFolders,
     private readonly db: Database,
     private readonly catalogue: Catalogue,
     private readonly events: Events,
@@ -70,7 +72,7 @@ export class Scanner {
     const seen = new Set<string>();
     const changed: FoundFile[] = [];
 
-    for (const root of this.config.mediaDirs) {
+    for (const root of this.folders.list().map((folder) => folder.path)) {
       const inRoot = [...known.values()].filter((row) => isInside(row.path, root));
       const result = await walk(root, this.config.inboxDir ? [this.config.inboxDir] : []);
       problems.push(...result.problems);
@@ -150,9 +152,4 @@ export class Scanner {
     else if (info && !linked) this.catalogue.link(id, guessFromPath(file.relative), null, addedAt);
     return problem;
   }
-}
-
-export function isInside(file: string, folder: string): boolean {
-  const separator = folder.includes('\\') ? '\\' : '/';
-  return file.startsWith(folder.endsWith(separator) ? folder : folder + separator);
 }
