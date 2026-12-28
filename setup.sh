@@ -87,7 +87,7 @@ other_partitions() {
   lsblk -bnro NAME,TYPE,SIZE | while read -r name type size; do
     case $type in part | disk | loop) ;; *) continue ;; esac
     if [ "$size" -lt 2000000000 ]; then continue; fi
-    if lsblk -nrso NAME "/dev/$name" | grep -qxF "$system"; then continue; fi
+    if grep -qxF "$system" <<<"$(lsblk -nrso NAME "/dev/$name")"; then continue; fi
     filesystem=$(blkid -c /dev/null -s TYPE -o value "/dev/$name") || continue
     # A whole disk that is split into partitions has no type of its own.
     if [ -z "$filesystem" ]; then continue; fi
