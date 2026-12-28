@@ -95,6 +95,16 @@ class ApiTest {
     }
 
     @Test
+    fun `warnings are off on an older server, but a failure is never mistaken for that`() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(404))
+        assertEquals("off", api.warnings("m1").state)
+        assertEquals("/api/v1/titles/m1/warnings?moments=true", server.takeRequest().path)
+
+        server.enqueue(MockResponse().setResponseCode(500))
+        assertEquals(500, runCatching { api.warnings("m1") }.exceptionOrNull().let { (it as ApiException).status })
+    }
+
+    @Test
     fun `the sign-in is never sent to another server`() {
         server.enqueue(MockResponse())
         elsewhere.enqueue(MockResponse())

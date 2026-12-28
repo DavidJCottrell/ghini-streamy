@@ -114,6 +114,13 @@ class Api(
         send<JsonElement>("PUT", "titles", id, "favorite", body = encode(SetFavoriteRequest(favorite)))
     }
 
+    /** For only what this person chose to be warned about. A server too old for warnings has none switched on. */
+    suspend fun warnings(titleId: String): TitleWarnings = try {
+        send("GET", "titles", titleId, "warnings", query = mapOf("moments" to "true"))
+    } catch (error: ApiException) {
+        if (error.status == 404) TitleWarnings(state = "off", warnings = emptyList()) else throw error
+    }
+
     suspend fun startPlayback(request: StartPlaybackRequest): Playback =
         send("POST", "playbacks", body = encode(request))
 

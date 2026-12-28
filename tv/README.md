@@ -51,11 +51,14 @@ If it says `INSTALL_FAILED_UPDATE_INCOMPATIBLE`, the two versions were signed wi
 | --- | --- | --- |
 | Arrows | Move | Left and right skip 10 seconds. Up and down show the controls. |
 | OK | Play, or open a show | Pause and carry on |
-| Hold OK | More about the film | |
+| Hold OK | More about the film or show | |
 | Back | Go back | Hide the controls, then leave |
 
 **Favorites** is each person's own list of films and whole shows. Hold OK on one and choose **Add to favorites**. On a
 show's page the button is above the episodes.
+
+**Content warnings** are chosen by each person in the web app's settings. They appear on the pages of films and shows,
+and only while the TV is using that person's name.
 
 **Together** lists the films that you both swiped right on. The swiping itself is done in the web app.
 

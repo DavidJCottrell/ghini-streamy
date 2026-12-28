@@ -44,6 +44,7 @@ class RemoteControlTest {
             "watching a repackaged film" to { watchFormat("Below", finds = "Below the Ice") },
             "looking around" to ::lookAround,
             "keeping favorites" to ::keepFavorites,
+            "being warned" to ::beWarned,
             "choosing a film matched on" to ::chooseTogether,
             "asking who is watching" to ::askWhoIsWatching,
         ).mapNotNull { (name, step) -> problemWith(name, step) }
@@ -190,7 +191,7 @@ class RemoteControlTest {
         press(KeyEvent.KEYCODE_DPAD_CENTER)
         see(By.text(add))
         settle()
-        repeat(6) { if (!isFocused(add)) press(KeyEvent.KEYCODE_DPAD_UP) }
+        goUpTo(add)
         picture("show-favorite-button")
         press(KeyEvent.KEYCODE_DPAD_CENTER)
         see(By.text(remove))
@@ -208,7 +209,7 @@ class RemoteControlTest {
         // The latest added comes first, so that is the show. Taking both out must leave something highlighted.
         press(KeyEvent.KEYCODE_DPAD_CENTER)
         see(By.text(remove))
-        repeat(6) { if (!isFocused(remove)) press(KeyEvent.KEYCODE_DPAD_UP) }
+        goUpTo(remove)
         press(KeyEvent.KEYCODE_DPAD_CENTER)
         see(By.text(add))
         press(KeyEvent.KEYCODE_BACK)
@@ -221,6 +222,54 @@ class RemoteControlTest {
         press(KeyEvent.KEYCODE_BACK)
         see(nothing)
         assertTrue("The tab is not highlighted", isFocused("Favorites"))
+    }
+
+    private fun beWarned() {
+        chooseTab("Shows")
+        settle()
+        holdOk()
+        see(By.text("Episodes"))
+        settle()
+        picture("show-about")
+        assertEquals("It warns someone who chose nothing", false, device.hasObject(By.textContains("DoesTheDogDie")))
+
+        // Dogs, clowns, flashing lights and spiders, chosen as they would be on a phone.
+        call("PUT", "/triggers", """{"topicIds":[153,201,202,203]}""", alex.token)
+        launch()
+        see(By.text("Keep watching"))
+        chooseTab("Shows")
+        settle()
+        holdOk()
+        see(By.text("A dog dies"))
+        settle()
+        picture("show-about-warnings")
+        focusOn("Episodes")
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        see(By.textStartsWith("A dog dies · "))
+        settle()
+        picture("show-warnings")
+        press(KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_BACK)
+
+        chooseTab("Search")
+        search("Lantern", finds = "The Lantern Keeper")
+        holdOk()
+        see(By.text("A dog dies"))
+        settle()
+        picture("film-warnings")
+        focusOn("Content warnings")
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        see(By.text("Around 42:10. Just before: The storm starts"))
+        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        picture("all-warnings")
+        launch()
+        see(By.text("Keep watching"))
+        chooseTab("Search")
+        search("Below", finds = "Below the Ice")
+        holdOk()
+        see(By.text("Not known. Nobody has voted."))
+        settle()
+        picture("film-warnings-unknown")
+        call("PUT", "/triggers", """{"topicIds":[]}""", alex.token)
     }
 
     private fun chooseTogether() {
@@ -374,6 +423,12 @@ class RemoteControlTest {
             }
         }
         throw AssertionError("Could not highlight \"$words\"")
+    }
+
+    /** From the episodes up to the show's own buttons, and then along to the one wanted. */
+    private fun goUpTo(button: String) {
+        repeat(6) { if (!isFocused(button) && !isFocused("About")) press(KeyEvent.KEYCODE_DPAD_UP) }
+        focusOn(button)
     }
 
     /** Down shows the controls if they have hidden themselves, then goes from the time line to the buttons. */
