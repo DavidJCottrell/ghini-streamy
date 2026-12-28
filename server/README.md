@@ -44,6 +44,8 @@ sudo bash setup.sh
 ```
 
 It connects the film drive for reading only. `sudo bash setup.sh --inbox` allows writing too, which the Inbox needs.
+`--films /srv/films` uses a folder on the computer instead of a drive, and later runs remember it. It first checks that
+everything on the drive was copied there. `--films drive` goes back.
 On any other computer with Docker, use `compose.yaml` and `.env.example` from the top of this repository.
 
 To run it without Docker instead:
