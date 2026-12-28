@@ -185,22 +185,48 @@ disconnect_drive() {
   fi
 }
 
-# Lists "size path" for every film, leaving out the hidden folders that Windows, Macs and Linux add.
-list_files() {
-  (cd "$1" && find . \( -iname 'System Volume Information' -o -iname '?RECYCLE.BIN' -o -name '.Trash*' \
-    -o -name '.Spotlight-V100' -o -name '.fseventsd' -o -name '.TemporaryItems' -o -name 'lost+found' \) -prune \
-    -o -type f -printf '%s %P\n' | LC_ALL=C sort)
+# Lists "size/path" for every video and its subtitles, leaving out anything hidden, as the server does.
+list_films() {
+  (cd "$1" && find . \( -name '.?*' -o -iname '?RECYCLE.BIN' -o -iname 'System Volume Information' \
+    -o -name 'lost+found' \) -prune -o -type f -regextype posix-extended \
+    -iregex '.*\.(mkv|mp4|m4v|mov|avi|webm|ts|m2ts|mts|mpe?g|wmv|flv|ogv|vob|divx|srt|vtt|ass|ssa)' \
+    -printf '%s/%P\n' | LC_ALL=C sort)
+}
+
+# Finds which folder of the drive was copied, by looking for the one with the most files in the copy. It
+# prints nothing when that is the whole drive, and fails when no file matches.
+copied_part() {
+  local originals=$1 copies=$2
+  LC_ALL=C awk '
+    NR == FNR { copied[$0] = 1; next }
+    {
+      size = substr($0, 1, index($0, "/") - 1)
+      rest = substr($0, index($0, "/") + 1)
+      part = ""
+      while (1) {
+        if ((size "/" rest) in copied) score[part]++
+        slash = index(rest, "/")
+        if (!slash) break
+        part = part substr(rest, 1, slash)
+        rest = substr(rest, slash + 1)
+      }
+    }
+    END {
+      for (part in score) if (score[part] > most) { most = score[part]; best = part }
+      if (!most) exit 1
+      print best
+    }' <(printf '%s\n' "$copies") <(printf '%s\n' "$originals")
 }
 
 # Checks a folder on the laptop before anything changes, so a problem leaves the server running as it was.
 check_folder() {
-  local folder=$1 access=$2 uid=$3 person=$4 originals copies missing closed
+  local folder=$1 access=$2 uid=$3 person=$4 originals copies part expected missing closed others answer
   [[ $folder =~ ^/[A-Za-z0-9/_.-]+$ ]] ||
     fail 'the folder must start with / and use only letters, numbers, dots, dashes and underscores.'
   case $folder/ in "$MEDIA"/* | /media/* | /run/media/*) fail "$folder is on a separate drive, not on this laptop." ;; esac
   [ -d "$folder" ] || fail "there is no folder called $folder."
-  copies=$(list_files "$folder") || fail "some of $folder could not be read."
-  [ -n "$copies" ] || fail "$folder is empty. Copy your films into it first."
+  copies=$(list_films "$folder") || fail "some of $folder could not be read."
+  [ -n "$copies" ] || fail "there are no videos in $folder. Copy your films into it first."
 
   closed=$(cd / && sudo -u "#$uid" find "$folder" \( ! -readable -o -type d ! -executable \) -print -quit 2>&1) || true
   [ -z "$closed" ] ||
@@ -212,15 +238,34 @@ check_folder() {
   # Only while moving from the drive. Later on, the folder and the drive are free to differ.
   if ! grep -qF "$MARK" /etc/fstab; then return; fi
   mountpoint -q "$MEDIA" || fail 'the film drive is not connected, so the copy cannot be checked. Plug it in and restart the laptop.'
-  say 'Checking that every file on the film drive was copied'
-  originals=$(list_files "$MEDIA") || fail 'some of the film drive could not be read.'
-  missing=$(LC_ALL=C comm -23 <(printf '%s\n' "$originals") <(printf '%s\n' "$copies") | sed '/^$/d')
+  say 'Checking that every film on the drive was copied'
+  originals=$(list_films "$MEDIA") || fail 'some of the film drive could not be read.'
+  part=$(copied_part "$originals" "$copies") ||
+    fail "nothing in $folder matches the film drive. Nothing was changed. Check that this is the right folder."
+  # Everything in that part of the drive, with its name shortened to match the copy.
+  expected=$(LC_ALL=C part="$part" awk '{
+      path = substr($0, index($0, "/") + 1)
+      if (index(path, ENVIRON["part"]) == 1)
+        print substr($0, 1, index($0, "/")) substr(path, length(ENVIRON["part"]) + 1)
+    }' <<<"$originals" | LC_ALL=C sort)
+  missing=$(LC_ALL=C comm -23 <(printf '%s\n' "$expected") <(printf '%s\n' "$copies"))
   if [ -n "$missing" ]; then
     echo 'These are missing from the copy, or are a different size:'
-    sed -n '1,10s/^[0-9]* /  /p' <<<"$missing"
+    sed -n '1,10s|^[0-9]*/|  |p' <<<"$missing"
     fail "still to copy: $(wc -l <<<"$missing"). Nothing was changed. Run the copy again, then this."
   fi
-  echo "Nothing is missing. Files checked: $(wc -l <<<"$originals")."
+  echo "Nothing is missing. Videos and subtitles checked: $(wc -l <<<"$expected")."
+
+  others=$(($(wc -l <<<"$originals") - $(wc -l <<<"$expected")))
+  if [ "$others" -gt 0 ]; then
+    echo "The drive has $others more outside its \"${part%/}\" folder, which this copy does not include:"
+    part="$part" awk '{
+        path = substr($0, index($0, "/") + 1)
+        if (index(path, ENVIRON["part"]) != 1 && shown++ < 10) print "  " path
+      }' <<<"$originals"
+    read -rp 'Carry on without them? Type y or n: ' answer
+    [[ $answer =~ ^[Yy] ]] || fail 'nothing was changed.'
+  fi
 }
 
 # Lets GhiniStreamy see the home folder and plugged-in drives, so its settings can offer folders from them.
