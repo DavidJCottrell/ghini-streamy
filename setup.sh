@@ -2,9 +2,12 @@
 # Sets GhiniStreamy up on a laptop running Ubuntu Server. Running it again is safe, and updates it.
 #
 #   sudo bash setup.sh           set up or update, only ever reading the film drive
-#   sudo bash setup.sh --inbox   also allow writing to the film drive, so the Inbox can file new films
+#   sudo bash setup.sh --inbox   also allow writing to the films, so the Inbox can file new ones
 #
-# It never formats, erases or repairs a drive.
+#   sudo bash setup.sh --films /srv/films   use a folder on this laptop, from now on
+#   sudo bash setup.sh --films drive        go back to a film drive, from now on
+#
+# It never formats, erases or repairs a drive, and never copies or deletes films.
 set -euo pipefail
 
 REPOSITORY=https://raw.githubusercontent.com/DavidJCottrell/ghini-streamy/main
@@ -84,7 +87,7 @@ other_partitions() {
   lsblk -bnro NAME,TYPE,SIZE | while read -r name type size; do
     case $type in part | disk | loop) ;; *) continue ;; esac
     if [ "$size" -lt 2000000000 ]; then continue; fi
-    if lsblk -nrso NAME "/dev/$name" | grep -qxF "$system"; then continue; fi
+    if grep -qxF "$system" <<<"$(lsblk -nrso NAME "/dev/$name")"; then continue; fi
     filesystem=$(blkid -c /dev/null -s TYPE -o value "/dev/$name") || continue
     # A whole disk that is split into partitions has no type of its own.
     if [ -z "$filesystem" ]; then continue; fi
@@ -157,26 +160,78 @@ connect_drive() {
   fi
 
   # "nofail" lets the laptop start even when the drive is unplugged.
-  local table
+  remember_drive "$(printf '%s\nUUID=%s %s %s %s,%s,nofail,x-systemd.device-timeout=15 0 0' \
+    "$MARK" "$uuid" "$MEDIA" "$kind" "$options" "$access")"
+}
+
+# Replaces the film drive's lines in the list of drives that Ubuntu connects when it starts.
+remember_drive() {
+  local lines=$1 table
   table=$(mktemp)
   grep -vF "$MARK" /etc/fstab | awk -v folder="$MEDIA" '$2 != folder' >"$table"
-  printf '%s\nUUID=%s %s %s %s,%s,nofail,x-systemd.device-timeout=15 0 0\n' \
-    "$MARK" "$uuid" "$MEDIA" "$kind" "$options" "$access" >>"$table"
+  if [ -n "$lines" ]; then printf '%s\n' "$lines" >>"$table"; fi
   cp /etc/fstab /etc/fstab.before-ghini-streamy
   cat "$table" >/etc/fstab
   rm "$table"
   systemctl daemon-reload
 }
 
+disconnect_drive() {
+  if ! grep -qF "$MARK" /etc/fstab; then return; fi
+  say 'Disconnecting the film drive. Everything on it stays as it is.'
+  remember_drive ''
+  if mountpoint -q "$MEDIA" && ! umount "$MEDIA"; then
+    echo 'Something still has the drive open. Turn the laptop off before you unplug the drive.'
+  fi
+}
+
+# Lists "size path" for every film, leaving out the hidden folders that Windows, Macs and Linux add.
+list_files() {
+  (cd "$1" && find . \( -iname 'System Volume Information' -o -iname '?RECYCLE.BIN' -o -name '.Trash*' \
+    -o -name '.Spotlight-V100' -o -name '.fseventsd' -o -name '.TemporaryItems' -o -name 'lost+found' \) -prune \
+    -o -type f -printf '%s %P\n' | LC_ALL=C sort)
+}
+
+# Checks a folder on the laptop before anything changes, so a problem leaves the server running as it was.
+check_folder() {
+  local folder=$1 access=$2 uid=$3 person=$4 originals copies missing closed
+  [[ $folder =~ ^/[A-Za-z0-9/_.-]+$ ]] ||
+    fail 'the folder must start with / and use only letters, numbers, dots, dashes and underscores.'
+  case $folder/ in "$MEDIA"/* | /media/* | /run/media/*) fail "$folder is on a separate drive, not on this laptop." ;; esac
+  [ -d "$folder" ] || fail "there is no folder called $folder."
+  copies=$(list_files "$folder") || fail "some of $folder could not be read."
+  [ -n "$copies" ] || fail "$folder is empty. Copy your films into it first."
+
+  closed=$(cd / && sudo -u "#$uid" find "$folder" \( ! -readable -o -type d ! -executable \) -print -quit 2>&1) || true
+  [ -z "$closed" ] ||
+    fail "your account cannot open everything in $folder. This fixes it: sudo chown -R $person: $folder"
+  if [ "$access" = rw ] && ! sudo -u "#$uid" test -w "$folder"; then
+    fail "your account cannot write to $folder. This fixes it: sudo chown -R $person: $folder"
+  fi
+
+  # Only while moving from the drive. Later on, the folder and the drive are free to differ.
+  if ! grep -qF "$MARK" /etc/fstab; then return; fi
+  mountpoint -q "$MEDIA" || fail 'the film drive is not connected, so the copy cannot be checked. Plug it in and restart the laptop.'
+  say 'Checking that every file on the film drive was copied'
+  originals=$(list_files "$MEDIA") || fail 'some of the film drive could not be read.'
+  missing=$(LC_ALL=C comm -23 <(printf '%s\n' "$originals") <(printf '%s\n' "$copies") | sed '/^$/d')
+  if [ -n "$missing" ]; then
+    echo 'These are missing from the copy, or are a different size:'
+    sed -n '1,10s/^[0-9]* /  /p' <<<"$missing"
+    fail "still to copy: $(wc -l <<<"$missing"). Nothing was changed. Run the copy again, then this."
+  fi
+  echo "Nothing is missing. Files checked: $(wc -l <<<"$originals")."
+}
+
 start_server() {
-  local access=$1 uid=$2 gid=$3 inbox=''
+  local films=$1 access=$2 uid=$3 gid=$4 inbox=''
   if [ "$access" = rw ]; then inbox=/media/Inbox; fi
   say 'Starting GhiniStreamy'
   mkdir -p "$APP" "$DATA"
   chown "$uid:$gid" "$DATA"
   curl -fsSL "$REPOSITORY/compose.yaml" -o "$APP/compose.yaml"
   cat >"$APP/.env" <<EOF
-MEDIA_FOLDER=$MEDIA
+MEDIA_FOLDER=$films
 DATA_FOLDER=$DATA
 INBOX_DIR=$inbox
 PUID=$uid
@@ -196,19 +251,26 @@ EOF
 }
 
 check_formats() {
-  local uid=$1 gid=$2 home=$3
+  local films=$1 uid=$2 gid=$3 home=$4
   say 'Reading the formats of your films. A big collection can take a few minutes.'
-  docker run --rm --user "$uid:$gid" --volume "$MEDIA:/media:ro" --volume "$home:/report" \
+  docker run --rm --user "$uid:$gid" --volume "$films:/media:ro" --volume "$home:/report" \
     --workdir /report "$IMAGE" node /app/server/dist/cli/format-report.js /media
 }
 
 main() {
-  local access=ro person uid gid home
-  case ${1:-} in
-    '') ;;
-    --inbox) access=rw ;;
-    *) fail "\"$1\" is not an option. Use --inbox or nothing." ;;
-  esac
+  local access=ro films='' person uid gid home
+  while [ $# -gt 0 ]; do
+    case $1 in
+      --inbox) access=rw ;;
+      --films)
+        films=${2:-}
+        [ -n "$films" ] || fail 'say which folder, for example: --films /srv/films'
+        shift
+        ;;
+      *) fail "\"$1\" is not an option. Use --inbox, --films or nothing." ;;
+    esac
+    shift
+  done
   [ "$(id -u)" = 0 ] || fail 'start this with sudo: sudo bash setup.sh'
   person=${SUDO_USER:-}
   { [ -n "$person" ] && [ "$person" != root ]; } || fail 'run this from your own account, with sudo.'
@@ -217,13 +279,19 @@ main() {
     fail 'the graphics chip was not found. Please ask for help.'
   fi
 
+  # Without --films, carry on with whatever was used last time.
+  if [ -z "$films" ] && [ -f "$APP/.env" ]; then films=$(sed -n 's/^MEDIA_FOLDER=//p' "$APP/.env"); fi
+  if [ -z "$films" ] || [ "$films" = drive ]; then films=$MEDIA; fi
+  if [ "$films" != / ]; then films=${films%/}; fi
+  if [ "$films" != "$MEDIA" ]; then check_folder "$films" "$access" "$uid" "$person"; fi
+
   install_docker
   stay_awake
   # Stopped first, so nothing is using the drive while it is connected again.
   if [ -f "$APP/compose.yaml" ]; then docker compose --project-directory "$APP" down; fi
-  connect_drive "$access" "$uid" "$gid"
-  start_server "$access" "$uid" "$gid"
-  if [ ! -f "$home/format-report.json" ]; then check_formats "$uid" "$gid" "$home"; fi
+  if [ "$films" = "$MEDIA" ]; then connect_drive "$access" "$uid" "$gid"; else disconnect_drive; fi
+  start_server "$films" "$access" "$uid" "$gid"
+  if [ ! -f "$home/format-report.json" ]; then check_formats "$films" "$uid" "$gid" "$home"; fi
 
   say 'All done. On a phone or computer at home, open:'
   echo "  http://$(ip -4 route get 1.1.1.1 | sed -n 's/.* src \([0-9.]*\).*/\1/p'):8787"
