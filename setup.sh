@@ -44,6 +44,8 @@ EOF
   apt-get install -y -q docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 }
 
+set_level() { { echo "$2" >"$1"; } 2>/dev/null; }
+
 stay_awake() {
   say 'Keeping the laptop awake with its lid closed'
   mkdir -p /etc/systemd/logind.conf.d
@@ -57,16 +59,21 @@ EOF
   systemctl kill --signal=HUP systemd-logind
 
   # A battery kept completely full all the time wears out sooner. Not every laptop can do this.
+  # The levels are set now, and again each time the laptop starts.
   local battery limits=''
   for battery in /sys/class/power_supply/BAT*; do
-    if [ -w "$battery/charge_control_end_threshold" ]; then
+    if [ ! -w "$battery/charge_control_end_threshold" ]; then continue; fi
+    # A ThinkPad refuses to stop charging at a level below the one where it starts.
+    if [ -w "$battery/charge_control_start_threshold" ] && set_level "$battery/charge_control_start_threshold" 75; then
+      limits+="w $battery/charge_control_start_threshold - - - - 75"$'\n'
+    fi
+    if set_level "$battery/charge_control_end_threshold" 80; then
       limits+="w $battery/charge_control_end_threshold - - - - 80"$'\n'
+    else
+      echo 'This laptop would not limit its battery to 80%. That is fine, and everything else still works.'
     fi
   done
-  if [ -n "$limits" ]; then
-    printf '%s' "$limits" >/etc/tmpfiles.d/ghini-streamy.conf
-    systemd-tmpfiles --create /etc/tmpfiles.d/ghini-streamy.conf || true
-  fi
+  printf '%s' "$limits" >/etc/tmpfiles.d/ghini-streamy.conf
 }
 
 # "blkid -c /dev/null" looks at the drives themselves, not at a list remembered from last time.
@@ -79,6 +86,8 @@ other_partitions() {
     if [ "$size" -lt 2000000000 ]; then continue; fi
     if lsblk -nrso NAME "/dev/$name" | grep -qxF "$system"; then continue; fi
     filesystem=$(blkid -c /dev/null -s TYPE -o value "/dev/$name") || continue
+    # A whole disk that is split into partitions has no type of its own.
+    if [ -z "$filesystem" ]; then continue; fi
     label=$(blkid -c /dev/null -s LABEL -o value "/dev/$name") || label=''
     printf '%s|%s|%s|%s\n' "/dev/$name" "$(numfmt --to=si "$size")" "$filesystem" "${label:-no name}"
   done
@@ -135,6 +144,12 @@ connect_drive() {
 
   say "Connecting the film drive, $([ "$access" = ro ] && echo 'for reading only' || echo 'for reading and writing')"
   if mountpoint -q "$MEDIA"; then umount "$MEDIA"; fi
+  # Ubuntu Desktop opens a drive by itself when it is plugged in. It can only be open in one way at a time.
+  local place
+  while read -r place; do
+    umount "$place" ||
+      fail 'something else is using the film drive. Close any windows and films open from it, then run this again.'
+  done < <(findmnt -no TARGET --list --source "$device")
   mount -t "$kind" -o "$options,$access" "$device" "$MEDIA" ||
     fail 'the drive could not be opened. Nothing was changed on it. Please ask for help.'
   if [ "$access" = rw ] && ! sudo -u "#$uid" test -w "$MEDIA"; then
