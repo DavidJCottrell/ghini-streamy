@@ -6,6 +6,7 @@ import { useSignOut } from '../auth/session';
 import { DevicesSection } from './DevicesSection';
 import { LibrarySection } from './LibrarySection';
 import { PeopleSection } from './PeopleSection';
+import { UpdatesSection } from './UpdatesSection';
 import { YouSection } from './YouSection';
 
 export function SettingsPage() {
@@ -32,6 +33,7 @@ export function SettingsPage() {
       <DevicesSection />
       {me.isAdmin && <PeopleSection />}
       {me.isAdmin && <LibrarySection />}
+      {me.isAdmin && <UpdatesSection />}
       <Link className="text-button" to={links.about}>
         About GhiniStreamy
       </Link>

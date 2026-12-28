@@ -70,6 +70,11 @@ export class Downloads {
     private readonly log: Logger,
   ) {}
 
+  /** True while copies are being made. */
+  get busy(): boolean {
+    return [...this.work.values()].some(({ state }) => state !== 'failed');
+  }
+
   async status(itemId: string): Promise<Download> {
     const { target } = this.source(itemId);
     const work = this.work.get(target);

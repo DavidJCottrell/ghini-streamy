@@ -17,6 +17,7 @@ import { Playbacks } from './playback/playbacks.js';
 import { Subtitles } from './playback/subtitles.js';
 import { Swiping } from './swipe.js';
 import { TvApp } from './tv-app.js';
+import { Updates } from './updates.js';
 import { errorText, type Logger } from './util.js';
 
 const BACKUPS_KEPT = 7;
@@ -39,6 +40,7 @@ export class Services {
   readonly downloads: Downloads;
   readonly swiping: Swiping;
   readonly tvApp: TvApp;
+  readonly updates: Updates;
   private readonly timers: NodeJS.Timeout[] = [];
 
   constructor(
@@ -59,10 +61,13 @@ export class Services {
     this.downloads = new Downloads(config, this.library, () => this.playbacks.encoder, log);
     this.swiping = new Swiping(this.db, this.accounts, this.library, this.events);
     this.tvApp = new TvApp(config, log);
+    const working = () => this.playbacks.busy || this.downloads.busy || this.inbox.busy;
+    this.updates = new Updates(config, this.db, working, log);
   }
 
   /** Begins the work that goes on in the background. */
   async start(): Promise<void> {
+    await this.updates.start();
     await this.playbacks.cleanUp();
     this.playbacks.encoder = await chooseEncoder(this.config, this.log);
     this.log.info({ encoder: this.playbacks.encoder }, 'Chose how to convert video');
@@ -87,6 +92,7 @@ export class Services {
     this.inbox.close();
     await this.downloads.close();
     await this.playbacks.close();
+    await this.updates.close();
     this.db.close();
   }
 

@@ -163,6 +163,7 @@ class RemoteControlTest {
         press(KeyEvent.KEYCODE_BACK)
         chooseTab("Settings")
         see(By.textContains("not endorsed or certified by TMDB"))
+        see(By.textContains("connected to server 0."))
         picture("settings")
     }
 

@@ -2,10 +2,10 @@ name: Server
 
 on:
   pull_request:
-    paths: [server/**, web/**, docs/openapi.json, Dockerfile, .dockerignore, compose.yaml, setup.sh, .github/workflows/server.yml]
+    paths: [server/**, web/**, docs/openapi.json, Dockerfile, .dockerignore, compose.yaml, setup.sh, update.sh, .github/workflows/server.yml]
   push:
     branches: [main]
-    paths: [server/**, web/**, docs/openapi.json, Dockerfile, .dockerignore, compose.yaml, setup.sh, .github/workflows/server.yml]
+    paths: [server/**, web/**, docs/openapi.json, Dockerfile, .dockerignore, compose.yaml, setup.sh, update.sh, .github/workflows/server.yml]
 
 permissions:
   contents: read
@@ -32,7 +32,7 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
-      - run: shellcheck ../setup.sh
+      - run: shellcheck ../setup.sh ../update.sh test/update.test.sh
 
   # The image that the home server downloads. Pull requests build it without publishing it.
   image:
@@ -69,6 +69,8 @@ jobs:
           docker run --rm --user 1234:1234 --volume "$PWD/films:/media:ro" --volume "$PWD/report:/report" \
             --workdir /report ghini-streamy:test node /app/server/dist/cli/format-report.js /media
           grep '"fileCount": 1' report/format-report.json
+      - name: Check that it can update itself, and go back
+        run: docker rm --force test && sudo bash server/test/update.test.sh ghini-streamy:test
       - if: github.ref == 'refs/heads/main' && github.event_name == 'push'
         uses: docker/login-action@v4
         with:
@@ -80,6 +82,7 @@ jobs:
         with:
           context: .
           push: true
+          build-args: SERVER_VERSION=0.1.${{ github.run_number }}
           tags: |
             ghcr.io/davidjcottrell/ghini-streamy:latest
             ghcr.io/davidjcottrell/ghini-streamy:${{ github.sha }}

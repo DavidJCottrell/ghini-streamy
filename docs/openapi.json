@@ -2779,6 +2779,103 @@
         }
       }
     },
+    "/api/v1/admin/updates": {
+      "get": {
+        "operationId": "getUpdates",
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Which version the server is, and whether it updates itself",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Updates"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "setUpdates",
+        "tags": [
+          "Admin"
+        ],
+        "summary": "Turn automatic updates of the server on or off",
+        "description": "Answers 409 `updates_not_set_up` when setup.sh has not set them up.",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "automatic"
+                ],
+                "properties": {
+                  "automatic": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Updates"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/format-report": {
       "get": {
         "operationId": "getFormatReport",
@@ -6099,6 +6196,89 @@
           }
         },
         "title": "UpdateMeRequest"
+      },
+      "Updates": {
+        "type": "object",
+        "required": [
+          "version",
+          "updatedAt",
+          "automatic",
+          "state",
+          "newVersion",
+          "checkedAt"
+        ],
+        "properties": {
+          "version": {
+            "type": "string",
+            "description": "The version that is running"
+          },
+          "updatedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "ISO 8601 date and time, in UTC"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "automatic": {
+            "anyOf": [
+              {
+                "type": "boolean",
+                "description": "Null when setup.sh has not set up automatic updates on this server"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "current"
+              },
+              {
+                "type": "string",
+                "const": "waiting"
+              },
+              {
+                "type": "string",
+                "const": "needs-setup"
+              },
+              {
+                "type": "string",
+                "const": "failed"
+              }
+            ],
+            "description": "`waiting` for nobody to be using the server, `needs-setup` when setup.sh has to be run again for the new version, or `failed` when it did not work and the server went back to this one."
+          },
+          "newVersion": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "The version that `state` is about"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "checkedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "When it last managed to look for a new version"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "Updates"
       },
       "UpdateSettingsRequest": {
         "type": "object",

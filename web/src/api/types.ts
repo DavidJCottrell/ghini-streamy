@@ -24,5 +24,6 @@ export type SwipeCard = Schemas['SwipeCard'];
 export type SwipeFilters = Schemas['SwipeFilters'];
 export type SwipeRound = Schemas['SwipeRound'];
 export type Track = Schemas['Track'];
+export type Updates = Schemas['Updates'];
 export type User = Schemas['User'];
 export type WatchState = Schemas['WatchState'];

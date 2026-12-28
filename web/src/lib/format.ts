@@ -41,3 +41,14 @@ export function relativeDay(iso: string, now = new Date()): string {
   if (days < 30) return `${days} days ago`;
   return new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 }
+
+/** `today at 21:40`, or `28 Dec at 21:40` */
+export function dayAndTime(iso: string, now = new Date()): string {
+  const date = new Date(iso);
+  const time = date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' });
+  const day =
+    date.toDateString() === now.toDateString()
+      ? 'today'
+      : date.toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  return `${day} at ${time}`;
+}

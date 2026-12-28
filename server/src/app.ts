@@ -29,6 +29,10 @@ export async function buildApp(config: Config): Promise<{ app: FastifyInstance; 
   });
   const services = new Services(config, app.log);
   app.addHook('onClose', () => services.close());
+  app.addHook('onRequest', async (request, reply) => {
+    // Live updates stay open for as long as an app does, so they say nothing about whether it is in use.
+    if (!request.url.startsWith(`${API_PREFIX}/events`)) services.updates.track(reply.raw);
+  });
 
   await app.register(cookie);
   handleErrors(app);
@@ -75,6 +79,7 @@ function signedInFrom(request: FastifyRequest, services: Services): SignedIn | n
 function requireSignIn(request: FastifyRequest, services: Services): SignedIn {
   const signedIn = signedInFrom(request, services);
   if (!signedIn) throw new AppError(401, 'signed_out', 'Please sign in.');
+  services.updates.used();
   return signedIn;
 }
 

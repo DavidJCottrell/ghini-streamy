@@ -10,11 +10,16 @@
 # It never formats, erases or repairs a drive, and never copies or deletes films.
 set -euo pipefail
 
+# Raised together with the number in Dockerfile, when a new version of the server needs this to be run again.
+SETUP=1
+
 REPOSITORY=https://raw.githubusercontent.com/DavidJCottrell/ghini-streamy/main
 IMAGE=ghcr.io/davidjcottrell/ghini-streamy:latest
 APP=/opt/ghini-streamy
 DATA=/srv/ghini-streamy
 MEDIA=/mnt/media
+# What update.sh found, for the server to read but not to change.
+UPDATES=/var/lib/ghini-streamy/updates
 MARK='# GhiniStreamy films'
 
 say() { printf '\n\033[1m%s\033[0m\n' "$*"; }
@@ -288,21 +293,73 @@ share_places() {
 # Written by setup.sh each time it runs.
 services:
   ghini-streamy:
+    # The version that was last installed, which update.sh changes once it has downloaded a newer one.
+    image: ghini-streamy:current
+    pull_policy: never
     environment:
+      UPDATES_DIR: /updates
       MEDIA_PLACES: "$names"
       MEDIA_ALSO_AT: "$also"
     volumes:
+      - {type: bind, source: $UPDATES, target: /updates, read_only: true}
 $volumes
 EOF
+}
+
+# Fetches the newest version before anything is stopped, so a problem leaves the server running as it was.
+fetch_server() {
+  local needs
+  say 'Downloading the newest version of GhiniStreamy'
+  docker pull --quiet "$IMAGE" >/dev/null ||
+    fail 'it could not be downloaded. Check the internet connection and run this again.'
+  needs=$(docker image inspect --format '{{index .Config.Labels "com.ghinistreamy.setup"}}' "$IMAGE")
+  if [ "${needs:-0}" -lt "$SETUP" ]; then
+    fail 'the newest version is still being built. Nothing was changed. Run this again in ten minutes.'
+  elif [ "$needs" -gt "$SETUP" ]; then
+    fail 'this copy of setup.sh is old. Nothing was changed. Download it again, then run it.'
+  fi
+}
+
+# Looks for a new version every few minutes. Turning it off is a setting in the app.
+update_by_itself() {
+  cat >/etc/systemd/system/ghini-streamy-update.service <<EOF
+[Unit]
+Description=Update GhiniStreamy when nobody is watching
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+Environment=HOME=/root
+ExecStart=/bin/bash $APP/update.sh
+EOF
+  cat >/etc/systemd/system/ghini-streamy-update.timer <<'EOF'
+[Unit]
+Description=Look for a new version of GhiniStreamy
+
+[Timer]
+OnBootSec=1min
+OnUnitInactiveSec=5min
+
+[Install]
+WantedBy=timers.target
+EOF
+  systemctl daemon-reload
+  systemctl enable --quiet ghini-streamy-update.timer
+  systemctl restart ghini-streamy-update.timer
+  # The timer counts from the last look, so there has to be a first one.
+  systemctl start --no-block ghini-streamy-update.service
 }
 
 start_server() {
   local films=$1 access=$2 uid=$3 gid=$4 home=$5 inbox=''
   if [ "$access" = rw ]; then inbox=/media/Inbox; fi
   say 'Starting GhiniStreamy'
-  mkdir -p "$APP" "$DATA"
+  mkdir -p "$APP" "$DATA" "$UPDATES"
   chown "$uid:$gid" "$DATA"
   curl -fsSL "$REPOSITORY/compose.yaml" -o "$APP/compose.yaml"
+  curl -fsSL "$REPOSITORY/update.sh" -o "$APP/update.sh"
+  echo "$SETUP" >"$APP/setup-number"
   cat >"$APP/.env" <<EOF
 MEDIA_FOLDER=$films
 DATA_FOLDER=$DATA
@@ -313,7 +370,9 @@ RENDER_GID=$(getent group render | cut -d: -f3)
 TZ=$(timedatectl show --property=Timezone --value)
 EOF
   share_places "$home" "$(id -nu "$uid")" "$films"
-  docker compose --project-directory "$APP" pull --quiet
+  # This replaces anything an automatic update was in the middle of, or had given up on.
+  rm -f "$UPDATES"/{updating,failed,status.json}
+  docker tag "$IMAGE" ghini-streamy:current
   docker compose --project-directory "$APP" up --detach --remove-orphans
 
   for _ in $(seq 60); do
@@ -360,11 +419,17 @@ main() {
   if [ "$films" != "$MEDIA" ]; then check_folder "$films" "$access" "$uid" "$person"; fi
 
   install_docker
+  fetch_server
   stay_awake
+  # An automatic update holds this until it has finished.
+  exec 9>/run/ghini-streamy-update.lock
+  flock 9
   # Stopped first, so nothing is using the drive while it is connected again.
   if [ -f "$APP/compose.yaml" ]; then docker compose --project-directory "$APP" down; fi
   if [ "$films" = "$MEDIA" ]; then connect_drive "$access" "$uid" "$gid"; else disconnect_drive; fi
   start_server "$films" "$access" "$uid" "$gid" "$home"
+  flock --unlock 9
+  update_by_itself
   if [ ! -f "$home/format-report.json" ]; then check_formats "$films" "$uid" "$gid" "$home"; fi
 
   say 'All done. On a phone or computer at home, open:'

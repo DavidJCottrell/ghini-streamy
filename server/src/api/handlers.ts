@@ -41,6 +41,7 @@ export function createHandlers(services: Services): Handlers {
     db,
     config,
     tvApp,
+    updates,
   } = services;
   const settings = () => ({
     tmdbConfigured: tmdb.configured,
@@ -210,6 +211,8 @@ export function createHandlers(services: Services): Handlers {
       void services.scan();
       return settings();
     },
+    getUpdates: () => updates.status(),
+    setUpdates: ({ body }) => updates.setAutomatic(body.automatic),
     getFormatReport: () => {
       const rows = db.all<{ size: number; info: string }>(
         'SELECT size, info FROM files WHERE missing = 0 AND info IS NOT NULL',

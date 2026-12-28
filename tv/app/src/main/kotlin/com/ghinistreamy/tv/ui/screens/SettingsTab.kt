@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -17,6 +18,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Text
 import com.ghinistreamy.tv.BuildConfig
 import com.ghinistreamy.tv.R
+import com.ghinistreamy.tv.data.ApiException
 import com.ghinistreamy.tv.ui.PillButton
 import com.ghinistreamy.tv.ui.rememberFocusMemory
 import com.ghinistreamy.tv.ui.remembersFocus
@@ -32,6 +34,16 @@ fun SettingsTab() {
     val session by services.sessions.session.collectAsStateWithLifecycle()
     val profile = session.active ?: return
     val update by services.updater.update.collectAsStateWithLifecycle()
+    // The server updates itself, so its version is worth seeing. Without an answer it is left out.
+    val serverVersion by produceState<String?>(null, session.serverUrl) {
+        value = session.serverUrl?.let { server ->
+            try {
+                services.api.serverInfo(server).version
+            } catch (_: ApiException) {
+                null
+            }
+        }
+    }
     val focus = rememberFocusMemory(first = "switch")
 
     Column(
@@ -56,8 +68,9 @@ fun SettingsTab() {
         }
         Column(Modifier.padding(top = Sizes.largeGap), verticalArrangement = Arrangement.spacedBy(Sizes.smallGap)) {
             Text("About", style = Type.row)
+            val serverName = listOfNotNull("server", serverVersion).joinToString(" ")
             Text(
-                "GhiniStreamy for TV ${BuildConfig.VERSION_NAME}, connected to ${session.serverUrl?.host}",
+                "GhiniStreamy for TV ${BuildConfig.VERSION_NAME}, connected to $serverName at ${session.serverUrl?.host}",
                 color = Colors.secondaryText,
             )
             if (update != null) PillButton("Update to the new version", { services.updater.offerAgain() })
