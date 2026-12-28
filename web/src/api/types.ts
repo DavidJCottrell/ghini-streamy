@@ -16,6 +16,7 @@ export type Movie = Schemas['Movie'];
 export type MovieDetail = Schemas['MovieDetail'];
 export type Playback = Schemas['Playback'];
 export type Quality = Schemas['Quality'];
+export type ServerStatus = Schemas['ServerStatus'];
 export type Show = Schemas['Show'];
 export type ShowDetail = Schemas['ShowDetail'];
 export type StartPlaybackRequest = Schemas['StartPlaybackRequest'];

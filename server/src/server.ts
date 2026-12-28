@@ -5,6 +5,7 @@ import type { Config } from './config.js';
 import { Database } from './db.js';
 import { Events } from './events.js';
 import { Catalogue } from './library/catalogue.js';
+import { MediaFolders } from './library/folders.js';
 import { Inbox } from './library/inbox.js';
 import { Library } from './library/library.js';
 import { Scanner } from './library/scanner.js';
@@ -30,6 +31,7 @@ export class Services {
   readonly artwork: ArtworkCache;
   readonly library: Library;
   readonly catalogue: Catalogue;
+  readonly folders: MediaFolders;
   readonly scanner: Scanner;
   readonly inbox: Inbox;
   readonly subtitles: Subtitles;
@@ -49,7 +51,8 @@ export class Services {
     this.artwork = new ArtworkCache(config);
     this.library = new Library(this.db);
     this.catalogue = new Catalogue(this.db, this.tmdb, log);
-    this.scanner = new Scanner(config, this.db, this.catalogue, this.events, log);
+    this.folders = new MediaFolders(config, this.db);
+    this.scanner = new Scanner(config, this.folders, this.db, this.catalogue, this.events, log);
     this.inbox = new Inbox(config, this.tmdb, this.scanner, this.events, log);
     this.subtitles = new Subtitles(config, this.db, log);
     this.playbacks = new Playbacks(config, this.library, this.subtitles, log);
