@@ -1,6 +1,6 @@
 import { type FormEvent, useState } from 'react';
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router';
-import { MatchScreen } from '../features/swipe/MatchScreen';
+import { MatchNotice } from '../features/swipe/MatchNotice';
 import { useIsWide } from '../lib/useMedia';
 import { BackIcon, SearchIcon } from '../ui/icons';
 import { links } from './links';
@@ -40,7 +40,7 @@ export function Layout() {
           <TabLinks />
         </nav>
       )}
-      <MatchScreen />
+      <MatchNotice />
       <ScrollRestoration />
     </>
   );
