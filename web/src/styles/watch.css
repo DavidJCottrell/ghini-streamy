@@ -308,6 +308,75 @@
   color: var(--text);
 }
 
+.episode-download {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--touch);
+  height: var(--touch);
+  color: var(--text-quiet);
+}
+
+/* Getting a film ready for an iPhone rises from the bottom of the screen. */
+
+.sheet {
+  width: 100%;
+  max-width: 640px;
+  max-height: calc(100dvh - var(--safe-top) - 24px);
+  margin: auto auto 0;
+  padding: 28px 24px calc(var(--safe-bottom) + 20px);
+  border: 0;
+  border-radius: 20px 20px 0 0;
+  background: #1b1b1f;
+  color: var(--text);
+  overflow-y: auto;
+  animation: rise 0.25s ease-out;
+}
+
+.sheet[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.sheet::backdrop {
+  background: #0c0c0eb3;
+}
+
+.sheet h2 {
+  font-size: 26px;
+  font-weight: 300;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+}
+
+.sheet > .button {
+  flex: none;
+  min-height: 58px;
+}
+
+.sheet > .text-button {
+  align-self: center;
+}
+
+.steps {
+  display: grid;
+  gap: 12px;
+  padding-left: 24px;
+  list-style: decimal;
+}
+
+.steps li::marker {
+  color: var(--text-quiet);
+}
+
+@keyframes rise {
+  from {
+    transform: translateY(40%);
+    opacity: 0;
+  }
+}
+
 @media (min-width: 800px) {
   .title-picture {
     height: min(720px, 78vh);

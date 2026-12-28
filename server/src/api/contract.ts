@@ -327,6 +327,37 @@ export const contract = {
     response: S.Ok,
   }),
 
+  // Downloads
+  getDownload: op({
+    method: 'GET',
+    path: '/items/:id/download',
+    tag: 'Downloads',
+    access: 'user',
+    summary: 'How far a film or episode has got in being prepared for a phone',
+    params: idParam,
+    response: S.Download,
+  }),
+  startDownload: op({
+    method: 'POST',
+    path: '/items/:id/download',
+    tag: 'Downloads',
+    access: 'user',
+    summary: 'Prepare a film or episode to be kept on a phone',
+    description:
+      'Answers straight away. Ask again with GET until it is `ready`. Asking twice does no harm, and tries again after a failure.',
+    params: idParam,
+    response: S.Download,
+  }),
+  cancelDownload: op({
+    method: 'DELETE',
+    path: '/items/:id/download',
+    tag: 'Downloads',
+    access: 'user',
+    summary: 'Stop preparing a film or episode',
+    params: idParam,
+    response: S.Download,
+  }),
+
   // Swiping
   listRounds: op({
     method: 'GET',

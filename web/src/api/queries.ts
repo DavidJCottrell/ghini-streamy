@@ -15,6 +15,7 @@ export const keys = {
   devices: ['devices'] as const,
   users: ['users'] as const,
   away: ['away'] as const,
+  download: (id: string) => ['download', id] as const,
   status: ['admin', 'status'] as const,
   settings: ['admin', 'settings'] as const,
 };
@@ -134,6 +135,15 @@ export const matchesQuery = (id: string) =>
     queryKey: keys.matches(id),
     queryFn: ({ signal }) =>
       unwrap(client.GET('/api/v1/swipe/rounds/{id}/matches', { params: { path: { id } }, signal })),
+  });
+
+export const downloadQuery = (id: string) =>
+  queryOptions({
+    queryKey: keys.download(id),
+    queryFn: ({ signal }) =>
+      unwrap(client.GET('/api/v1/items/{id}/download', { params: { path: { id } }, signal })),
+    refetchInterval: ({ state }) =>
+      state.data?.state === 'waiting' || state.data?.state === 'preparing' ? 2000 : false,
   });
 
 export const usersQuery = queryOptions({

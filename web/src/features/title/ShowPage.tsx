@@ -8,6 +8,7 @@ import { inProgress } from '../../lib/titles';
 import { ErrorNotice, Loading } from '../../ui/feedback';
 import { CheckIcon } from '../../ui/icons';
 import { ProgressLine } from '../../ui/Picture';
+import { DownloadButton } from '../download/DownloadButton';
 import { TitleView } from './TitleView';
 import { useSetWatched } from './useSetWatched';
 
@@ -77,6 +78,7 @@ function EpisodeRow({ episode }: { episode: Episode }) {
           {progress ? progress.left : episode.runtimeMinutes && runtime(episode.runtimeMinutes)}
         </span>
       </Link>
+      <DownloadButton id={episode.id} name={`${episodeCode(episode)}, ${episode.title}`} small />
       <button
         type="button"
         className="tick"

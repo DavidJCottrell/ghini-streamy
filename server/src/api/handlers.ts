@@ -29,8 +29,21 @@ export type Handlers = {
 const ok = { ok: true } as const;
 
 export function createHandlers(services: Services): Handlers {
-  const { accounts, library, playbacks, swiping, inbox, tmdb, scanner, catalogue, db, config, tvApp, away } =
-    services;
+  const {
+    accounts,
+    library,
+    playbacks,
+    downloads,
+    swiping,
+    inbox,
+    tmdb,
+    scanner,
+    catalogue,
+    db,
+    config,
+    tvApp,
+    away,
+  } = services;
   const settings = () => ({
     tmdbConfigured: tmdb.configured,
     language: tmdb.language,
@@ -127,6 +140,11 @@ export function createHandlers(services: Services): Handlers {
       await playbacks.stop(signedIn.user, params.id, body.positionSeconds);
       return ok;
     },
+
+    // Downloads
+    getDownload: ({ params }) => downloads.status(params.id),
+    startDownload: ({ params }) => downloads.start(params.id),
+    cancelDownload: ({ params }) => downloads.cancel(params.id),
 
     // Swiping
     listRounds: (_, { signedIn }) => swiping.list(signedIn.user),

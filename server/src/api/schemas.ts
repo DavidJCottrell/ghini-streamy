@@ -435,6 +435,35 @@ export const Capabilities = Type.Object(
 );
 export type Capabilities = Static<typeof Capabilities>;
 
+export const Download = Type.Object(
+  {
+    state: Type.Union(
+      [
+        Type.Literal('none'),
+        Type.Literal('waiting'),
+        Type.Literal('preparing'),
+        Type.Literal('ready'),
+        Type.Literal('failed'),
+      ],
+      {
+        description:
+          '`none`: nobody has asked for it yet. `waiting`: another one is being prepared first. `ready`: fetch `url`.',
+      },
+    ),
+    percent: Nullable(Type.Integer({ minimum: 0, maximum: 100, description: 'While `preparing`' })),
+    secondsLeft: Nullable(Type.Integer({ description: 'A rough guess, once there is enough to go on' })),
+    url: Nullable(
+      Type.String({
+        description: 'An MP4 that iPhones can keep. It needs no cookie or header. Do not store it.',
+      }),
+    ),
+    bytes: Nullable(Type.Integer({ description: 'When `ready`' })),
+    message: Nullable(Type.String({ description: 'What went wrong, when `failed`' })),
+  },
+  { title: 'Download' },
+);
+export type Download = Static<typeof Download>;
+
 export const StartPlaybackRequest = Type.Object(
   {
     itemId: Id('Movie or episode id'),
