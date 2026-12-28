@@ -4,6 +4,7 @@ import { isWatched, metaLine } from '../../lib/titles';
 import { errorMessage } from '../../ui/feedback';
 import { FULL_SCREEN, Picture } from '../../ui/Picture';
 import { PlayButton } from '../../ui/PlayButton';
+import { FavoriteButton } from '../favorites/FavoriteButton';
 import { useSetWatched } from './useSetWatched';
 
 const CAST_SHOWN = 6;
@@ -47,6 +48,7 @@ export function TitleView({ title, note, children }: Props) {
         <p className="secondary">{metaLine(title)}</p>
         <PlayButton item={title} />
         {note}
+        <FavoriteButton title={title} />
         {title.overview && <p className="overview">{title.overview}</p>}
         {!title.matched && (
           <p className="secondary">

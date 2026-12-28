@@ -179,6 +179,8 @@ data class MovieDetail(
     val tagline: String? = null,
     val cast: List<CastMember>,
     val directors: List<String>,
+    /** Null when the server is too old to keep favorites. */
+    val favorite: Boolean? = null,
     val files: List<MediaFile>,
 )
 
@@ -203,6 +205,8 @@ data class ShowDetail(
     val overview: String? = null,
     val cast: List<CastMember>,
     val directors: List<String>,
+    /** Null when the server is too old to keep favorites. */
+    val favorite: Boolean? = null,
     val seasons: List<Season>,
     val nextEpisode: Episode? = null,
 )
@@ -298,3 +302,6 @@ data class PlaybackProgressRequest(val positionSeconds: Double, val paused: Bool
 
 @Serializable
 data class SetWatchedRequest(val watched: Boolean)
+
+@Serializable
+data class SetFavoriteRequest(val favorite: Boolean)

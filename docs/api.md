@@ -43,9 +43,13 @@ shared TV, pair once for each person and keep both tokens. A `401` means the tok
 | Film page | `GET /movies/{id}` |
 | Show page | `GET /shows/{id}`, with every season and episode |
 | Search | `GET /search?q=` |
+| Favorites | `GET /favorites`, films and shows together |
 
 `poster`, `backdrop`, `overview` and most other details can be `null`, because some files cannot be identified.
 Design for a title with no artwork.
+
+`PUT /titles/{id}/favorite` adds a film or a whole show to the signed-in person's favorites, or takes it out. The film
+and show pages say in `favorite` whether it is there. Seasons and episodes cannot be favorites.
 
 If the app shows TMDB information, its About or Credits screen must carry an approved TMDB logo and the words
 "This product uses the TMDB API but is not endorsed or certified by TMDB."

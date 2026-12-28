@@ -102,6 +102,18 @@ class Api(
         send<JsonElement>("PUT", "items", id, "watched", body = encode(SetWatchedRequest(watched)))
     }
 
+    /** This person's own list, the latest added first. Null when the server is too old to keep one. */
+    suspend fun favorites(): List<Title>? = try {
+        send<List<Title>>("GET", "favorites")
+    } catch (error: ApiException) {
+        if (error.status == 404) null else throw error
+    }
+
+    /** For a film or a whole show. */
+    suspend fun setFavorite(id: String, favorite: Boolean) {
+        send<JsonElement>("PUT", "titles", id, "favorite", body = encode(SetFavoriteRequest(favorite)))
+    }
+
     suspend fun startPlayback(request: StartPlaybackRequest): Playback =
         send("POST", "playbacks", body = encode(request))
 

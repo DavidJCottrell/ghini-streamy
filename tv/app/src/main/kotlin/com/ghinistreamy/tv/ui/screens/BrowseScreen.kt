@@ -26,6 +26,7 @@ private enum class Tab(val label: String) {
     Home("Home"),
     Films("Films"),
     Shows("Shows"),
+    Favorites("Favorites"),
     Together("Together"),
     Search("Search"),
     Settings("Settings"),
@@ -53,6 +54,7 @@ fun BrowseScreen(onOpen: (Title) -> Unit, onDetails: (Title) -> Unit) {
             Tab.Home -> HomeTab(onOpen, onDetails)
             Tab.Films -> LibraryTab(LibraryKind.Films, onOpen, onDetails)
             Tab.Shows -> LibraryTab(LibraryKind.Shows, onOpen, onDetails)
+            Tab.Favorites -> FavoritesTab(onOpen, onDetails, onEmpty = { focus.moveTo(Tab.Favorites.name) })
             Tab.Together -> TogetherTab(onOpen, onDetails)
             Tab.Search -> SearchTab(onOpen, onDetails)
             Tab.Settings -> SettingsTab()

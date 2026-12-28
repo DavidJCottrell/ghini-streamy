@@ -80,6 +80,21 @@ class ApiTest {
     }
 
     @Test
+    fun `favorites mix films and shows, and an older server has none`() = runBlocking {
+        server.enqueue(
+            MockResponse().setBody(
+                """[{"kind":"show","id":"s1","title":"A Show","seasonCount":1,"episodeCount":2,"watchedCount":0},
+                    {"kind":"movie","id":"m1","title":"A Film"}]""",
+            ),
+        )
+        assertEquals(listOf("s1", "m1"), api.favorites()?.map { it.id })
+        assertEquals("/api/v1/favorites", server.takeRequest().path)
+
+        server.enqueue(MockResponse().setResponseCode(404).setBody("""{"error":{"code":"not_found","message":"Nothing."}}"""))
+        assertNull(api.favorites())
+    }
+
+    @Test
     fun `the sign-in is never sent to another server`() {
         server.enqueue(MockResponse())
         elsewhere.enqueue(MockResponse())

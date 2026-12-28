@@ -1341,6 +1341,117 @@
         }
       }
     },
+    "/api/v1/favorites": {
+      "get": {
+        "operationId": "listFavorites",
+        "tags": [
+          "Library"
+        ],
+        "summary": "Your favorite films and shows, the latest one you added first",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "anyOf": [
+                      {
+                        "$ref": "#/components/schemas/Movie"
+                      },
+                      {
+                        "$ref": "#/components/schemas/Show"
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/titles/{id}/favorite": {
+      "put": {
+        "operationId": "setFavorite",
+        "tags": [
+          "Library"
+        ],
+        "summary": "Add a film or a whole show to your favorites, or take it out",
+        "description": "Episodes and seasons cannot be favorites. Each person has their own list.",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetFavoriteRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/playbacks": {
       "post": {
         "operationId": "startPlayback",
@@ -4332,6 +4443,7 @@
           "originalTitle",
           "cast",
           "directors",
+          "favorite",
           "files"
         ],
         "properties": {
@@ -4486,6 +4598,10 @@
               "type": "string",
               "description": "Directors of a film, or creators of a show"
             }
+          },
+          "favorite": {
+            "type": "boolean",
+            "description": "Whether it is in the signed-in person's favorites"
           },
           "files": {
             "type": "array",
@@ -5122,6 +5238,18 @@
         },
         "title": "ServerStatus"
       },
+      "SetFavoriteRequest": {
+        "type": "object",
+        "required": [
+          "favorite"
+        ],
+        "properties": {
+          "favorite": {
+            "type": "boolean"
+          }
+        },
+        "title": "SetFavoriteRequest"
+      },
       "Settings": {
         "type": "object",
         "required": [
@@ -5317,6 +5445,7 @@
           "originalTitle",
           "cast",
           "directors",
+          "favorite",
           "seasons",
           "nextEpisode"
         ],
@@ -5452,6 +5581,10 @@
               "type": "string",
               "description": "Directors of a film, or creators of a show"
             }
+          },
+          "favorite": {
+            "type": "boolean",
+            "description": "Whether it is in the signed-in person's favorites"
           },
           "seasons": {
             "type": "array",

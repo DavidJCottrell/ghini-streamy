@@ -406,6 +406,43 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/favorites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Your favorite films and shows, the latest one you added first */
+        get: operations["listFavorites"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/titles/{id}/favorite": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Add a film or a whole show to your favorites, or take it out
+         * @description Episodes and seasons cannot be favorites. Each person has their own list.
+         */
+        put: operations["setFavorite"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/playbacks": {
         parameters: {
             query?: never;
@@ -1146,6 +1183,8 @@ export interface components {
             originalTitle: string | null;
             cast: components["schemas"]["CastMember"][];
             directors: string[];
+            /** @description Whether it is in the signed-in person's favorites */
+            favorite: boolean;
             files: components["schemas"]["MediaFile"][];
         };
         /** MoviePage */
@@ -1286,6 +1325,10 @@ export interface components {
                 episodes: number;
             };
         };
+        /** SetFavoriteRequest */
+        SetFavoriteRequest: {
+            favorite: boolean;
+        };
         /** Settings */
         Settings: {
             /** @description Whether posters and descriptions can be fetched */
@@ -1356,6 +1399,8 @@ export interface components {
             originalTitle: string | null;
             cast: components["schemas"]["CastMember"][];
             directors: string[];
+            /** @description Whether it is in the signed-in person's favorites */
+            favorite: boolean;
             seasons: components["schemas"]["Season"][];
             nextEpisode: components["schemas"]["Episode"] | null;
         };
@@ -2294,6 +2339,70 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["SetWatchedRequest"];
+            };
+        };
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Something went wrong */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    listFavorites: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": (components["schemas"]["Movie"] | components["schemas"]["Show"])[];
+                };
+            };
+            /** @description Something went wrong */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    setFavorite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetFavoriteRequest"];
             };
         };
         responses: {

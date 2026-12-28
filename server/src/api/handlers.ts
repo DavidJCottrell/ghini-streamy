@@ -117,6 +117,11 @@ export function createHandlers(services: Services): Handlers {
       library.setWatched(signedIn.user.id, params.id, body.watched);
       return ok;
     },
+    listFavorites: (_, { signedIn }) => library.favorites(signedIn.user.id),
+    setFavorite: ({ params, body }, { signedIn }) => {
+      library.setFavorite(signedIn.user.id, params.id, body.favorite);
+      return ok;
+    },
 
     // Playback
     startPlayback: ({ body }, { signedIn }) => playbacks.start(signedIn.user, body),

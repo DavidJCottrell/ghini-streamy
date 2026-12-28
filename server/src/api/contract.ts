@@ -257,6 +257,25 @@ export const contract = {
     body: S.SetWatchedRequest,
     response: S.Ok,
   }),
+  listFavorites: op({
+    method: 'GET',
+    path: '/favorites',
+    tag: 'Library',
+    access: 'user',
+    summary: 'Your favorite films and shows, the latest one you added first',
+    response: Type.Array(Type.Union([S.Movie, S.Show])),
+  }),
+  setFavorite: op({
+    method: 'PUT',
+    path: '/titles/:id/favorite',
+    tag: 'Library',
+    access: 'user',
+    summary: 'Add a film or a whole show to your favorites, or take it out',
+    description: 'Episodes and seasons cannot be favorites. Each person has their own list.',
+    params: idParam,
+    body: S.SetFavoriteRequest,
+    response: S.Ok,
+  }),
 
   // Playback
   startPlayback: op({

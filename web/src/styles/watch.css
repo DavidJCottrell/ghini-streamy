@@ -386,7 +386,8 @@
     max-width: calc(720px + var(--side));
   }
 
-  .title-body > .button {
+  .title-body > .button,
+  .library > .button {
     align-self: flex-start;
     min-width: 200px;
   }

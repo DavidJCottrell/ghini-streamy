@@ -83,6 +83,7 @@ fun MovieScreen(id: String, onPlay: (id: String, startSeconds: Double?) -> Unit)
                             }
                         },
                     )
+                    FavoriteButton(id, movie.favorite, model::refresh)
                 }
             }
         }
@@ -110,16 +111,18 @@ fun ShowScreen(id: String, onPlay: (id: String, startSeconds: Double?) -> Unit) 
             startAt = next?.let { "season-${it.seasonNumber}/${it.id}" },
             backdrop = { show.backdrop },
             fallbackPoster = show.poster,
-            words = { if (it is Episode) EpisodeWords(show, it) },
+            words = { if (it is Episode) EpisodeWords(show, it, model::refresh) },
         )
     }
 }
 
 @Composable
-private fun EpisodeWords(show: ShowDetail, episode: Episode) {
+private fun EpisodeWords(show: ShowDetail, episode: Episode, onChanged: () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(Sizes.smallGap)) {
         FilmTitle(show.title)
         Text(show.facts(), color = Colors.secondaryText)
+        // Beside the show's own details, because it is the show that becomes a favorite and not the episode.
+        FavoriteButton(show.id, show.favorite, onChanged)
         Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
             Text("${episode.episodeNumber}. ${episode.title}", style = Type.strong)
             val state = episode.watchState
@@ -133,6 +136,23 @@ private fun EpisodeWords(show: ShowDetail, episode: Episode) {
         }
         Synopsis(episode.overview, lines = 2)
     }
+}
+
+/** Nothing at all when [favorite] is null, which is what a server without favorites leads to. */
+@Composable
+private fun FavoriteButton(id: String, favorite: Boolean?, onChanged: () -> Unit) {
+    if (favorite == null) return
+    val api = services.api
+    val scope = rememberCoroutineScope()
+    PillButton(
+        if (favorite) "Remove from favorites" else "Add to favorites",
+        onClick = {
+            scope.launch {
+                runCatching { api.setFavorite(id, !favorite) }
+                onChanged()
+            }
+        },
+    )
 }
 
 @Composable
