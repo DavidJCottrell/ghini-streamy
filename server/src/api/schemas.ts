@@ -44,6 +44,17 @@ export const TvAppInfo = Type.Object(
   { title: 'TvAppInfo' },
 );
 
+export const Away = Type.Object(
+  {
+    url: Nullable(
+      Type.String({
+        description: 'What to open away from home. Null when the server has no Tailscale address.',
+      }),
+    ),
+  },
+  { title: 'Away' },
+);
+
 export const User = Type.Object(
   {
     id: Id('User id'),

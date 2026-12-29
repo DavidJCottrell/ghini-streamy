@@ -1,6 +1,7 @@
 import { statfs } from 'node:fs/promises';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { SignedIn } from '../accounts.js';
+import { awayUrl } from '../away.js';
 import { toResult } from '../library/inbox.js';
 import type { MediaInfo } from '../media/probe.js';
 import { formatReport } from '../media/report.js';
@@ -64,6 +65,7 @@ export function createHandlers(services: Services): Handlers {
       const newest = await tvApp.newest();
       return { build: newest?.build ?? null, bytes: newest?.bytes ?? null };
     },
+    getAway: () => ({ url: awayUrl(services.config.port) }),
     setup: async ({ body }, { request, setCookie }) => {
       const user = await accounts.setup(body);
       setCookie(accounts.addDevice(user.id, 'web', deviceName(request)));

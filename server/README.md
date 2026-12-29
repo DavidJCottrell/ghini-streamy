@@ -84,6 +84,35 @@ Then open `http://<server address>:8787` and create the first account.
 | `UPDATES_DIR` | none | Where `update.sh` says what it found. Set by `setup.sh`. |
 | `GITHUB_TOKEN` | none | Only needed to get the TV app from a private repository |
 
+### Away from home
+
+The server is reached over [Tailscale](https://tailscale.com), a private network, so nothing is opened on the router
+and nothing is public. On the server:
+
+```sh
+curl -fsSL https://tailscale.com/install.sh | sh
+sudo tailscale up
+```
+
+Sign in with the link it prints. Then, in [Tailscale's admin console](https://login.tailscale.com/admin/machines),
+open the menu beside the server and choose "Disable key expiry", or it has to be signed in again every six months.
+Settings in the web app and on the TV then show the address, which looks like `http://100.101.102.103:8787`.
+
+Install Tailscale on each phone, laptop or TV that will be used away from home, and switch it on. On a TV, install
+our app too and type just the number.
+
+**Friends and family** make their own free Tailscale account. In the admin console, choose "Share" beside the server
+and send them the invite link, then make them an account in GhiniStreamy. Before sharing, open "Access controls" and
+replace the rule that lets everything reach everything with these two, so that people you share with can only reach
+GhiniStreamy:
+
+```json
+"grants": [
+  { "src": ["autogroup:member"], "dst": ["*"], "ip": ["*"] },
+  { "src": ["autogroup:shared"], "dst": ["*"], "ip": ["tcp:8787"] }
+]
+```
+
 ### How files should be named
 
 Most common names work. These always do:

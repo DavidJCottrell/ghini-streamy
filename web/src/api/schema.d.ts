@@ -41,6 +41,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/away": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The address to use away from home, with Tailscale switched on */
+        get: operations["getAway"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/setup": {
         parameters: {
             query?: never;
@@ -914,6 +931,10 @@ export interface components {
             medium: string;
             large: string;
         };
+        /** Away */
+        Away: {
+            url: string | null;
+        };
         /** Capabilities */
         Capabilities: {
             /** @description File types the player opens directly, such as `mp4`, `mkv`, `webm`, `ts` */
@@ -1739,6 +1760,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TvAppInfo"];
+                };
+            };
+            /** @description Something went wrong */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getAway: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Away"];
                 };
             };
             /** @description Something went wrong */

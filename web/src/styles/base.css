@@ -668,3 +668,10 @@ option {
     opacity: 0.6;
   }
 }
+
+.away-address {
+  font-size: 22px;
+  font-weight: 300;
+  overflow-wrap: anywhere;
+  user-select: all;
+}

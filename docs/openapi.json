@@ -73,6 +73,46 @@
         }
       }
     },
+    "/api/v1/away": {
+      "get": {
+        "operationId": "getAway",
+        "tags": [
+          "Accounts"
+        ],
+        "summary": "The address to use away from home, with Tailscale switched on",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Away"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/setup": {
       "post": {
         "operationId": "setup",
@@ -3153,6 +3193,26 @@
         },
         "title": "Artwork",
         "description": "Paths on this server, needing the same sign-in as the API. Posters are about 342, 500 and 780 pixels wide, and backdrops 300, 780 and 1280. Photos and stills have fewer sizes, so `medium` and `large` can be the same."
+      },
+      "Away": {
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "properties": {
+          "url": {
+            "anyOf": [
+              {
+                "type": "string",
+                "description": "What to open away from home. Null when the server has no Tailscale address."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "Away"
       },
       "Capabilities": {
         "type": "object",

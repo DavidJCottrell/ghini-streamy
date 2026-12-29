@@ -98,6 +98,13 @@ class Api(
 
     suspend fun swipeMatches(roundId: String): List<Movie> = send("GET", "swipe/rounds", roundId, "matches")
 
+    /** Null when there is no address, or the server is too old to say. */
+    suspend fun awayUrl(): HttpUrl? = try {
+        send<Away>("GET", "away").url?.toHttpUrlOrNull()
+    } catch (error: ApiException) {
+        if (error.status == 404) null else throw error
+    }
+
     suspend fun setWatched(id: String, watched: Boolean) {
         send<JsonElement>("PUT", "items", id, "watched", body = encode(SetWatchedRequest(watched)))
     }

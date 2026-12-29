@@ -34,6 +34,8 @@ to the server.
 Each person has their own account, and progress belongs to the account. For a "who's watching?" screen on a
 shared TV, pair once for each person and keep both tokens. A `401` means the token no longer works, so pair again.
 
+**Away from home.** `GET /away` gives the address to open with Tailscale switched on, or null.
+
 ## Browsing
 
 | Screen | Request |

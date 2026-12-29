@@ -14,6 +14,7 @@ export const keys = {
   matches: (id: string) => ['swipe', 'matches', id] as const,
   devices: ['devices'] as const,
   users: ['users'] as const,
+  away: ['away'] as const,
   download: (id: string) => ['download', id] as const,
   admin: ['admin'] as const,
   status: ['admin', 'status'] as const,
@@ -182,6 +183,11 @@ export const warningsQuery = (id: string, moments: boolean) =>
       ),
     refetchInterval: ({ state }) => (state.data?.state === 'unavailable' ? 15_000 : false),
   });
+
+export const awayQuery = queryOptions({
+  queryKey: keys.away,
+  queryFn: ({ signal }) => unwrap(client.GET('/api/v1/away', { signal })),
+});
 
 export const settingsQuery = queryOptions({
   queryKey: keys.settings,
