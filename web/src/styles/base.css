@@ -324,8 +324,8 @@ summary {
   inset: auto 0 0;
   height: var(--tab-bar);
   padding: 34px 20px 0;
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: flex;
+  justify-content: space-between;
   align-items: start;
   background: linear-gradient(#0c0c0e00, #0c0c0ef2 45%);
   pointer-events: none;
@@ -565,6 +565,17 @@ option {
   padding: 12px 0 8px;
 }
 
+.commands {
+  margin: 12px 0 0;
+  padding: 16px;
+  border-radius: 12px;
+  background: var(--button);
+  font-size: var(--size-small);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
 .list li {
   display: flex;
   align-items: center;
@@ -644,26 +655,6 @@ option {
   color: #ffffff40;
 }
 
-.away-address {
-  font-size: 22px;
-  font-weight: 300;
-  overflow-wrap: anywhere;
-  user-select: all;
-}
-
-.qr-code {
-  align-self: center;
-  width: min(100%, 240px);
-  background: var(--text);
-  fill: var(--background);
-}
-
-.secret {
-  color: var(--text);
-  overflow-wrap: anywhere;
-  user-select: all;
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -676,4 +667,11 @@ option {
     border-color: var(--text);
     opacity: 0.6;
   }
+}
+
+.away-address {
+  font-size: 22px;
+  font-weight: 300;
+  overflow-wrap: anywhere;
+  user-select: all;
 }

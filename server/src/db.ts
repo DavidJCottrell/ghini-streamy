@@ -138,9 +138,20 @@ const migrations = [
   );
   `,
   `
-  -- For the codes a phone shows, which signing in away from home needs.
-  ALTER TABLE users ADD COLUMN phone_secret TEXT;
-  ALTER TABLE users ADD COLUMN phone_step INTEGER NOT NULL DEFAULT 0;
+  CREATE TABLE favorites (
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    title_id TEXT NOT NULL REFERENCES titles(id) ON DELETE CASCADE,
+    added_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, title_id)
+  );
+  `,
+  `
+  -- What each person wants to be warned about, by its number on DoesTheDogDie.com.
+  CREATE TABLE triggers (
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    topic_id INTEGER NOT NULL,
+    PRIMARY KEY (user_id, topic_id)
+  );
   `,
 ];
 

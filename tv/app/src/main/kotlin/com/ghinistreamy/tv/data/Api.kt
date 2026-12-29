@@ -93,8 +93,39 @@ class Api(
 
     suspend fun search(text: String): SearchResults = send("GET", "search", query = mapOf("q" to text))
 
+    /** Newest first. */
+    suspend fun swipeRounds(): List<SwipeRound> = send("GET", "swipe/rounds")
+
+    suspend fun swipeMatches(roundId: String): List<Movie> = send("GET", "swipe/rounds", roundId, "matches")
+
+    /** Null when there is no address, or the server is too old to say. */
+    suspend fun awayUrl(): HttpUrl? = try {
+        send<Away>("GET", "away").url?.toHttpUrlOrNull()
+    } catch (error: ApiException) {
+        if (error.status == 404) null else throw error
+    }
+
     suspend fun setWatched(id: String, watched: Boolean) {
         send<JsonElement>("PUT", "items", id, "watched", body = encode(SetWatchedRequest(watched)))
+    }
+
+    /** This person's own list, the latest added first. Null when the server is too old to keep one. */
+    suspend fun favorites(): List<Title>? = try {
+        send<List<Title>>("GET", "favorites")
+    } catch (error: ApiException) {
+        if (error.status == 404) null else throw error
+    }
+
+    /** For a film or a whole show. */
+    suspend fun setFavorite(id: String, favorite: Boolean) {
+        send<JsonElement>("PUT", "titles", id, "favorite", body = encode(SetFavoriteRequest(favorite)))
+    }
+
+    /** For only what this person chose to be warned about. A server too old for warnings has none switched on. */
+    suspend fun warnings(titleId: String): TitleWarnings = try {
+        send("GET", "titles", titleId, "warnings", query = mapOf("moments" to "true"))
+    } catch (error: ApiException) {
+        if (error.status == 404) TitleWarnings(state = "off", warnings = emptyList()) else throw error
     }
 
     suspend fun startPlayback(request: StartPlaybackRequest): Playback =

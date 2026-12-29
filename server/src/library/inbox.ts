@@ -56,6 +56,11 @@ export class Inbox {
     );
   }
 
+  /** True while a file is being moved into the library. */
+  get busy(): boolean {
+    return [...this.entries.values()].some(({ status }) => status === 'filing');
+  }
+
   /** Looks at the folder once. Runs by itself every few seconds. */
   async check(): Promise<void> {
     const root = this.config.inboxDir;

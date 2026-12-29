@@ -9,10 +9,13 @@ import com.ghinistreamy.tv.data.Session
 import com.ghinistreamy.tv.data.User
 import com.ghinistreamy.tv.data.createHttpClient
 import com.ghinistreamy.tv.data.parseServerAddress
+import com.ghinistreamy.tv.ui.screens.allMatches
 import kotlinx.coroutines.runBlocking
 import okhttp3.Request
+import okhttp3.mockwebserver.Dispatcher
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
+import okhttp3.mockwebserver.RecordedRequest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -58,6 +61,47 @@ class ApiTest {
         val request = server.takeRequest()
         assertEquals("/api/v1/home", request.path)
         assertEquals("Bearer secret-token", request.getHeader("Authorization"))
+    }
+
+    @Test
+    fun `matches from every round are listed once, newest round first`() = runBlocking {
+        val film = { id: String -> """{"kind":"movie","id":"$id","title":"Film $id"}""" }
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest) = when (request.path) {
+                "/api/v1/swipe/rounds" -> MockResponse().setBody(
+                    """[{"id":"new","matchCount":2},{"id":"none","matchCount":0},{"id":"old","matchCount":2}]""",
+                )
+                "/api/v1/swipe/rounds/new/matches" -> MockResponse().setBody("[${film("a")},${film("b")}]")
+                "/api/v1/swipe/rounds/old/matches" -> MockResponse().setBody("[${film("b")},${film("c")}]")
+                else -> MockResponse().setResponseCode(404)
+            }
+        }
+        assertEquals(listOf("a", "b", "c"), api.allMatches().map { it.id })
+    }
+
+    @Test
+    fun `favorites mix films and shows, and an older server has none`() = runBlocking {
+        server.enqueue(
+            MockResponse().setBody(
+                """[{"kind":"show","id":"s1","title":"A Show","seasonCount":1,"episodeCount":2,"watchedCount":0},
+                    {"kind":"movie","id":"m1","title":"A Film"}]""",
+            ),
+        )
+        assertEquals(listOf("s1", "m1"), api.favorites()?.map { it.id })
+        assertEquals("/api/v1/favorites", server.takeRequest().path)
+
+        server.enqueue(MockResponse().setResponseCode(404).setBody("""{"error":{"code":"not_found","message":"Nothing."}}"""))
+        assertNull(api.favorites())
+    }
+
+    @Test
+    fun `warnings are off on an older server, but a failure is never mistaken for that`() = runBlocking {
+        server.enqueue(MockResponse().setResponseCode(404))
+        assertEquals("off", api.warnings("m1").state)
+        assertEquals("/api/v1/titles/m1/warnings?moments=true", server.takeRequest().path)
+
+        server.enqueue(MockResponse().setResponseCode(500))
+        assertEquals(500, runCatching { api.warnings("m1") }.exceptionOrNull().let { (it as ApiException).status })
     }
 
     @Test

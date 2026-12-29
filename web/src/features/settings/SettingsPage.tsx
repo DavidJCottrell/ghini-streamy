@@ -7,6 +7,8 @@ import { AwaySection } from './AwaySection';
 import { DevicesSection } from './DevicesSection';
 import { LibrarySection } from './LibrarySection';
 import { PeopleSection } from './PeopleSection';
+import { UpdatesSection } from './UpdatesSection';
+import { WarningsSection } from './WarningsSection';
 import { YouSection } from './YouSection';
 
 export function SettingsPage() {
@@ -30,10 +32,12 @@ export function SettingsPage() {
       </div>
       {signOut.error && <p role="alert">{errorMessage(signOut.error)}</p>}
       <YouSection />
-      <AwaySection />
+      <WarningsSection />
       <DevicesSection />
+      <AwaySection />
       {me.isAdmin && <PeopleSection />}
       {me.isAdmin && <LibrarySection />}
+      {me.isAdmin && <UpdatesSection />}
       <Link className="text-button" to={links.about}>
         About GhiniStreamy
       </Link>

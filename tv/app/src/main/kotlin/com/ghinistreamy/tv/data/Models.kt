@@ -30,6 +30,10 @@ data class ServerInfo(
 @Serializable
 data class TvAppInfo(val build: Int?)
 
+/** What to open away from home. No address when the server is not on a Tailscale network. */
+@Serializable
+data class Away(val url: String?)
+
 @Serializable
 data class User(
     val id: String,
@@ -179,6 +183,8 @@ data class MovieDetail(
     val tagline: String? = null,
     val cast: List<CastMember>,
     val directors: List<String>,
+    /** Null when the server is too old to keep favorites. */
+    val favorite: Boolean? = null,
     val files: List<MediaFile>,
 )
 
@@ -203,6 +209,8 @@ data class ShowDetail(
     val overview: String? = null,
     val cast: List<CastMember>,
     val directors: List<String>,
+    /** Null when the server is too old to keep favorites. */
+    val favorite: Boolean? = null,
     val seasons: List<Season>,
     val nextEpisode: Episode? = null,
 )
@@ -229,6 +237,10 @@ data class SearchResults(
     val shows: List<Show>,
     val episodes: List<Episode>,
 )
+
+/** A set of films that people swipe on together. */
+@Serializable
+data class SwipeRound(val id: String, val matchCount: Int)
 
 @Serializable
 data class Home(
@@ -294,3 +306,42 @@ data class PlaybackProgressRequest(val positionSeconds: Double, val paused: Bool
 
 @Serializable
 data class SetWatchedRequest(val watched: Boolean)
+
+@Serializable
+data class SetFavoriteRequest(val favorite: Boolean)
+
+/** `off`, `ready`, `unlisted` or `unavailable`. Anything else must be treated as not checked. */
+@Serializable
+data class TitleWarnings(val state: String, val message: String? = null, val warnings: List<Warning>)
+
+/** [answer] is `yes`, `unclear`, `unknown` or `no`. Only `no` means that people voted no. */
+@Serializable
+data class Warning(
+    val topicId: Int,
+    val name: String,
+    val answer: String,
+    val yesVotes: Int,
+    val noVotes: Int,
+    /** When it happens. Null when that could not be looked up. */
+    val moments: List<Moment>? = null,
+    /** What else people wrote, the most helpful first. */
+    val comments: List<WarningComment>? = null,
+)
+
+@Serializable
+data class Moment(
+    val seasonNumber: Int? = null,
+    val episodeNumber: Int? = null,
+    val seconds: Int? = null,
+    val untilSeconds: Int? = null,
+    val cue: String? = null,
+    val comment: String? = null,
+)
+
+@Serializable
+data class WarningComment(
+    val text: String,
+    val saysNo: Boolean = false,
+    val seasonNumber: Int? = null,
+    val episodeNumber: Int? = null,
+)

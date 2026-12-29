@@ -1,7 +1,6 @@
 import { mkdirSync, readdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import { Accounts } from './accounts.js';
-import { AwayAccess } from './away.js';
 import type { Config } from './config.js';
 import { Database } from './db.js';
 import { Events } from './events.js';
@@ -12,17 +11,18 @@ import { Library } from './library/library.js';
 import { Scanner } from './library/scanner.js';
 import { ArtworkCache } from './metadata/artwork.js';
 import { Tmdb } from './metadata/tmdb.js';
+import { ContentWarnings } from './metadata/warnings.js';
 import { Downloads } from './playback/downloads.js';
 import { chooseEncoder } from './playback/encoder.js';
 import { Playbacks } from './playback/playbacks.js';
 import { Subtitles } from './playback/subtitles.js';
 import { Swiping } from './swipe.js';
 import { TvApp } from './tv-app.js';
+import { Updates } from './updates.js';
 import { errorText, type Logger } from './util.js';
 
 const BACKUPS_KEPT = 7;
 const TV_APP_CHECK_MINUTES = 30;
-const AWAY_CHECK_MINUTES = 5;
 
 /** All the parts of the server, connected together. */
 export class Services {
@@ -30,6 +30,7 @@ export class Services {
   readonly events = new Events();
   readonly accounts: Accounts;
   readonly tmdb: Tmdb;
+  readonly warnings: ContentWarnings;
   readonly artwork: ArtworkCache;
   readonly library: Library;
   readonly catalogue: Catalogue;
@@ -41,7 +42,7 @@ export class Services {
   readonly downloads: Downloads;
   readonly swiping: Swiping;
   readonly tvApp: TvApp;
-  readonly away: AwayAccess;
+  readonly updates: Updates;
   private readonly timers: NodeJS.Timeout[] = [];
 
   constructor(
@@ -51,6 +52,7 @@ export class Services {
     this.db = new Database(path.join(config.dataDir, 'ghini-streamy.db'));
     this.accounts = new Accounts(this.db);
     this.tmdb = new Tmdb(config, this.db);
+    this.warnings = new ContentWarnings(config, this.db, log);
     this.artwork = new ArtworkCache(config);
     this.library = new Library(this.db);
     this.catalogue = new Catalogue(this.db, this.tmdb, log);
@@ -62,21 +64,23 @@ export class Services {
     this.downloads = new Downloads(config, this.library, () => this.playbacks.encoder, log);
     this.swiping = new Swiping(this.db, this.accounts, this.library, this.events);
     this.tvApp = new TvApp(config, log);
-    this.away = new AwayAccess(config, log);
+    const working = () => this.playbacks.busy || this.downloads.busy || this.inbox.busy;
+    this.updates = new Updates(config, this.db, working, log);
   }
 
   /** Begins the work that goes on in the background. */
   async start(): Promise<void> {
+    await this.updates.start();
     await this.playbacks.cleanUp();
     this.playbacks.encoder = await chooseEncoder(this.config, this.log);
     this.log.info({ encoder: this.playbacks.encoder }, 'Chose how to convert video');
 
     await this.downloads.cleanUp();
     this.every(60, () => this.downloads.cleanUp());
+    void this.warnings.cleanUp();
+    this.every(24 * 60, () => this.warnings.cleanUp());
     this.backUp();
     this.every(24 * 60, () => this.backUp());
-    void this.away.check();
-    this.every(AWAY_CHECK_MINUTES, () => this.away.check());
     void this.tvApp.check();
     this.every(TV_APP_CHECK_MINUTES, () => this.tvApp.check());
     void this.scan();
@@ -93,6 +97,7 @@ export class Services {
     this.inbox.close();
     await this.downloads.close();
     await this.playbacks.close();
+    await this.updates.close();
     this.db.close();
   }
 

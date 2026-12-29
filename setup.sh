@@ -3,7 +3,6 @@
 #
 #   sudo bash setup.sh           set up or update, only ever reading the film drive
 #   sudo bash setup.sh --inbox   also allow writing to the films, so the Inbox can file new ones
-#   sudo bash setup.sh --away    also allow watching away from home. This stays on until --no-away.
 #
 #   sudo bash setup.sh --films /srv/films   use a folder on this laptop, from now on
 #   sudo bash setup.sh --films drive        go back to a film drive, from now on
@@ -11,11 +10,16 @@
 # It never formats, erases or repairs a drive, and never copies or deletes films.
 set -euo pipefail
 
+# Raised together with the number in Dockerfile, when a new version of the server needs this to be run again.
+SETUP=1
+
 REPOSITORY=https://raw.githubusercontent.com/DavidJCottrell/ghini-streamy/main
 IMAGE=ghcr.io/davidjcottrell/ghini-streamy:latest
 APP=/opt/ghini-streamy
 DATA=/srv/ghini-streamy
 MEDIA=/mnt/media
+# What update.sh found, for the server to read but not to change.
+UPDATES=/var/lib/ghini-streamy/updates
 MARK='# GhiniStreamy films'
 
 say() { printf '\n\033[1m%s\033[0m\n' "$*"; }
@@ -47,8 +51,6 @@ EOF
   apt-get update -q
   apt-get install -y -q docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
 }
-
-home_address() { ip -4 route get 1.1.1.1 | sed -n 's/.* src \([0-9.]*\).*/\1/p'; }
 
 set_level() { { echo "$2" >"$1"; } 2>/dev/null; }
 
@@ -188,22 +190,48 @@ disconnect_drive() {
   fi
 }
 
-# Lists "size path" for every film, leaving out the hidden folders that Windows, Macs and Linux add.
-list_files() {
-  (cd "$1" && find . \( -iname 'System Volume Information' -o -iname '?RECYCLE.BIN' -o -name '.Trash*' \
-    -o -name '.Spotlight-V100' -o -name '.fseventsd' -o -name '.TemporaryItems' -o -name 'lost+found' \) -prune \
-    -o -type f -printf '%s %P\n' | LC_ALL=C sort)
+# Lists "size/path" for every video and its subtitles, leaving out anything hidden, as the server does.
+list_films() {
+  (cd "$1" && find . \( -name '.?*' -o -iname '?RECYCLE.BIN' -o -iname 'System Volume Information' \
+    -o -name 'lost+found' \) -prune -o -type f -regextype posix-extended \
+    -iregex '.*\.(mkv|mp4|m4v|mov|avi|webm|ts|m2ts|mts|mpe?g|wmv|flv|ogv|vob|divx|srt|vtt|ass|ssa)' \
+    -printf '%s/%P\n' | LC_ALL=C sort)
+}
+
+# Finds which folder of the drive was copied, by looking for the one with the most files in the copy. It
+# prints nothing when that is the whole drive, and fails when no file matches.
+copied_part() {
+  local originals=$1 copies=$2
+  LC_ALL=C awk '
+    NR == FNR { copied[$0] = 1; next }
+    {
+      size = substr($0, 1, index($0, "/") - 1)
+      rest = substr($0, index($0, "/") + 1)
+      part = ""
+      while (1) {
+        if ((size "/" rest) in copied) score[part]++
+        slash = index(rest, "/")
+        if (!slash) break
+        part = part substr(rest, 1, slash)
+        rest = substr(rest, slash + 1)
+      }
+    }
+    END {
+      for (part in score) if (score[part] > most) { most = score[part]; best = part }
+      if (!most) exit 1
+      print best
+    }' <(printf '%s\n' "$copies") <(printf '%s\n' "$originals")
 }
 
 # Checks a folder on the laptop before anything changes, so a problem leaves the server running as it was.
 check_folder() {
-  local folder=$1 access=$2 uid=$3 person=$4 originals copies missing closed
+  local folder=$1 access=$2 uid=$3 person=$4 originals copies part expected missing closed others answer
   [[ $folder =~ ^/[A-Za-z0-9/_.-]+$ ]] ||
     fail 'the folder must start with / and use only letters, numbers, dots, dashes and underscores.'
   case $folder/ in "$MEDIA"/* | /media/* | /run/media/*) fail "$folder is on a separate drive, not on this laptop." ;; esac
   [ -d "$folder" ] || fail "there is no folder called $folder."
-  copies=$(list_files "$folder") || fail "some of $folder could not be read."
-  [ -n "$copies" ] || fail "$folder is empty. Copy your films into it first."
+  copies=$(list_films "$folder") || fail "some of $folder could not be read."
+  [ -n "$copies" ] || fail "there are no videos in $folder. Copy your films into it first."
 
   closed=$(cd / && sudo -u "#$uid" find "$folder" \( ! -readable -o -type d ! -executable \) -print -quit 2>&1) || true
   [ -z "$closed" ] ||
@@ -215,20 +243,41 @@ check_folder() {
   # Only while moving from the drive. Later on, the folder and the drive are free to differ.
   if ! grep -qF "$MARK" /etc/fstab; then return; fi
   mountpoint -q "$MEDIA" || fail 'the film drive is not connected, so the copy cannot be checked. Plug it in and restart the laptop.'
-  say 'Checking that every file on the film drive was copied'
-  originals=$(list_files "$MEDIA") || fail 'some of the film drive could not be read.'
-  missing=$(LC_ALL=C comm -23 <(printf '%s\n' "$originals") <(printf '%s\n' "$copies") | sed '/^$/d')
+  say 'Checking that every film on the drive was copied'
+  originals=$(list_films "$MEDIA") || fail 'some of the film drive could not be read.'
+  part=$(copied_part "$originals" "$copies") ||
+    fail "nothing in $folder matches the film drive. Nothing was changed. Check that this is the right folder."
+  # Everything in that part of the drive, with its name shortened to match the copy.
+  expected=$(LC_ALL=C part="$part" awk '{
+      path = substr($0, index($0, "/") + 1)
+      if (index(path, ENVIRON["part"]) == 1)
+        print substr($0, 1, index($0, "/")) substr(path, length(ENVIRON["part"]) + 1)
+    }' <<<"$originals" | LC_ALL=C sort)
+  missing=$(LC_ALL=C comm -23 <(printf '%s\n' "$expected") <(printf '%s\n' "$copies"))
   if [ -n "$missing" ]; then
     echo 'These are missing from the copy, or are a different size:'
-    sed -n '1,10s/^[0-9]* /  /p' <<<"$missing"
+    sed -n '1,10s|^[0-9]*/|  |p' <<<"$missing"
     fail "still to copy: $(wc -l <<<"$missing"). Nothing was changed. Run the copy again, then this."
   fi
-  echo "Nothing is missing. Files checked: $(wc -l <<<"$originals")."
+  echo "Nothing is missing. Videos and subtitles checked: $(wc -l <<<"$expected")."
+
+  others=$(($(wc -l <<<"$originals") - $(wc -l <<<"$expected")))
+  if [ "$others" -gt 0 ]; then
+    echo "The drive has $others more outside its \"${part%/}\" folder, which this copy does not include:"
+    part="$part" awk '{
+        path = substr($0, index($0, "/") + 1)
+        if (index(path, ENVIRON["part"]) != 1 && shown++ < 10) print "  " path
+      }' <<<"$originals"
+    read -rp 'Carry on without them? Type y or n: ' answer
+    [[ $answer =~ ^[Yy] ]] || fail 'nothing was changed.'
+  fi
 }
 
 # Lets GhiniStreamy see the home folder and plugged-in drives, so its settings can offer folders from them.
 share_places() {
-  local home=$1 person=$2 names volumes private
+  local home=$1 person=$2 films=$3 names volumes private also=''
+  # The films can be inside the home folder too. This stops them from being added a second time.
+  case $films/ in "$home"/*) also=/places/home${films#"$home"} ;; esac
   names='Home=/places/home,'
   volumes="      - {type: bind, source: \"$home\", target: /places/home, read_only: true}"$'\n'
   # Nobody keeps films where programs keep keys and saved passwords, so GhiniStreamy sees those as empty.
@@ -244,20 +293,73 @@ share_places() {
 # Written by setup.sh each time it runs.
 services:
   ghini-streamy:
+    # The version that was last installed, which update.sh changes once it has downloaded a newer one.
+    image: ghini-streamy:current
+    pull_policy: never
     environment:
+      UPDATES_DIR: /updates
       MEDIA_PLACES: "$names"
+      MEDIA_ALSO_AT: "$also"
     volumes:
+      - {type: bind, source: $UPDATES, target: /updates, read_only: true}
 $volumes
 EOF
 }
 
+# Fetches the newest version before anything is stopped, so a problem leaves the server running as it was.
+fetch_server() {
+  local needs
+  say 'Downloading the newest version of GhiniStreamy'
+  docker pull --quiet "$IMAGE" >/dev/null ||
+    fail 'it could not be downloaded. Check the internet connection and run this again.'
+  needs=$(docker image inspect --format '{{index .Config.Labels "com.ghinistreamy.setup"}}' "$IMAGE")
+  if [ "${needs:-0}" -lt "$SETUP" ]; then
+    fail 'the newest version is still being built. Nothing was changed. Run this again in ten minutes.'
+  elif [ "$needs" -gt "$SETUP" ]; then
+    fail 'this copy of setup.sh is old. Nothing was changed. Download it again, then run it.'
+  fi
+}
+
+# Looks for a new version every few minutes. Turning it off is a setting in the app.
+update_by_itself() {
+  cat >/etc/systemd/system/ghini-streamy-update.service <<EOF
+[Unit]
+Description=Update GhiniStreamy when nobody is watching
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+Environment=HOME=/root
+ExecStart=/bin/bash $APP/update.sh
+EOF
+  cat >/etc/systemd/system/ghini-streamy-update.timer <<'EOF'
+[Unit]
+Description=Look for a new version of GhiniStreamy
+
+[Timer]
+OnBootSec=1min
+OnUnitInactiveSec=5min
+
+[Install]
+WantedBy=timers.target
+EOF
+  systemctl daemon-reload
+  systemctl enable --quiet ghini-streamy-update.timer
+  systemctl restart ghini-streamy-update.timer
+  # The timer counts from the last look, so there has to be a first one.
+  systemctl start --no-block ghini-streamy-update.service
+}
+
 start_server() {
-  local films=$1 access=$2 uid=$3 gid=$4 home=$5 away=$6 inbox=''
+  local films=$1 access=$2 uid=$3 gid=$4 home=$5 inbox=''
   if [ "$access" = rw ]; then inbox=/media/Inbox; fi
   say 'Starting GhiniStreamy'
-  mkdir -p "$APP" "$DATA"
+  mkdir -p "$APP" "$DATA" "$UPDATES"
   chown "$uid:$gid" "$DATA"
   curl -fsSL "$REPOSITORY/compose.yaml" -o "$APP/compose.yaml"
+  curl -fsSL "$REPOSITORY/update.sh" -o "$APP/update.sh"
+  echo "$SETUP" >"$APP/setup-number"
   cat >"$APP/.env" <<EOF
 MEDIA_FOLDER=$films
 DATA_FOLDER=$DATA
@@ -267,13 +369,11 @@ PGID=$gid
 RENDER_GID=$(getent group render | cut -d: -f3)
 TZ=$(timedatectl show --property=Timezone --value)
 EOF
-  if [ "$away" = yes ]; then
-    printf 'COMPOSE_PROFILES=away\nAWAY_DIR=/data/away\nTRUST_PROXY=true\n' >>"$APP/.env"
-    install -d -o "$uid" -g "$gid" "$DATA/away"
-  fi
-  share_places "$home" "$(id -nu "$uid")"
-  docker compose --project-directory "$APP" pull --quiet
-  docker compose --project-directory "$APP" up --detach --remove-orphans ghini-streamy
+  share_places "$home" "$(id -nu "$uid")" "$films"
+  # This replaces anything an automatic update was in the middle of, or had given up on.
+  rm -f "$UPDATES"/{updating,failed,status.json}
+  docker tag "$IMAGE" ghini-streamy:current
+  docker compose --project-directory "$APP" up --detach --remove-orphans
 
   for _ in $(seq 60); do
     if curl -fs http://localhost:8787/api/v1/server >/dev/null; then return; fi
@@ -281,84 +381,6 @@ EOF
   done
   docker compose --project-directory "$APP" logs --tail 30
   fail 'GhiniStreamy did not start. The lines above say why.'
-}
-
-# Lets the internet in through Caddy. A certificate is only given out after Let's Encrypt has reached this
-# laptop from outside, so getting the first one also proves that the router is set up.
-open_door() {
-  local url='' first=yes
-  if [ -d "$DATA/caddy/caddy/certificates" ]; then first=no; fi
-  for _ in $(seq 30); do
-    url=$(sed -n 's/^\(https:[^ ]*\) {$/\1/p' "$DATA/away/Caddyfile" 2>/dev/null) || url=''
-    if [ -n "$url" ]; then break; fi
-    sleep 1
-  done
-  if [ -z "$url" ]; then
-    echo 'Your internet address could not be found, so watching away from home is not ready. Run this again later.'
-    return
-  fi
-
-  if [ "$first" = yes ]; then
-    say 'Now your router needs two changes'
-    echo "  1. Always give this laptop the address $(home_address)"
-    echo "  2. Forward port 443 (TCP, sometimes called HTTPS) to $(home_address), port 443"
-    read -rp 'Press Enter when both are done. ' _ || true
-  fi
-
-  say 'Checking that the internet can reach this laptop. This can take two minutes.'
-  docker compose --project-directory "$APP" up --detach caddy
-  for _ in $(seq 40); do
-    if curl -fs --max-time 5 --connect-to '::127.0.0.1:443' "$url/api/v1/server" >/dev/null; then
-      update_caddy_weekly
-      say 'Away from home, open this, including the https part:'
-      echo "  $url"
-      echo '  First, at home, open Settings in GhiniStreamy and set up the code from your phone.'
-      return
-    fi
-    sleep 3
-  done
-  docker compose --project-directory "$APP" logs --tail 10 caddy
-  # Trying again and again would use up the few attempts that Let's Encrypt allows.
-  if [ "$first" = yes ]; then docker compose --project-directory "$APP" stop caddy; fi
-  say 'The internet could not reach this laptop. Everything still works at home.'
-  echo '  - Check both router changes, then run this again.'
-  echo "  - Find the internet address on your router's own page. If it is not ${url#https://}, your broadband"
-  echo '    provider shares addresses between homes, and this cannot work without asking them.'
-}
-
-# Caddy is the part that strangers can reach, so it gets its security fixes without anyone asking.
-update_caddy_weekly() {
-  cat >/etc/systemd/system/ghini-streamy-caddy.service <<EOF
-[Unit]
-Description=Update Caddy for GhiniStreamy
-After=docker.service network-online.target
-Wants=network-online.target
-
-[Service]
-Type=oneshot
-ExecStart=/usr/bin/docker compose --project-directory $APP pull --quiet caddy
-ExecStart=/usr/bin/docker compose --project-directory $APP up --detach caddy
-EOF
-  cat >/etc/systemd/system/ghini-streamy-caddy.timer <<'EOF'
-[Unit]
-Description=Update Caddy for GhiniStreamy every week
-
-[Timer]
-OnCalendar=Mon 05:00
-Persistent=true
-
-[Install]
-WantedBy=timers.target
-EOF
-  systemctl daemon-reload
-  systemctl enable --now --quiet ghini-streamy-caddy.timer
-}
-
-close_door() {
-  if [ ! -f /etc/systemd/system/ghini-streamy-caddy.timer ]; then return; fi
-  systemctl disable --now --quiet ghini-streamy-caddy.timer
-  rm /etc/systemd/system/ghini-streamy-caddy.timer /etc/systemd/system/ghini-streamy-caddy.service
-  systemctl daemon-reload
 }
 
 check_formats() {
@@ -369,19 +391,16 @@ check_formats() {
 }
 
 main() {
-  local access=ro films='' away=no person uid gid home
-  if grep -qsx 'COMPOSE_PROFILES=away' "$APP/.env"; then away=yes; fi
+  local access=ro films='' person uid gid home
   while [ $# -gt 0 ]; do
     case $1 in
       --inbox) access=rw ;;
-      --away) away=yes ;;
-      --no-away) away=no ;;
       --films)
         films=${2:-}
         [ -n "$films" ] || fail 'say which folder, for example: --films /srv/films'
         shift
         ;;
-      *) fail "\"$1\" is not an option. Use --inbox, --films, --away, --no-away or nothing." ;;
+      *) fail "\"$1\" is not an option. Use --inbox, --films or nothing." ;;
     esac
     shift
   done
@@ -400,16 +419,21 @@ main() {
   if [ "$films" != "$MEDIA" ]; then check_folder "$films" "$access" "$uid" "$person"; fi
 
   install_docker
+  fetch_server
   stay_awake
+  # An automatic update holds this until it has finished.
+  exec 9>/run/ghini-streamy-update.lock
+  flock 9
   # Stopped first, so nothing is using the drive while it is connected again.
   if [ -f "$APP/compose.yaml" ]; then docker compose --project-directory "$APP" down; fi
   if [ "$films" = "$MEDIA" ]; then connect_drive "$access" "$uid" "$gid"; else disconnect_drive; fi
-  start_server "$films" "$access" "$uid" "$gid" "$home" "$away"
-  if [ "$away" = yes ]; then open_door; else close_door; fi
+  start_server "$films" "$access" "$uid" "$gid" "$home"
+  flock --unlock 9
+  update_by_itself
   if [ ! -f "$home/format-report.json" ]; then check_formats "$films" "$uid" "$gid" "$home"; fi
 
   say 'All done. On a phone or computer at home, open:'
-  echo "  http://$(home_address):8787"
+  echo "  http://$(ip -4 route get 1.1.1.1 | sed -n 's/.* src \([0-9.]*\).*/\1/p'):8787"
 }
 
 # Sourcing this file, as the test does, only defines the functions.

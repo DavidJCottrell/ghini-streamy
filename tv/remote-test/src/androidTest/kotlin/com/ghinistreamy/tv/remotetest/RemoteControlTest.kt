@@ -12,6 +12,7 @@ import androidx.test.uiautomator.Until
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
@@ -30,9 +31,8 @@ class RemoteControlTest {
     private val pictures = File(instrumentation.targetContext.getExternalFilesDir(null), "pictures").apply { mkdirs() }
     private var pictureCount = 0
     private val server = "http://10.0.2.2:8787/api/v1"
-    private val token by lazy {
-        call("POST", "/auth/login", """{"username":"alex","password":"demo-password","client":"tv"}""").getString("token")
-    }
+    private val alex by lazy { signIn("alex") }
+    private val sam by lazy { signIn("sam") }
 
     @Test
     fun fromFirstLaunchToWatching() {
@@ -43,6 +43,9 @@ class RemoteControlTest {
             "watching a converted film" to { watchFormat("Maple", finds = "Maple Street Runners") },
             "watching a repackaged film" to { watchFormat("Below", finds = "Below the Ice") },
             "looking around" to ::lookAround,
+            "keeping favorites" to ::keepFavorites,
+            "being warned" to ::beWarned,
+            "choosing a film matched on" to ::chooseTogether,
             "asking who is watching" to ::askWhoIsWatching,
         ).mapNotNull { (name, step) -> problemWith(name, step) }
         assertEquals(emptyList<String>(), problems)
@@ -79,7 +82,7 @@ class RemoteControlTest {
     }
 
     private fun approve(code: String) {
-        call("POST", "/auth/pairing/approve", """{"code":"$code"}""", token)
+        call("POST", "/auth/pairing/approve", """{"code":"$code"}""", alex.token)
     }
 
     private fun browseHome() {
@@ -97,7 +100,7 @@ class RemoteControlTest {
         chooseTab("Search")
         search("Lantern", finds = "The Lantern Keeper")
         // Holding OK shows the film's page.
-        device.executeShellCommand("input keyevent --longpress KEYCODE_DPAD_CENTER")
+        holdOk()
         see(By.text("Play"))
         settle()
         picture("film")
@@ -161,7 +164,156 @@ class RemoteControlTest {
         press(KeyEvent.KEYCODE_BACK)
         chooseTab("Settings")
         see(By.textContains("not endorsed or certified by TMDB"))
+        see(By.textContains("connected to server 0."))
         picture("settings")
+    }
+
+    private fun keepFavorites() {
+        val nothing = By.text("Films and shows you add to your favorites appear here.")
+        val add = "Add to favorites"
+        val remove = "Remove from favorites"
+        chooseTab("Favorites")
+        see(nothing)
+        picture("favorites-empty")
+
+        chooseTab("Search")
+        search("Orbit", finds = "Orbit of Two")
+        holdOk()
+        see(By.text(add))
+        focusOn(add)
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        see(By.text(remove))
+        settle()
+        picture("film-favorite")
+        press(KeyEvent.KEYCODE_BACK)
+
+        chooseTab("Shows")
+        settle()
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        see(By.text(add))
+        settle()
+        goUpTo(add)
+        picture("show-favorite-button")
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        see(By.text(remove))
+        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        assertEquals("Down did not go back to the episodes", false, isFocused(remove))
+        press(KeyEvent.KEYCODE_BACK)
+
+        chooseTab("Favorites")
+        see(By.desc("Orbit of Two"))
+        settle()
+        picture("favorites")
+        val sams = callForList("/favorites", sam.token)
+        assertEquals("Someone else's favorites changed", 0, sams.length())
+
+        // The latest added comes first, so that is the show. Taking both out must leave something highlighted.
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        see(By.text(remove))
+        goUpTo(remove)
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        see(By.text(add))
+        press(KeyEvent.KEYCODE_BACK)
+        see(By.focused(true).hasDescendant(By.desc("Orbit of Two")))
+        holdOk()
+        see(By.text(remove))
+        focusOn(remove)
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        see(By.text(add))
+        press(KeyEvent.KEYCODE_BACK)
+        see(nothing)
+        assertTrue("The tab is not highlighted", isFocused("Favorites"))
+    }
+
+    private fun beWarned() {
+        chooseTab("Shows")
+        settle()
+        holdOk()
+        see(By.text("Episodes"))
+        settle()
+        picture("show-about")
+        assertEquals("It warns someone who chose nothing", false, device.hasObject(By.textContains("DoesTheDogDie")))
+
+        // Dogs, clowns, flashing lights and spiders, chosen as they would be on a phone.
+        call("PUT", "/triggers", """{"topicIds":[153,201,202,203]}""", alex.token)
+        launch()
+        see(By.text("Keep watching"))
+        chooseTab("Shows")
+        settle()
+        holdOk()
+        see(By.text("A dog dies"))
+        settle()
+        picture("show-about-warnings")
+        focusOn("Episodes")
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        see(By.textStartsWith("A dog dies · "))
+        settle()
+        picture("show-warnings")
+        press(KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_BACK)
+
+        chooseTab("Search")
+        search("Lantern", finds = "The Lantern Keeper")
+        holdOk()
+        see(By.text("A dog dies"))
+        settle()
+        picture("film-warnings")
+        focusOn("Content warnings")
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        see(By.text("Around 42:10. Just before: The storm starts"))
+        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        see(By.textContains("Heard but not seen"))
+        picture("all-warnings")
+        // Past both times, to the most helpful comment.
+        press(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN)
+        see(By.textContains("about forty two minutes in"))
+        settle()
+        picture("all-warnings-comments")
+        launch()
+        see(By.text("Keep watching"))
+        chooseTab("Search")
+        search("Below", finds = "Below the Ice")
+        holdOk()
+        see(By.text("Not known. Nobody has voted."))
+        settle()
+        picture("film-warnings-unknown")
+        call("PUT", "/triggers", """{"topicIds":[]}""", alex.token)
+    }
+
+    private fun chooseTogether() {
+        chooseTab("Together")
+        see(By.text("Films you both swipe right on appear here."))
+        picture("together-empty")
+
+        swipeTogether(onlyAlexLikes = "Orbit of Two", matchedLast = "The Lantern Keeper")
+        chooseTab("Home")
+        chooseTab("Together")
+        see(By.text("The Lantern Keeper"))
+        settle()
+        picture("together")
+        assertEquals("It shows a film that only one person liked", false, device.hasObject(By.desc("Orbit of Two")))
+        press(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_DOWN)
+        settle()
+        picture("together-next-row")
+
+        press(KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_CENTER)
+        playsFor(1)
+        leavePlayer()
+        // A thumbnail's spoken name is read as something inside it, not as part of the highlighted thing itself.
+        see(By.focused(true).hasDescendant(By.desc("The Lantern Keeper")))
+    }
+
+    /** Both people swipe through every film, as they would on their phones. */
+    private fun swipeTogether(onlyAlexLikes: String, matchedLast: String) {
+        val round = call(
+            "POST", "/swipe/rounds", """{"participantIds":["${alex.id}","${sam.id}"]}""", alex.token,
+        ).getString("id")
+        val cards = call("GET", "/swipe/rounds/$round/cards?limit=50", token = alex.token).getJSONArray("cards")
+        val films = (0 until cards.length()).map(cards::getJSONObject).sortedBy { it.getString("title") == matchedLast }
+        for (film in films) {
+            val vote = "/swipe/rounds/$round/votes/${film.getString("id")}"
+            call("PUT", vote, """{"like":true}""", alex.token)
+            call("PUT", vote, """{"like":${film.getString("title") != onlyAlexLikes}}""", sam.token)
+        }
     }
 
     private fun askWhoIsWatching() {
@@ -243,6 +395,10 @@ class RemoteControlTest {
         assertNotNull("Nothing is highlighted after ${KeyEvent.keyCodeToString(it)}", see(By.focused(true)))
     }
 
+    private fun holdOk() {
+        device.executeShellCommand("input keyevent --longpress KEYCODE_DPAD_CENTER")
+    }
+
     private fun type(text: String) {
         device.executeShellCommand("input text ${text.replace(" ", "%s")}")
         Thread.sleep(500)
@@ -266,7 +422,8 @@ class RemoteControlTest {
     /** Moves right, then left, until the words are highlighted. */
     private fun focusOn(words: String) {
         for (key in listOf(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_LEFT)) {
-            repeat(6) {
+            // One more look than there are steps, to see where the last step went.
+            repeat(longestRow) {
                 if (isFocused(words)) return
                 press(key)
                 // What the test can read lags a little behind the screen.
@@ -274,6 +431,12 @@ class RemoteControlTest {
             }
         }
         throw AssertionError("Could not highlight \"$words\"")
+    }
+
+    /** From the episodes up to the show's own buttons, and then along to the one wanted. */
+    private fun goUpTo(button: String) {
+        repeat(6) { if (!isFocused(button) && !isFocused("About")) press(KeyEvent.KEYCODE_DPAD_UP) }
+        focusOn(button)
     }
 
     /** Down shows the controls if they have hidden themselves, then goes from the time line to the buttons. */
@@ -341,18 +504,33 @@ class RemoteControlTest {
         device.takeScreenshot(File(pictures, "%02d-%s.png".format(++pictureCount, name)))
     }
 
-    private fun call(method: String, path: String, body: String, token: String? = null): JSONObject {
+    private class Person(val id: String, val token: String)
+
+    private fun signIn(username: String): Person {
+        val answer = call("POST", "/auth/login", """{"username":"$username","password":"demo-password","client":"tv"}""")
+        return Person(answer.getJSONObject("user").getString("id"), answer.getString("token"))
+    }
+
+    private fun call(method: String, path: String, body: String? = null, token: String? = null) =
+        JSONObject(request(method, path, body, token))
+
+    private fun callForList(path: String, token: String) = JSONArray(request("GET", path, null, token))
+
+    private fun request(method: String, path: String, body: String?, token: String?): String {
         val connection = URL(server + path).openConnection() as HttpURLConnection
         connection.requestMethod = method
-        connection.doOutput = true
-        connection.setRequestProperty("Content-Type", "application/json")
         if (token != null) connection.setRequestProperty("Authorization", "Bearer $token")
-        connection.outputStream.use { it.write(body.toByteArray()) }
-        return JSONObject(connection.inputStream.bufferedReader().readText())
+        if (body != null) {
+            connection.doOutput = true
+            connection.setRequestProperty("Content-Type", "application/json")
+            connection.outputStream.use { it.write(body.toByteArray()) }
+        }
+        return connection.inputStream.bufferedReader().readText()
     }
 
     private companion object {
         val playerButtons = listOf("Pause", "Play", "Sound", "Subtitles", "Next episode", "Playback details")
-        val tabs = listOf("Home", "Films", "Shows", "Search", "Settings")
+        val tabs = listOf("Home", "Films", "Shows", "Favorites", "Together", "Search", "Settings")
+        val longestRow = maxOf(tabs.size, playerButtons.size)
     }
 }

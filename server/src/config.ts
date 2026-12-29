@@ -9,6 +9,8 @@ export interface Config {
   mediaDirs: string[];
   /** What people call the first of those, when its path means nothing to them. */
   mediaName: string | null;
+  /** Where the first of those also appears inside `places`, so that it is not added twice. */
+  mediaAlsoAt: string | null;
   /** The only places an admin can add more folders from, in the app's settings. */
   places: { name: string; path: string }[];
   /** Folder watched for new files, or null when the Inbox is switched off. */
@@ -19,19 +21,20 @@ export interface Config {
   tmdbToken: string | null;
   tmdbUrl: string;
   tmdbImageUrl: string;
+  /** Overrides the DoesTheDogDie.com key saved in the app's settings. */
+  warningsKey: string | null;
+  warningsUrl: string;
   ffmpeg: string;
   ffprobe: string;
   videoEncoder: 'auto' | 'software' | 'vaapi';
   vaapiDevice: string;
-  /** Set when a proxy on this machine, such as Caddy, passes requests on. */
+  /** Set when a proxy on this machine, such as Tailscale Serve, passes requests on. */
   trustProxy: boolean;
-  /** Where to leave Caddy its settings, or null when watching away from home is switched off. */
-  awayDir: string | null;
-  /** Answers with a line such as "ip=203.0.113.7", the address this home has on the internet. */
-  awayLookupUrl: string;
   scanIntervalMinutes: number;
   /** GitHub's description of the newest TV app, or null to never look for one. */
   tvAppReleaseUrl: string | null;
+  /** Where update.sh leaves its notes, or null when the server does not update by itself. */
+  updatesDir: string | null;
   /** Only needed to read releases from a private repository. */
   githubToken: string | null;
   /** How long an Inbox file must stay unchanged before it counts as fully copied. */
@@ -53,7 +56,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     throw new Error(`VIDEO_ENCODER must be auto, software or vaapi, not "${videoEncoder}"`);
   }
   const inbox = text('INBOX_DIR');
-  const away = text('AWAY_DIR');
   const tvAppReleaseUrl =
     text('TV_APP_RELEASE_URL') ?? 'https://api.github.com/repos/DavidJCottrell/ghini-streamy/releases/latest';
 
@@ -67,6 +69,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
       .filter(Boolean)
       .map((dir) => path.resolve(dir)),
     mediaName: text('MEDIA_NAME'),
+    mediaAlsoAt: text('MEDIA_ALSO_AT'),
     places: (text('MEDIA_PLACES') ?? '')
       .split(',')
       .filter((place) => place.trim())
@@ -81,15 +84,16 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     tmdbToken: text('TMDB_TOKEN'),
     tmdbUrl: text('TMDB_URL') ?? 'https://api.themoviedb.org/3',
     tmdbImageUrl: text('TMDB_IMAGE_URL') ?? 'https://image.tmdb.org/t/p',
+    warningsKey: text('DTDD_KEY'),
+    warningsUrl: text('DTDD_URL') ?? 'https://www.doesthedogdie.com/api/v3',
     ffmpeg: text('FFMPEG_PATH') ?? 'ffmpeg',
     ffprobe: text('FFPROBE_PATH') ?? 'ffprobe',
     videoEncoder,
     vaapiDevice: text('VAAPI_DEVICE') ?? '/dev/dri/renderD128',
     trustProxy: text('TRUST_PROXY') === 'true',
-    awayDir: away && path.resolve(away),
-    awayLookupUrl: text('AWAY_LOOKUP_URL') ?? 'https://1.1.1.1/cdn-cgi/trace',
     scanIntervalMinutes: number('SCAN_INTERVAL_MINUTES', 15),
     tvAppReleaseUrl: tvAppReleaseUrl === 'off' ? null : tvAppReleaseUrl,
+    updatesDir: text('UPDATES_DIR'),
     githubToken: text('GITHUB_TOKEN'),
     inboxSettleSeconds: number('INBOX_SETTLE_SECONDS', 30),
     logLevel: text('LOG_LEVEL') ?? 'info',

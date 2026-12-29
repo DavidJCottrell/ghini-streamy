@@ -257,9 +257,11 @@ export class Catalogue {
     );
   }
 
-  /** Joins two entries for the same title, keeping everyone's progress. */
+  /** Joins two entries for the same title, keeping everyone's progress and favorites. */
   private merge(from: string, into: string): void {
     this.moveItem(from, into);
+    // Any left behind, because both were favorites, go when the title does.
+    this.db.run('UPDATE OR IGNORE favorites SET title_id = ? WHERE title_id = ?', [into, from]);
     const episodes = this.db.all<{ id: string; season: number; number: number }>(
       'SELECT id, season, number FROM episodes WHERE show_id = ?',
       [from],

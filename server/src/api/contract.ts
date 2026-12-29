@@ -15,8 +15,6 @@ export interface Operation {
   summary: string;
   description?: string;
   access: Access;
-  /** Refused when the request comes from the internet. Checked before signing in. */
-  homeOnly?: true;
   params?: TSchema;
   query?: TSchema;
   body?: TSchema;
@@ -46,18 +44,24 @@ export const contract = {
     path: '/tv-app',
     tag: 'TV app',
     access: 'public',
-    homeOnly: true,
     summary: 'The newest version of the TV app, which TVs update themselves to',
     description:
       'Download it from `/api/v1/tv-app/{build}.apk`. Neither needs a sign-in, so an update can fix signing in.',
     response: S.TvAppInfo,
+  }),
+  getAway: op({
+    method: 'GET',
+    path: '/away',
+    tag: 'Accounts',
+    access: 'user',
+    summary: 'The address to use away from home, with Tailscale switched on',
+    response: S.Away,
   }),
   setup: op({
     method: 'POST',
     path: '/setup',
     tag: 'Accounts',
     access: 'public',
-    homeOnly: true,
     summary: 'Create the first account, which is an admin, and sign in on the web',
     description: 'Only works once. Afterwards it answers 409 `already_set_up`.',
     body: S.SetupRequest,
@@ -123,41 +127,11 @@ export const contract = {
     params: idParam,
     response: S.Ok,
   }),
-  getAway: op({
-    method: 'GET',
-    path: '/auth/away',
-    tag: 'Accounts',
-    access: 'user',
-    summary: 'How to watch away from home, and whether you are ready to',
-    response: S.Away,
-  }),
-  startPhoneCode: op({
-    method: 'POST',
-    path: '/auth/phone-code',
-    tag: 'Accounts',
-    access: 'user',
-    homeOnly: true,
-    summary: 'Begin setting up the codes your phone shows',
-    description: 'Nothing changes until a code is confirmed. Setting up again replaces the old phone.',
-    body: Type.Object({ password: Type.String({ maxLength: 200 }) }),
-    response: S.PhoneCodeStart,
-  }),
-  confirmPhoneCode: op({
-    method: 'POST',
-    path: '/auth/phone-code/confirm',
-    tag: 'Accounts',
-    access: 'user',
-    homeOnly: true,
-    summary: 'Finish setting up, with a code from the phone',
-    body: Type.Object({ code: Type.String({ maxLength: 12 }) }),
-    response: S.Ok,
-  }),
   startPairing: op({
     method: 'POST',
     path: '/auth/pairing',
     tag: 'Accounts',
     access: 'public',
-    homeOnly: true,
     summary: 'TV: get a code to show on screen',
     description:
       'Signing in on a TV without typing a password. The TV shows the code, the person enters it in the web app, and the TV polls until it is approved.',
@@ -169,7 +143,6 @@ export const contract = {
     path: '/auth/pairing/poll',
     tag: 'Accounts',
     access: 'public',
-    homeOnly: true,
     summary: 'TV: ask whether the code has been approved',
     body: Type.Object({ secret: Type.String({ maxLength: 100 }) }),
     response: S.PairingStatus,
@@ -291,6 +264,60 @@ export const contract = {
     params: idParam,
     body: S.SetWatchedRequest,
     response: S.Ok,
+  }),
+  listFavorites: op({
+    method: 'GET',
+    path: '/favorites',
+    tag: 'Library',
+    access: 'user',
+    summary: 'Your favorite films and shows, the latest one you added first',
+    response: Type.Array(Type.Union([S.Movie, S.Show])),
+  }),
+  setFavorite: op({
+    method: 'PUT',
+    path: '/titles/:id/favorite',
+    tag: 'Library',
+    access: 'user',
+    summary: 'Add a film or a whole show to your favorites, or take it out',
+    description: 'Episodes and seasons cannot be favorites. Each person has their own list.',
+    params: idParam,
+    body: S.SetFavoriteRequest,
+    response: S.Ok,
+  }),
+
+  // Content warnings
+  getTriggers: op({
+    method: 'GET',
+    path: '/triggers',
+    tag: 'Content warnings',
+    access: 'user',
+    summary: 'What you can be warned about, and what you chose. Nobody else can see your choices.',
+    response: S.Triggers,
+  }),
+  chooseTriggers: op({
+    method: 'PUT',
+    path: '/triggers',
+    tag: 'Content warnings',
+    access: 'user',
+    summary: 'Choose what to be warned about. An empty list switches the warnings off.',
+    body: S.ChooseTriggersRequest,
+    response: S.Ok,
+  }),
+  getWarnings: op({
+    method: 'GET',
+    path: '/titles/:id/warnings',
+    tag: 'Content warnings',
+    access: 'user',
+    summary: 'Warnings about a film or a whole show, for only what you chose',
+    description:
+      'Can take a few seconds the first time. Show "Powered by DoesTheDogDie.com" beside it. Anything but a `no` in a `ready` answer must never look safe.',
+    params: idParam,
+    query: Type.Object({
+      moments: Type.Optional(
+        Type.Boolean({ default: false, description: 'Also look up when it happens. Leave out for lists.' }),
+      ),
+    }),
+    response: S.TitleWarnings,
   }),
 
   // Playback
@@ -519,7 +546,6 @@ export const contract = {
     path: '/admin/folders',
     tag: 'Admin',
     access: 'admin',
-    homeOnly: true,
     summary: 'Look through the folders that could be added to the library',
     description: 'Leave out `path` for the places to start from. Nothing outside them can be seen.',
     query: Type.Object({ path: Type.Optional(FolderPath) }),
@@ -530,7 +556,6 @@ export const contract = {
     path: '/admin/media-folders',
     tag: 'Admin',
     access: 'admin',
-    homeOnly: true,
     summary: 'Add a folder of films or shows to the library',
     description: 'Answers straight away. Looking through the folder continues in the background.',
     body: Type.Object({ path: FolderPath }),
@@ -541,11 +566,28 @@ export const contract = {
     path: '/admin/media-folders',
     tag: 'Admin',
     access: 'admin',
-    homeOnly: true,
     summary: 'Stop using a folder that was added',
     description: 'Its files are not deleted. Progress is kept, and returns if the folder is added again.',
     query: Type.Object({ path: FolderPath }),
     response: S.Ok,
+  }),
+  getUpdates: op({
+    method: 'GET',
+    path: '/admin/updates',
+    tag: 'Admin',
+    access: 'admin',
+    summary: 'Which version the server is, and whether it updates itself',
+    response: S.Updates,
+  }),
+  setUpdates: op({
+    method: 'PUT',
+    path: '/admin/updates',
+    tag: 'Admin',
+    access: 'admin',
+    summary: 'Turn automatic updates of the server on or off',
+    description: 'Answers 409 `updates_not_set_up` when setup.sh has not set them up.',
+    body: Type.Object({ automatic: Type.Boolean() }),
+    response: S.Updates,
   }),
   getFormatReport: op({
     method: 'GET',

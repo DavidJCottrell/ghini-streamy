@@ -23,6 +23,7 @@ class ContractTest {
             "ServerInfo" to ServerInfo.serializer(),
             "TvAppInfo" to TvAppInfo.serializer(),
             "User" to User.serializer(),
+            "Away" to Away.serializer(),
             "PairingStart" to PairingStart.serializer(),
             "PairingStatus" to PairingStatus.serializer(),
             "Artwork" to Artwork.serializer(),
@@ -41,9 +42,14 @@ class ContractTest {
             "MoviePage" to MoviePage.serializer(),
             "ShowPage" to ShowPage.serializer(),
             "SearchResults" to SearchResults.serializer(),
+            "SwipeRound" to SwipeRound.serializer(),
             "Home" to Home.serializer(),
             "SubtitleTrack" to SubtitleTrack.serializer(),
             "Playback" to Playback.serializer(),
+            "TitleWarnings" to TitleWarnings.serializer(),
+            "Warning" to Warning.serializer(),
+            "Moment" to Moment.serializer(),
+            "WarningComment" to WarningComment.serializer(),
         ).flatMap { (name, serializer) -> problemsReading(name, serializer) }
         assertEquals(emptyList<String>(), problems)
     }
@@ -55,6 +61,7 @@ class ContractTest {
             "StartPlaybackRequest" to StartPlaybackRequest.serializer(),
             "PlaybackProgressRequest" to PlaybackProgressRequest.serializer(),
             "SetWatchedRequest" to SetWatchedRequest.serializer(),
+            "SetFavoriteRequest" to SetFavoriteRequest.serializer(),
         ).flatMap { (name, serializer) ->
             val ours = serializer.descriptor.fields().map { it.first }.toSet()
             val schema = schemas[name]!!.jsonObject

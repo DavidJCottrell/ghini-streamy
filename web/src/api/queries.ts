@@ -19,6 +19,10 @@ export const keys = {
   admin: ['admin'] as const,
   status: ['admin', 'status'] as const,
   settings: ['admin', 'settings'] as const,
+  updates: ['admin', 'updates'] as const,
+  warnings: ['warnings'] as const,
+  triggers: ['warnings', 'triggers'] as const,
+  titleWarnings: ['warnings', 'title'] as const,
 };
 
 export type Kind = 'movie' | 'show';
@@ -52,6 +56,12 @@ export const meQuery = queryOptions({
 export const homeQuery = queryOptions({
   queryKey: [...keys.library, 'home'],
   queryFn: ({ signal }) => unwrap(client.GET('/api/v1/home', { signal })),
+});
+
+/** The signed-in person's own list, the latest added first. */
+export const favoritesQuery = queryOptions({
+  queryKey: [...keys.library, 'favorites'],
+  queryFn: ({ signal }) => unwrap(client.GET('/api/v1/favorites', { signal })),
 });
 
 const nextOffset = <Page extends { total: number; items: unknown[] }>(last: Page, pages: Page[]) => {
@@ -157,14 +167,36 @@ export const devicesQuery = queryOptions({
   queryFn: ({ signal }) => unwrap(client.GET('/api/v1/auth/devices', { signal })),
 });
 
+/** What the signed-in person can be warned about, and what they chose. */
+export const triggersQuery = queryOptions({
+  queryKey: keys.triggers,
+  queryFn: ({ signal }) => unwrap(client.GET('/api/v1/triggers', { signal })),
+});
+
+/** `moments` also looks up when things happen, which takes the server longer. */
+export const warningsQuery = (id: string, moments: boolean) =>
+  queryOptions({
+    queryKey: [...keys.titleWarnings, id, moments],
+    queryFn: ({ signal }) =>
+      unwrap(
+        client.GET('/api/v1/titles/{id}/warnings', { params: { path: { id }, query: { moments } }, signal }),
+      ),
+    refetchInterval: ({ state }) => (state.data?.state === 'unavailable' ? 15_000 : false),
+  });
+
 export const awayQuery = queryOptions({
   queryKey: keys.away,
-  queryFn: ({ signal }) => unwrap(client.GET('/api/v1/auth/away', { signal })),
+  queryFn: ({ signal }) => unwrap(client.GET('/api/v1/away', { signal })),
 });
 
 export const settingsQuery = queryOptions({
   queryKey: keys.settings,
   queryFn: ({ signal }) => unwrap(client.GET('/api/v1/admin/settings', { signal })),
+});
+
+export const updatesQuery = queryOptions({
+  queryKey: keys.updates,
+  queryFn: ({ signal }) => unwrap(client.GET('/api/v1/admin/updates', { signal })),
 });
 
 export const foldersQuery = (path?: string) =>

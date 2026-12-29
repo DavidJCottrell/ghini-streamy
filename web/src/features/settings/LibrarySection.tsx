@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
 import { Link } from 'react-router';
 import { client, unwrap } from '../../api/client';
-import { awayQuery, keys, settingsQuery, statusQuery } from '../../api/queries';
+import { keys, settingsQuery, statusQuery } from '../../api/queries';
 import type { ServerStatus } from '../../api/types';
 import { links } from '../../app/links';
 import { fileSize, plural } from '../../lib/format';
@@ -22,8 +22,6 @@ export function LibrarySection() {
 function Status() {
   const queryClient = useQueryClient();
   const status = useQuery(statusQuery);
-  // Folders can only be changed at home. The server refuses it from anywhere else.
-  const atHome = useQuery(awayQuery).data?.atHome ?? false;
   const scan = useMutation({
     mutationFn: () => unwrap(client.POST('/api/v1/admin/scan')),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: keys.status }),
@@ -41,14 +39,12 @@ function Status() {
       </p>
       <ul className="list">
         {mediaFolders.map((folder) => (
-          <FolderRow key={folder.path} folder={folder} canRemove={atHome && folder.removable} />
+          <FolderRow key={folder.path} folder={folder} />
         ))}
       </ul>
-      {atHome && (
-        <Link className="text-button" to={links.folders()}>
-          Add a folder
-        </Link>
-      )}
+      <Link className="text-button" to={links.folders()}>
+        Add a folder
+      </Link>
       {progress.running ? (
         <p role="status">
           Looking through your files: {progress.filesDone} of {progress.filesTotal}
@@ -78,12 +74,7 @@ function Status() {
   );
 }
 
-interface FolderRowProps {
-  folder: ServerStatus['mediaFolders'][number];
-  canRemove: boolean;
-}
-
-function FolderRow({ folder, canRemove }: FolderRowProps) {
+function FolderRow({ folder }: { folder: ServerStatus['mediaFolders'][number] }) {
   const queryClient = useQueryClient();
   const [asking, setAsking] = useState(false);
   const remove = useMutation({
@@ -103,7 +94,7 @@ function FolderRow({ folder, canRemove }: FolderRowProps) {
         </span>
         {remove.error && <span role="alert">{errorMessage(remove.error)}</span>}
       </span>
-      {!canRemove ? null : asking ? (
+      {!folder.removable ? null : asking ? (
         <>
           <button type="button" className="text-button" onClick={() => setAsking(false)}>
             Keep

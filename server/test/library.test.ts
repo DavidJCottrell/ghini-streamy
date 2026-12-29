@@ -99,6 +99,27 @@ it('knows which episode is next', async () => {
   expect((await get('/shows')).items[0].watchedCount).toBe(5);
 });
 
+it('keeps separate favorites for each person', async () => {
+  const [film] = (await get('/movies')).items;
+  const [show] = (await get('/shows')).items;
+  const episode = (await get(`/shows/${show.id}`)).seasons[0].episodes[0];
+  const set = (id: string, favorite: boolean) =>
+    server.call('PUT', `/titles/${id}/favorite`, alex.token, { favorite });
+  const ids = async (who = alex) => (await get('/favorites', who)).map((title: { id: string }) => title.id);
+  expect(await ids()).toEqual([]);
+
+  for (const id of [film.id, show.id, film.id]) expect((await set(id, true)).status).toBe(200);
+  expect(await ids()).toEqual([show.id, film.id]);
+  expect(await get(`/movies/${film.id}`)).toMatchObject({ favorite: true });
+  expect(await get(`/shows/${show.id}`)).toMatchObject({ favorite: true });
+  expect(await ids(sam)).toEqual([]);
+  expect(await get(`/movies/${film.id}`, sam)).toMatchObject({ favorite: false });
+
+  expect((await set(episode.id, true)).status).toBe(404);
+  await set(show.id, false);
+  expect(await ids()).toEqual([film.id]);
+});
+
 it('keeps everything when the drive is unplugged', async () => {
   const before = (await get('/movies')).total;
   renameSync(server.library, `${server.library}-away`);
@@ -122,10 +143,12 @@ it('hides a removed film, and brings it back with its progress', async () => {
 
 it('joins two copies of a film once both are identified', async () => {
   const [{ id }] = (await get('/review')).titles;
+  await server.call('PUT', `/titles/${id}/favorite`, alex.token, { favorite: true });
   const corrected = await server.call('POST', `/titles/${id}/match`, alex.token, { tmdbId: 102 });
   const movie = await get(`/movies/${corrected.body.id}`);
   expect(movie).toMatchObject({ title: 'Orbit of Two', matched: true });
   expect(movie.files).toHaveLength(2);
+  expect(movie.favorite).toBe(true);
   // The correction must survive the next scan.
   await server.services.scanner.scan();
   expect((await get('/movies')).total).toBe(2);

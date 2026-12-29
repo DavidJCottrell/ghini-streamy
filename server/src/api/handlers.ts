@@ -1,6 +1,7 @@
 import { statfs } from 'node:fs/promises';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { SignedIn } from '../accounts.js';
+import { awayUrl } from '../away.js';
 import { toResult } from '../library/inbox.js';
 import type { MediaInfo } from '../media/probe.js';
 import { formatReport } from '../media/report.js';
@@ -15,8 +16,6 @@ export interface Context {
   request: FastifyRequest;
   reply: FastifyReply;
   setCookie: (token: string | null) => void;
-  /** True when the request came from the internet rather than the home network. */
-  away: boolean;
 }
 
 export type Handlers = {
@@ -43,12 +42,14 @@ export function createHandlers(services: Services): Handlers {
     db,
     config,
     tvApp,
-    away,
+    updates,
+    warnings,
   } = services;
   const settings = () => ({
     tmdbConfigured: tmdb.configured,
     language: tmdb.language,
     country: tmdb.country,
+    warningsConfigured: warnings.configured,
   });
   const deviceName = (request: FastifyRequest) => describeBrowser(request.headers['user-agent'] ?? '');
 
@@ -64,13 +65,14 @@ export function createHandlers(services: Services): Handlers {
       const newest = await tvApp.newest();
       return { build: newest?.build ?? null, bytes: newest?.bytes ?? null };
     },
+    getAway: () => ({ url: awayUrl(services.config.port) }),
     setup: async ({ body }, { request, setCookie }) => {
       const user = await accounts.setup(body);
       setCookie(accounts.addDevice(user.id, 'web', deviceName(request)));
       return { user, token: null };
     },
-    login: async ({ body }, { request, setCookie, away }) => {
-      const user = await accounts.login({ ...body, address: request.ip, away });
+    login: async ({ body }, { request, setCookie }) => {
+      const user = await accounts.login(body.username, body.password, request.ip);
       const token = accounts.addDevice(user.id, body.client, body.deviceName ?? deviceName(request));
       if (body.client === 'tv') return { user, token };
       setCookie(token);
@@ -90,16 +92,6 @@ export function createHandlers(services: Services): Handlers {
     listDevices: (_, { signedIn }) => accounts.devices(signedIn),
     removeDevice: ({ params }, { signedIn }) => {
       accounts.removeDevice(signedIn.user.id, params.id);
-      return ok;
-    },
-    getAway: (_, { signedIn, away: isAway }) => ({
-      url: away.url,
-      phoneCodeOn: accounts.phoneCodeOn(signedIn.user.id),
-      atHome: !isAway,
-    }),
-    startPhoneCode: ({ body }, { signedIn }) => accounts.startPhoneCode(signedIn.user, body.password),
-    confirmPhoneCode: ({ body }, { signedIn }) => {
-      accounts.confirmPhoneCode(signedIn.user, body.code);
       return ok;
     },
     startPairing: ({ body }, { request }) => accounts.startPairing(body.deviceName, request.ip),
@@ -130,6 +122,20 @@ export function createHandlers(services: Services): Handlers {
       library.setWatched(signedIn.user.id, params.id, body.watched);
       return ok;
     },
+    listFavorites: (_, { signedIn }) => library.favorites(signedIn.user.id),
+    setFavorite: ({ params, body }, { signedIn }) => {
+      library.setFavorite(signedIn.user.id, params.id, body.favorite);
+      return ok;
+    },
+
+    // Content warnings
+    getTriggers: (_, { signedIn }) => warnings.triggers(signedIn.user.id),
+    chooseTriggers: ({ body }, { signedIn }) => {
+      warnings.choose(signedIn.user.id, body.topicIds);
+      return ok;
+    },
+    getWarnings: ({ params, query }, { signedIn }) =>
+      warnings.forTitle(signedIn.user.id, params.id, query.moments ?? false),
 
     // Playback
     startPlayback: ({ body }, { signedIn }) => playbacks.start(signedIn.user, body),
@@ -212,12 +218,17 @@ export function createHandlers(services: Services): Handlers {
     },
     getSettings: settings,
     updateSettings: async ({ body }) => {
+      const { warningsKey, ...forTmdb } = body;
+      if (warningsKey !== undefined) await warnings.saveKey(warningsKey.trim());
+      if (Object.keys(forTmdb).length === 0) return settings();
       if (body.tmdbToken) await tmdb.checkToken(body.tmdbToken.trim());
-      tmdb.save(body);
+      tmdb.save(forTmdb);
       catalogue.forgetLookups();
       void services.scan();
       return settings();
     },
+    getUpdates: () => updates.status(),
+    setUpdates: ({ body }) => updates.setAutomatic(body.automatic),
     getFormatReport: () => {
       const rows = db.all<{ size: number; info: string }>(
         'SELECT size, info FROM files WHERE missing = 0 AND info IS NOT NULL',

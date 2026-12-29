@@ -8,11 +8,13 @@ export const links = {
   show: (id: string) => `/shows/${id}`,
   playFilm: (id: string) => `/watch/film/${id}`,
   playEpisode: (id: string) => `/watch/episode/${id}`,
+  favorites: '/favorites',
   swipe: '/swipe',
   newRound: '/swipe/new',
   together: '/together',
   settings: '/settings',
   folders: (path?: string | null) => `/settings/folders${path ? `?in=${encodeURIComponent(path)}` : ''}`,
+  warnings: '/settings/warnings',
   tv: '/tv',
   about: '/about',
 };

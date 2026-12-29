@@ -85,3 +85,12 @@ it('adds a folder, and keeps progress when it is removed and added again', async
   expect(await titles()).toHaveLength(2);
   expect((await get(`/movies/${film.id}`)).watchState.watched).toBe(true);
 });
+
+it('refuses the main folder when it can also be reached another way', async () => {
+  const main = path.join(place, 'Films');
+  const other = await startServer({ MEDIA_PLACES: `Videos=${place}`, MEDIA_ALSO_AT: main });
+  const { token } = await other.person('alex', true);
+  for (const folder of [main, path.join(main, 'Old'), place]) {
+    expect((await other.call('POST', '/admin/media-folders', token, { path: folder })).status).toBe(409);
+  }
+});

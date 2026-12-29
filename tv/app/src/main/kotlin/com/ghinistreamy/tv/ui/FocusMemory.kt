@@ -22,6 +22,12 @@ class FocusMemory(key: String?, private val takesFocus: Boolean = true) {
         internal set
     internal var waiting by mutableStateOf(takesFocus)
 
+    /** Highlights an item, for when whatever was highlighted elsewhere on the screen has gone. */
+    fun moveTo(key: String) {
+        this.key = key
+        waiting = takesFocus
+    }
+
     /** Call with everything that can be highlighted, in order. Goes to the first if the last one has gone. */
     fun startAmong(keys: List<String>) {
         if (key in keys) return

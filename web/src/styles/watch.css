@@ -169,6 +169,8 @@
 .thumbnail-picture {
   position: relative;
   display: block;
+  /* Older Safari does not stretch this inside a button, and with no width it gets no height either. */
+  width: 100%;
   aspect-ratio: 16 / 9;
   overflow: hidden;
   border-radius: var(--radius);
@@ -386,8 +388,138 @@
     max-width: calc(720px + var(--side));
   }
 
-  .title-body > .button {
+  .title-body > .button,
+  .library > .button {
     align-self: flex-start;
     min-width: 200px;
   }
+}
+
+/* Personal content warnings. White means look at this, and the calmer answers are quieter. */
+
+.warnings {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px 0;
+  border-block: 1px solid var(--line-faint);
+}
+
+.warnings ul {
+  display: grid;
+  gap: 14px;
+}
+
+.warning {
+  display: flex;
+  gap: 12px;
+}
+
+.warning > span:last-child {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.warning .icon {
+  margin-top: 2px;
+}
+
+.warning .secondary {
+  display: block;
+}
+
+.warning .warning-detail {
+  margin-top: 8px;
+}
+
+.warning-detail > * {
+  display: block;
+}
+
+.warning-detail q {
+  color: var(--text);
+  white-space: pre-line;
+}
+
+.warning-yes,
+.warning-yes .warning-name {
+  font-weight: 600;
+}
+
+.warning-yes .secondary {
+  font-weight: 400;
+}
+
+.warning-no {
+  color: var(--text-secondary);
+}
+
+.powered-by {
+  white-space: nowrap;
+  font-size: var(--size-smallest);
+  color: var(--text-secondary);
+}
+
+.card-warnings {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  max-width: 640px;
+}
+
+/* Most answers are instant, so this only appears for the slow ones. */
+.warnings-checking {
+  animation: appear 0.2s 0.5s both;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Choosing them */
+
+.triggers {
+  display: grid;
+}
+
+.trigger {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-height: 56px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line-faint);
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.trigger input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.trigger span {
+  flex: 1;
+}
+
+.trigger .icon {
+  visibility: hidden;
+}
+
+.trigger:has(:checked) {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.trigger:has(:checked) .icon {
+  visibility: visible;
+}
+
+.trigger:has(:focus-visible) {
+  outline: 3px solid var(--text);
+  outline-offset: 3px;
 }

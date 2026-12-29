@@ -89,7 +89,10 @@ export class MediaFolders {
   }
 
   private whyNot(folder: string): string | null {
-    for (const { path: used, name } of this.list()) {
+    const [main] = this.list();
+    const { mediaAlsoAt } = this.config;
+    const alias = main && mediaAlsoAt ? [{ ...main, path: mediaAlsoAt }] : [];
+    for (const { path: used, name } of [...this.list(), ...alias]) {
       if (used === folder) return 'This folder is already in your library.';
       if (isInside(folder, used)) return `This is already included, because it is inside ${name}.`;
       if (isInside(used, folder)) return `${name} is inside this folder. Remove that one first.`;

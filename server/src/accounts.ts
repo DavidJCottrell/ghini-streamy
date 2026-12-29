@@ -1,7 +1,6 @@
 import { createHash, randomBytes, randomInt, scrypt, timingSafeEqual } from 'node:crypto';
 import type { User } from './api/schemas.js';
 import type { Database } from './db.js';
-import { matchingStep, newSecret, setupLink } from './phone-code.js';
 import { AppError, newId, notFound, now } from './util.js';
 
 type Client = 'web' | 'tv';
@@ -13,10 +12,6 @@ interface UserRow {
   color: string;
   password_hash: string;
   is_admin: number;
-  /** Null until this person has set their phone up. */
-  phone_secret: string | null;
-  /** The moment of the last code used, so that no code works twice. */
-  phone_step: number;
 }
 
 interface Pairing {
@@ -25,15 +20,6 @@ interface Pairing {
   expiresAt: number;
   token: string | null;
   user: User | null;
-}
-
-interface Login {
-  username: string;
-  password: string;
-  phoneCode?: string;
-  address: string;
-  /** From the internet, which also needs a code from the person's phone. */
-  away: boolean;
 }
 
 export interface SignedIn {
@@ -98,11 +84,6 @@ class AttemptLimit {
 export class Accounts {
   private readonly pairings = new Map<string, Pairing>();
   private readonly loginLimit = new AttemptLimit(10, 15 * 60 * 1000);
-  /** Shared by everyone on the internet, so that using many addresses does not allow more guesses. */
-  private readonly awayLimit = new AttemptLimit(100, 15 * 60 * 1000);
-  private readonly phoneCodeLimit = new AttemptLimit(10, 15 * 60 * 1000);
-  /** Phones being set up, by person. */
-  private readonly newPhones = new Map<string, string>();
   private readonly codeLimit = new AttemptLimit(10, 15 * 60 * 1000);
   private readonly pairingLimit = new AttemptLimit(30, 15 * 60 * 1000);
   private readonly unknownUserHash = hashPassword(randomBytes(16).toString('hex'));
@@ -132,8 +113,7 @@ export class Accounts {
     return this.insert({ ...input, isAdmin: input.isAdmin ?? false, passwordHash });
   }
 
-  async login({ username, password, phoneCode, address, away }: Login): Promise<User> {
-    if (away) this.awayLimit.use('everyone');
+  async login(username: string, password: string, address: string): Promise<User> {
     const key = `${address} ${username.toLowerCase()}`;
     this.loginLimit.use(key);
     const row = this.db.get<UserRow>('SELECT * FROM users WHERE username = ?', [username]);
@@ -143,44 +123,7 @@ export class Accounts {
       throw new AppError(401, 'wrong_login', 'That username and password do not match.');
     }
     this.loginLimit.clear(key);
-    if (away) this.checkPhoneCode(row, phoneCode);
     return toUser(row);
-  }
-
-  private checkPhoneCode(row: UserRow, code: string | undefined): void {
-    if (!row.phone_secret) {
-      throw new AppError(
-        403,
-        'phone_code_not_set_up',
-        'Signing in away from home needs a code from your phone. Set that up in Settings when you are home.',
-      );
-    }
-    if (!code) throw new AppError(401, 'phone_code_needed', 'Type the 6-digit code from your phone.');
-    this.phoneCodeLimit.use(row.id);
-    const step = matchingStep(row.phone_secret, code, row.phone_step);
-    if (step === null) throw wrongPhoneCode();
-    this.phoneCodeLimit.clear(row.id);
-    this.db.run('UPDATE users SET phone_step = ? WHERE id = ?', [step, row.id]);
-  }
-
-  phoneCodeOn(userId: string): boolean {
-    return !!this.db.get('SELECT 1 FROM users WHERE id = ? AND phone_secret IS NOT NULL', [userId]);
-  }
-
-  async startPhoneCode(user: User, password: string) {
-    await this.checkPassword(user.id, password);
-    const secret = newSecret();
-    this.newPhones.set(user.id, secret);
-    return { secret, link: setupLink(secret, user.username) };
-  }
-
-  confirmPhoneCode(user: User, code: string): void {
-    const secret = this.newPhones.get(user.id);
-    if (!secret) throw new AppError(409, 'not_started', 'Start setting up your phone again.');
-    const step = matchingStep(secret, code, 0);
-    if (step === null) throw wrongPhoneCode();
-    this.newPhones.delete(user.id);
-    this.db.run('UPDATE users SET phone_secret = ?, phone_step = ? WHERE id = ?', [secret, step, user.id]);
   }
 
   /** Signs a device in and returns its token. Only a hash of the token is stored. */
@@ -214,22 +157,17 @@ export class Accounts {
 
   async changePassword(signedIn: SignedIn, current: string, next: string): Promise<void> {
     const { id } = signedIn.user;
-    await this.checkPassword(id, current);
+    this.loginLimit.use(id);
+    const row = this.db.get<UserRow>('SELECT * FROM users WHERE id = ?', [id]);
+    if (!row || !(await passwordMatches(current, row.password_hash))) {
+      throw new AppError(403, 'wrong_password', 'Your current password is not right.');
+    }
+    this.loginLimit.clear(id);
     const passwordHash = await hashPassword(next);
     this.db.transaction(() => {
       this.db.run('UPDATE users SET password_hash = ? WHERE id = ?', [passwordHash, id]);
       this.db.run('DELETE FROM devices WHERE user_id = ? AND id <> ?', [id, signedIn.deviceId]);
     });
-  }
-
-  /** Asks a signed-in person for their password again, before a change that matters. */
-  private async checkPassword(id: string, password: string): Promise<void> {
-    this.loginLimit.use(id);
-    const row = this.db.get<UserRow>('SELECT * FROM users WHERE id = ?', [id]);
-    if (!row || !(await passwordMatches(password, row.password_hash))) {
-      throw new AppError(403, 'wrong_password', 'Your current password is not right.');
-    }
-    this.loginLimit.clear(id);
   }
 
   update(userId: string, changes: { displayName?: string; color?: string }): User {
@@ -330,9 +268,6 @@ export class Accounts {
     return this.find([id])[0]!;
   }
 }
-
-const wrongPhoneCode = () =>
-  new AppError(401, 'wrong_phone_code', 'That code is not right. Wait for the next one and try again.');
 
 const toUser = (row: UserRow): User => ({
   id: row.id,

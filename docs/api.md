@@ -34,14 +34,7 @@ to the server.
 Each person has their own account, and progress belongs to the account. For a "who's watching?" screen on a
 shared TV, pair once for each person and keep both tokens. A `401` means the token no longer works, so pair again.
 
-**Away from home.** A request that came from the internet needs a third thing to sign in:
-
-1. `POST /auth/login` answers `phone_code_needed`. Ask for the code the person's phone shows.
-2. Send the same request again with `phoneCode`.
-
-`phone_code_not_set_up` means the person has to do that first, at home, with `POST /auth/phone-code` and then
-`/auth/phone-code/confirm`. `GET /auth/away` says whether they have, and which address to use away from home. Setup,
-TV pairing and TV updates answer `home_only` from the internet.
+**Away from home.** `GET /away` gives the address to open with Tailscale switched on, or null.
 
 ## Browsing
 
@@ -52,12 +45,30 @@ TV pairing and TV updates answer `home_only` from the internet.
 | Film page | `GET /movies/{id}` |
 | Show page | `GET /shows/{id}`, with every season and episode |
 | Search | `GET /search?q=` |
+| Favorites | `GET /favorites`, films and shows together |
 
 `poster`, `backdrop`, `overview` and most other details can be `null`, because some files cannot be identified.
 Design for a title with no artwork.
 
+`PUT /titles/{id}/favorite` adds a film or a whole show to the signed-in person's favorites, or takes it out. The film
+and show pages say in `favorite` whether it is there. Seasons and episodes cannot be favorites.
+
 If the app shows TMDB information, its About or Credits screen must carry an approved TMDB logo and the words
 "This product uses the TMDB API but is not endorsed or certified by TMDB."
+
+## Content warnings
+
+Optional, and private to each person. `GET /triggers` lists what can be chosen and what this person chose, and
+`PUT /triggers` saves their choices. `GET /titles/{id}/warnings` answers for a film or a whole show.
+
+- `state: "off"` means the person chose nothing. Show nothing.
+- **Only an `answer` of `no` in a `ready` answer means that people voted no.** Show everything else as a warning or
+  as not known: `unclear`, `unknown`, `unlisted`, `unavailable`, and a request that failed.
+- With `moments=true` each warning has `moments`, which have a time or an episode, and `comments`, the rest of what
+  people wrote. Most people write the time in the comment, so show both, and mark a comment that `saysNo`.
+- Show the number of votes, and "Powered by DoesTheDogDie.com" wherever the votes appear, with a link where possible.
+- Copies of the votes are kept for at most 28 days, outside the database and its backups, because of
+  [their terms](https://www.doesthedogdie.com/api/terms).
 
 ## Playing something
 

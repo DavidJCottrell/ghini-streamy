@@ -44,6 +44,17 @@ export const TvAppInfo = Type.Object(
   { title: 'TvAppInfo' },
 );
 
+export const Away = Type.Object(
+  {
+    url: Nullable(
+      Type.String({
+        description: 'What to open away from home. Null when the server has no Tailscale address.',
+      }),
+    ),
+  },
+  { title: 'Away' },
+);
+
 export const User = Type.Object(
   {
     id: Id('User id'),
@@ -77,9 +88,6 @@ export const LoginRequest = Type.Object(
     password: Type.String({ maxLength: 200 }),
     client: ClientKind,
     deviceName: Type.Optional(Type.String({ maxLength: 60, description: 'Shown in the list of devices' })),
-    phoneCode: Type.Optional(
-      Type.String({ maxLength: 12, description: 'Needed away from home. See `phone_code_needed`.' }),
-    ),
   },
   { title: 'LoginRequest' },
 );
@@ -119,25 +127,6 @@ export const Device = Type.Object(
     current: Type.Boolean({ description: 'True for the device making this request' }),
   },
   { title: 'Device' },
-);
-
-export const Away = Type.Object(
-  {
-    url: Nullable(
-      Type.String({ description: 'What to open away from home. Null when that is switched off.' }),
-    ),
-    phoneCodeOn: Type.Boolean({ description: 'Whether you have set up codes, which signing in away needs' }),
-    atHome: Type.Boolean({ description: 'Whether this request came from the home network' }),
-  },
-  { title: 'Away' },
-);
-
-export const PhoneCodeStart = Type.Object(
-  {
-    secret: Type.String({ description: 'For typing into an authenticator app by hand' }),
-    link: Type.String({ description: 'An `otpauth:` link, to open on a phone or show as a QR code' }),
-  },
-  { title: 'PhoneCodeStart' },
 );
 
 export const PairingStart = Type.Object(
@@ -305,8 +294,10 @@ const detailFields = {
   directors: Type.Array(Type.String({ description: 'Directors of a film, or creators of a show' })),
 };
 
+const Favorite = Type.Boolean({ description: "Whether it is in the signed-in person's favorites" });
+
 export const MovieDetail = Type.Object(
-  { ...Movie.properties, ...detailFields, files: Type.Array(MediaFile) },
+  { ...Movie.properties, ...detailFields, favorite: Favorite, files: Type.Array(MediaFile) },
   { title: 'MovieDetail' },
 );
 export type MovieDetail = Static<typeof MovieDetail>;
@@ -326,6 +317,7 @@ export const ShowDetail = Type.Object(
   {
     ...Show.properties,
     ...detailFields,
+    favorite: Favorite,
     seasons: Type.Array(Season),
     nextEpisode: Nullable(Episode),
   },
@@ -392,6 +384,100 @@ export const Home = Type.Object(
   { title: 'Home' },
 );
 export type Home = Static<typeof Home>;
+
+// --- Content warnings ----------------------------------------------------------------------
+
+export const Topic = Type.Object(
+  {
+    id: Type.Integer(),
+    name: Type.String({ description: 'Such as `A dog dies`' }),
+    keywords: Type.String({ description: 'Other words for it, to search in' }),
+  },
+  { title: 'Topic' },
+);
+export type Topic = Static<typeof Topic>;
+
+export const Triggers = Type.Object(
+  {
+    available: Type.Boolean({ description: 'False until an admin has added a DoesTheDogDie.com key' }),
+    topics: Type.Array(Topic, { description: 'Everything that can be chosen' }),
+    chosen: Type.Array(Type.Integer(), { description: 'Topic ids. Empty means the warnings are off.' }),
+  },
+  { title: 'Triggers' },
+);
+export type Triggers = Static<typeof Triggers>;
+
+export const ChooseTriggersRequest = Type.Object(
+  { topicIds: Type.Array(Type.Integer({ minimum: 0 }), { maxItems: 100 }) },
+  { title: 'ChooseTriggersRequest' },
+);
+
+export const Moment = Type.Object(
+  {
+    seasonNumber: Nullable(Type.Integer()),
+    episodeNumber: Nullable(Type.Integer()),
+    seconds: Nullable(
+      Type.Integer({ description: 'Roughly when it starts. Versions of a film can differ.' }),
+    ),
+    untilSeconds: Nullable(Type.Integer({ description: 'When it is over' })),
+    cue: Nullable(Type.String({ description: 'What happens just before, as someone wrote it' })),
+    comment: Nullable(Type.String({ description: 'What someone wrote about it' })),
+  },
+  { title: 'Moment' },
+);
+export type Moment = Static<typeof Moment>;
+
+export const WarningComment = Type.Object(
+  {
+    text: Type.String(),
+    saysNo: Type.Boolean({ description: 'Written by someone who voted no' }),
+    seasonNumber: Nullable(Type.Integer()),
+    episodeNumber: Nullable(Type.Integer()),
+  },
+  { title: 'WarningComment' },
+);
+export type WarningComment = Static<typeof WarningComment>;
+
+export const Warning = Type.Object(
+  {
+    topicId: Type.Integer(),
+    name: Type.String(),
+    answer: Type.Union(
+      [Type.Literal('yes'), Type.Literal('unclear'), Type.Literal('unknown'), Type.Literal('no')],
+      { description: '`unclear`: few votes, or people disagree. `unknown`: nobody has voted.' },
+    ),
+    yesVotes: Type.Integer(),
+    noVotes: Type.Integer(),
+    moments: Nullable(
+      Type.Array(Moment, { description: 'Null when not asked for, or when they could not be looked up' }),
+    ),
+    comments: Nullable(
+      Type.Array(WarningComment, {
+        description:
+          'What else people wrote, the most helpful first. The text often says when it happens. Null when `moments` is.',
+      }),
+    ),
+  },
+  { title: 'Warning' },
+);
+export type Warning = Static<typeof Warning>;
+
+export const TitleWarnings = Type.Object(
+  {
+    state: Type.Union(
+      [Type.Literal('off'), Type.Literal('ready'), Type.Literal('unlisted'), Type.Literal('unavailable')],
+      {
+        description:
+          '`off`: this person chose nothing, so show nothing. `unlisted`: the site does not have this title. `unavailable`: it could not be checked, so ask again in a while.',
+      },
+    ),
+    message: Nullable(Type.String({ description: 'Why nothing is known, when not `ready`' })),
+    url: Nullable(Type.String({ description: 'Its page on DoesTheDogDie.com' })),
+    warnings: Type.Array(Warning, { description: 'The most worrying first. Empty when `unavailable`.' }),
+  },
+  { title: 'TitleWarnings' },
+);
+export type TitleWarnings = Static<typeof TitleWarnings>;
 
 // --- Playback ------------------------------------------------------------------------------
 
@@ -525,6 +611,8 @@ export const PlaybackProgressRequest = Type.Object(
 );
 
 export const SetWatchedRequest = Type.Object({ watched: Type.Boolean() }, { title: 'SetWatchedRequest' });
+
+export const SetFavoriteRequest = Type.Object({ favorite: Type.Boolean() }, { title: 'SetFavoriteRequest' });
 
 // --- Swiping -------------------------------------------------------------------------------
 
@@ -693,6 +781,7 @@ export const Settings = Type.Object(
     tmdbConfigured: Type.Boolean({ description: 'Whether posters and descriptions can be fetched' }),
     language: Type.String({ description: 'For titles and descriptions, such as `en-GB`' }),
     country: Type.String({ description: 'For age ratings, such as `GB`' }),
+    warningsConfigured: Type.Boolean({ description: 'Whether content warnings can be looked up' }),
   },
   { title: 'Settings' },
 );
@@ -704,6 +793,9 @@ export const UpdateSettingsRequest = Type.Object(
     ),
     language: Type.Optional(Type.String({ pattern: '^[a-z]{2}(-[A-Z]{2})?$' })),
     country: Type.Optional(Type.String({ pattern: '^[A-Z]{2}$' })),
+    warningsKey: Type.Optional(
+      Type.String({ maxLength: 1000, description: 'DoesTheDogDie.com API key. Empty removes it.' }),
+    ),
   },
   { title: 'UpdateSettingsRequest' },
 );
@@ -761,6 +853,28 @@ export const ServerStatus = Type.Object(
   { title: 'ServerStatus' },
 );
 export type ServerStatus = Static<typeof ServerStatus>;
+
+export const Updates = Type.Object(
+  {
+    version: Type.String({ description: 'The version that is running' }),
+    updatedAt: Nullable(Timestamp),
+    automatic: Nullable(
+      Type.Boolean({ description: 'Null when setup.sh has not set up automatic updates on this server' }),
+    ),
+    state: Type.Union(
+      [Type.Literal('current'), Type.Literal('waiting'), Type.Literal('needs-setup'), Type.Literal('failed')],
+      {
+        description:
+          '`waiting` for nobody to be using the server, `needs-setup` when setup.sh has to be run again for the ' +
+          'new version, or `failed` when it did not work and the server went back to this one.',
+      },
+    ),
+    newVersion: Nullable(Type.String({ description: 'The version that `state` is about' })),
+    checkedAt: Nullable(Type.String({ description: 'When it last managed to look for a new version' })),
+  },
+  { title: 'Updates' },
+);
+export type Updates = Static<typeof Updates>;
 
 const Tally = Type.Array(Type.Object({ name: Type.String(), files: Type.Integer() }));
 
