@@ -8,16 +8,23 @@ interface Props {
   track: SubtitleTrack;
 }
 
+/** Safari's way of saying where the video is being shown. */
+interface SafariVideo extends HTMLVideoElement {
+  webkitDisplayingFullscreen?: boolean;
+  webkitPresentationMode?: 'inline' | 'fullscreen' | 'picture-in-picture';
+}
+
 /**
  * Draws text subtitles over the video, so they look the same everywhere and can be styled.
- * An iPhone's own full-screen player cannot show anything of ours, so there it draws them itself.
+ * Picture in picture and an iPhone's own full-screen player cannot show anything of ours, so there the browser
+ * draws them itself.
  */
 export function Subtitles({ video, track }: Props) {
   const lines = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'failed'>('loading');
 
   useEffect(() => {
-    const player = video.current;
+    const player: SafariVideo | null = video.current;
     if (!player || !track.url) return;
     setStatus('loading');
 
@@ -52,9 +59,17 @@ export function Subtitles({ video, track }: Props) {
     const leaveNative = () => {
       textTrack.mode = 'hidden';
     };
+    const presentationChanged = () => {
+      if (player.webkitPresentationMode === 'inline') leaveNative();
+      else enterNative();
+    };
     // Safari also lists the subtitles inside an HLS stream, and may turn one on by itself.
     const quietOthers = () => {
-      for (const other of player.textTracks) if (other !== textTrack) other.mode = 'disabled';
+      // In the browser's own player the choice is the viewer's, made from its own menu.
+      if (textTrack.mode === 'showing') return;
+      for (const other of player.textTracks) {
+        if (other !== textTrack && other.mode !== 'disabled') other.mode = 'disabled';
+      }
     };
 
     quietOthers();
@@ -63,12 +78,28 @@ export function Subtitles({ video, track }: Props) {
     element.addEventListener('error', fail);
     player.addEventListener('webkitbeginfullscreen', enterNative);
     player.addEventListener('webkitendfullscreen', leaveNative);
+    player.addEventListener('enterpictureinpicture', enterNative);
+    player.addEventListener('leavepictureinpicture', leaveNative);
+    player.addEventListener('webkitpresentationmodechanged', presentationChanged);
     player.textTracks.addEventListener('addtrack', quietOthers);
+    player.textTracks.addEventListener('change', quietOthers);
+    // The subtitles can also be changed while the video is already somewhere else.
+    if (
+      player.webkitDisplayingFullscreen ||
+      player.webkitPresentationMode === 'picture-in-picture' ||
+      document.pictureInPictureElement === player
+    ) {
+      enterNative();
+    }
     return () => {
       textTrack.removeEventListener('cuechange', draw);
       player.removeEventListener('webkitbeginfullscreen', enterNative);
       player.removeEventListener('webkitendfullscreen', leaveNative);
+      player.removeEventListener('enterpictureinpicture', enterNative);
+      player.removeEventListener('leavepictureinpicture', leaveNative);
+      player.removeEventListener('webkitpresentationmodechanged', presentationChanged);
       player.textTracks.removeEventListener('addtrack', quietOthers);
+      player.textTracks.removeEventListener('change', quietOthers);
       textTrack.mode = 'disabled';
       element.remove();
       lines.current?.replaceChildren();
