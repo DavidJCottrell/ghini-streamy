@@ -1,10 +1,19 @@
 import { mkdir, readdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { Moment, TitleWarnings, Topic, Triggers, Warning, WarningComment } from '../api/schemas.js';
+import type {
+  Moment,
+  TitleWarnings,
+  Topic,
+  Triggers,
+  Warning,
+  WarningComment,
+  WarningMarks,
+} from '../api/schemas.js';
 import type { Config } from '../config.js';
 import type { Database } from '../db.js';
 import { normalise } from '../media/names.js';
 import { AppError, errorText, type Logger, newId, notFound } from '../util.js';
+import { marksFor, type Playing } from './warningTimes.js';
 
 interface TitleRow {
   kind: 'movie' | 'show';
@@ -122,8 +131,50 @@ export class ContentWarnings {
     });
   }
 
+  /** When the warnings happen in a film or episode, as far as anyone has said. */
+  async marks(user: string, itemId: string): Promise<WarningMarks> {
+    const item = this.db.get<{
+      title_id: string;
+      season: number | null;
+      number: number | null;
+      runtime_minutes: number | null;
+    }>(
+      `SELECT id AS title_id, NULL AS season, NULL AS number, runtime_minutes
+         FROM titles WHERE id = ? AND kind = 'movie'
+       UNION ALL
+       SELECT show_id, season, number, runtime_minutes FROM episodes WHERE id = ?`,
+      [itemId, itemId],
+    );
+    if (!item) throw notFound('That film or episode');
+    const found = await this.forTitle(user, item.title_id, true, Number.POSITIVE_INFINITY);
+    if (found.state === 'off') return { state: 'off', marks: [], untimed: [] };
+    if (found.state === 'unavailable') return { state: 'unavailable', marks: [], untimed: [] };
+
+    const playing: Playing = {
+      episode:
+        item.season === null || item.number === null ? null : { season: item.season, number: item.number },
+      runtimeMinutes: item.runtime_minutes,
+    };
+    let state: WarningMarks['state'] = 'ready';
+    const untimed: string[] = [];
+    const marks = found.warnings.flatMap((warning) => {
+      // Someone's comments could not be fetched, so there may be times that are missing.
+      if (warning.yesVotes > 0 && warning.moments === null) state = 'unavailable';
+      const own = marksFor(warning.name, warning.moments ?? [], warning.comments ?? [], playing);
+      if (own.length === 0 && warning.answer !== 'no') untimed.push(warning.name);
+      return own;
+    });
+    marks.sort((a, b) => a.seconds - b.seconds);
+    return { state, marks, untimed };
+  }
+
   /** Warnings about a film or show, for only what this person chose. */
-  async forTitle(user: string, titleId: string, withMoments: boolean): Promise<TitleWarnings> {
+  async forTitle(
+    user: string,
+    titleId: string,
+    withMoments: boolean,
+    mostDetails = MOST_DETAILS,
+  ): Promise<TitleWarnings> {
     const title = this.db.get<TitleRow>(
       'SELECT kind, title, original_title, year, tmdb_id FROM titles WHERE id = ?',
       [titleId],
@@ -148,8 +199,8 @@ export class ContentWarnings {
             answer: judge(yes, no),
             yesVotes: yes,
             noVotes: no,
-            moments: details?.moments ?? null,
-            comments: details?.comments ?? null,
+            moments: details?.moments.slice(0, mostDetails) ?? null,
+            comments: details?.comments.slice(0, mostDetails) ?? null,
           };
         }),
       );
@@ -370,8 +421,8 @@ function toDetails(ratings: RawRating[]): Details {
   );
   comments.sort((a, b) => b.helpful - a.helpful);
   return {
-    moments: moments.slice(0, MOST_DETAILS),
-    comments: comments.slice(0, MOST_DETAILS).map(({ helpful: _, ...comment }) => comment),
+    moments,
+    comments: comments.map(({ helpful: _, ...comment }) => comment),
   };
 }
 

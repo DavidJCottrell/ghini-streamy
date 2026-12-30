@@ -68,6 +68,14 @@ const MOMENTS: Record<string, object[]> = {
       voteSum: 4,
       triggerDescription: 'The lighthouse beam sweeps the room for most of the last half hour.',
     },
+    {
+      ...unset,
+      yes: 1,
+      no: 0,
+      voteSum: 2,
+      // Early enough to be inside the short demo film.
+      triggerDescription: 'A first burst from 0:00:50 to 0:01:20.',
+    },
   ],
   '201-153': [
     { ...unset, index1: 1, index2: 3, position1: 0, position2: 21, position3: 0, yes: 1, no: 0 },

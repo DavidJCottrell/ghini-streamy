@@ -50,6 +50,10 @@ import com.ghinistreamy.tv.ui.Message
 import com.ghinistreamy.tv.ui.Choice
 import com.ghinistreamy.tv.ui.PillButton
 import com.ghinistreamy.tv.ui.ProgressLine
+import com.ghinistreamy.tv.ui.TimelineMarks
+import com.ghinistreamy.tv.ui.WarningKey
+import com.ghinistreamy.tv.ui.WarningNotice
+import com.ghinistreamy.tv.ui.rememberWarningNotice
 import com.ghinistreamy.tv.ui.describeTime
 import com.ghinistreamy.tv.ui.isFirstPress
 import com.ghinistreamy.tv.ui.rememberFocusMemory
@@ -76,6 +80,8 @@ fun PlayerScreen(itemId: String, startSeconds: Double?, onExit: () -> Unit) {
     var panel by remember { mutableStateOf(Panel.Controls) }
     var lastKeyAt by remember { mutableLongStateOf(0L) }
     val filmFocus = remember { FocusRequester() }
+    val marks = if (state.phase == Phase.Playing) model.warnings?.marks.orEmpty() else emptyList()
+    val notice = rememberWarningNotice(model.positionMs, marks)
 
     LaunchedEffect(itemId) { model.open(itemId, startSeconds) }
     LifecycleStartEffect(model) {
@@ -174,6 +180,10 @@ fun PlayerScreen(itemId: String, startSeconds: Double?, onExit: () -> Unit) {
                     )
                     Panel.Details -> DetailsPanel(model) { panel = Panel.None }
                 }
+                // The menus take the right-hand side.
+                if (panel == Panel.None || panel == Panel.Controls) {
+                    WarningNotice(notice, model.positionMs, Modifier.align(Alignment.TopEnd))
+                }
             }
         }
     }
@@ -216,6 +226,7 @@ private fun Controls(model: PlayerViewModel, onPanel: (Panel) -> Unit) {
                 Text(state.heading, style = Type.heading)
                 state.subheading?.let { Text(it, color = Colors.secondaryText) }
             }
+            WarningKey(model.warnings)
             SeekBar(model, Modifier.remembersFocus(focus, "bar"))
             Row(horizontalArrangement = Arrangement.spacedBy(Sizes.gap)) {
                 PillButton(if (state.paused) "Play" else "Pause", model::togglePlaying)
@@ -251,6 +262,7 @@ private fun SeekBar(model: PlayerViewModel, modifier: Modifier) {
             .fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(Sizes.smallGap),
     ) {
+        TimelineMarks(model.warnings?.marks.orEmpty(), duration)
         Box(Modifier.height(10.dp), contentAlignment = Alignment.Center) {
             ProgressLine(fraction, height = if (focused) 10.dp else 4.dp)
         }

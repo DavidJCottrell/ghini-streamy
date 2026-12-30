@@ -184,6 +184,15 @@ export const warningsQuery = (id: string, moments: boolean) =>
     refetchInterval: ({ state }) => (state.data?.state === 'unavailable' ? 15_000 : false),
   });
 
+/** When the warnings happen in a film or episode. Asked again while some could not be checked. */
+export const warningMarksQuery = (id: string) =>
+  queryOptions({
+    queryKey: [...keys.warnings, 'marks', id],
+    queryFn: ({ signal }) =>
+      unwrap(client.GET('/api/v1/items/{id}/warning-marks', { params: { path: { id } }, signal })),
+    refetchInterval: ({ state }) => (state.data?.state === 'unavailable' ? 15_000 : false),
+  });
+
 export const awayQuery = queryOptions({
   queryKey: keys.away,
   queryFn: ({ signal }) => unwrap(client.GET('/api/v1/away', { signal })),

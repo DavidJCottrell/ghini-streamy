@@ -1641,6 +1641,57 @@
         }
       }
     },
+    "/api/v1/items/{id}/warning-marks": {
+      "get": {
+        "operationId": "getWarningMarks",
+        "tags": [
+          "Content warnings"
+        ],
+        "summary": "When your warnings happen in a film or episode, for the player",
+        "description": "Times come from what people wrote, so they are approximate and often missing. No mark never means safe. Show \"Powered by DoesTheDogDie.com\" beside them.",
+        "security": [
+          {
+            "cookie": []
+          },
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 64
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WarningMarks"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Something went wrong",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/playbacks": {
       "post": {
         "operationId": "startPlayback",
@@ -6902,6 +6953,78 @@
           }
         },
         "title": "WarningComment"
+      },
+      "WarningMark": {
+        "type": "object",
+        "required": [
+          "name",
+          "seconds",
+          "untilSeconds"
+        ],
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Such as `A dog dies`"
+          },
+          "seconds": {
+            "type": "integer",
+            "description": "Roughly when it starts"
+          },
+          "untilSeconds": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "description": "The end of it, or the latest time anyone gave. Null for a single time."
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "WarningMark"
+      },
+      "WarningMarks": {
+        "type": "object",
+        "required": [
+          "state",
+          "marks",
+          "untimed"
+        ],
+        "properties": {
+          "state": {
+            "anyOf": [
+              {
+                "type": "string",
+                "const": "off"
+              },
+              {
+                "type": "string",
+                "const": "ready"
+              },
+              {
+                "type": "string",
+                "const": "unavailable"
+              }
+            ],
+            "description": "`off`: this person chose nothing, so show nothing. `unavailable`: not everything could be checked, so ask again in a while."
+          },
+          "marks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WarningMark"
+            },
+            "description": "In the order they happen"
+          },
+          "untimed": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Chosen things that may be in it, with no time known. They are not marked."
+          }
+        },
+        "title": "WarningMarks"
       },
       "WatchState": {
         "type": "object",

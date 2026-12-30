@@ -1,4 +1,5 @@
 import { type PointerEvent, type RefObject, useEffect, useRef, useState } from 'react';
+import type { WarningMark, WarningMarks } from '../../api/types';
 import { isIos } from '../../lib/device';
 import { clock } from '../../lib/format';
 import {
@@ -18,6 +19,7 @@ import { canAirPlay, canPictureInPicture, showAirPlay, togglePictureInPicture } 
 import type { Player } from './usePlayer';
 import type { PlayerActions } from './usePlayerKeys';
 import type { VideoState } from './useVideo';
+import { TimelineMarks, WarningKey } from './warnings';
 
 interface Props {
   title: string;
@@ -32,11 +34,25 @@ interface Props {
   onMenu: (open: boolean) => void;
   /** While the timeline is being dragged, so that the controls do not fade from under the finger. */
   onScrub: (scrubbing: boolean) => void;
+  warnings: WarningMarks | undefined;
 }
 
 /** Everything drawn on top of the video. Only this file and `player.css` decide how the player looks. */
 export function Controls(props: Props) {
-  const { title, subtitle, video, view, player, actions, onBack, onNext, menuOpen, onMenu, onScrub } = props;
+  const {
+    title,
+    subtitle,
+    video,
+    view,
+    player,
+    actions,
+    onBack,
+    onNext,
+    menuOpen,
+    onMenu,
+    onScrub,
+    warnings,
+  } = props;
   const duration = player.playback?.durationSeconds ?? 0;
   const seek = (seconds: number) => {
     if (video.current) video.current.currentTime = seconds;
@@ -65,7 +81,9 @@ export function Controls(props: Props) {
       </div>
 
       <div className="controls-bottom">
+        <WarningKey warnings={warnings} />
         <Timeline
+          marks={warnings?.marks ?? []}
           time={view.time}
           buffered={view.buffered}
           duration={duration}
@@ -146,11 +164,12 @@ interface TimelineProps {
   time: number;
   buffered: number;
   duration: number;
+  marks: WarningMark[];
   onSeek: (seconds: number) => void;
   onScrub: (scrubbing: boolean) => void;
 }
 
-function Timeline({ time, buffered, duration, onSeek, onScrub }: TimelineProps) {
+function Timeline({ time, buffered, duration, marks, onSeek, onScrub }: TimelineProps) {
   // While dragging, the handle follows the finger and the film waits until it is let go.
   const [dragged, setDragged] = useState<number | null>(null);
   const shown = dragged ?? time;
@@ -196,6 +215,7 @@ function Timeline({ time, buffered, duration, onSeek, onScrub }: TimelineProps) 
       <div className="timeline-bar">
         <span className="timeline-buffered" style={{ width: percent(buffered) }} />
         <span className="timeline-played" style={{ width: percent(shown) }} />
+        <TimelineMarks marks={marks} duration={duration} />
         <span className="timeline-handle" style={{ left: percent(shown) }} />
         <input
           type="range"

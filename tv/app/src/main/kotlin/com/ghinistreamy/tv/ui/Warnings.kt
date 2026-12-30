@@ -222,7 +222,7 @@ fun List<Warning>.summary(): String = groupBy {
     heading + if (counted) "${group.size} of your warnings" else group.joinToString { it.name }
 }.joinToString(" · ")
 
-private fun clock(seconds: Int): String {
+internal fun clock(seconds: Int): String {
     val (hours, minutes, rest) = Triple(seconds / 3600, seconds / 60 % 60, seconds % 60)
     return if (hours > 0) "%d:%02d:%02d".format(hours, minutes, rest) else "%d:%02d".format(minutes, rest)
 }

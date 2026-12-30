@@ -276,6 +276,17 @@ class RemoteControlTest {
         see(By.text("Not known. Nobody has voted."))
         settle()
         picture("film-warnings-unknown")
+
+        // The made-up flashing lights start fifty seconds in, so the player says so straight away.
+        launch()
+        see(By.text("Keep watching"))
+        chooseTab("Search")
+        search("Lantern", finds = "The Lantern Keeper")
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        see(By.text("Around 0:50"))
+        see(By.textStartsWith("Warning times are approximate."))
+        picture("player-warnings")
+        leavePlayer()
         call("PUT", "/triggers", """{"topicIds":[]}""", alex.token)
     }
 

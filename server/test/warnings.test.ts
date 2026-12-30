@@ -108,7 +108,7 @@ it('warns each person about only what they chose', async () => {
     { text: 'Also mentioned near the end.', saysNo: false },
   ]);
   // Comments without a time anywhere still count.
-  expect(found.warnings[1]).toMatchObject({ moments: [], comments: [{ saysNo: false }] });
+  expect(found.warnings[1]).toMatchObject({ moments: [], comments: [{ saysNo: false }, { saysNo: false }] });
   expect(found.warnings[2].comments).toBeNull();
 
   const show = await warnings(await idOf('Harbour'));
@@ -116,6 +116,22 @@ it('warns each person about only what they chose', async () => {
     { seasonNumber: 1, episodeNumber: 3, seconds: 1260 },
     { seasonNumber: 2, episodeNumber: 1, seconds: null },
   ]);
+
+  const marks = async (item: string, who = alex) =>
+    (await server.call('GET', `/items/${item}/warning-marks`, who.token)).body;
+  expect(await marks(film)).toEqual({
+    state: 'ready',
+    marks: [
+      { name: 'There are flashing lights', seconds: 50, untilSeconds: 80 },
+      { name: 'A dog dies', seconds: 2520, untilSeconds: 2560 },
+      { name: 'A dog dies', seconds: 4205, untilSeconds: 4320 },
+    ],
+    untimed: ['There are spiders'],
+  });
+  expect(await marks(film, sam)).toEqual({ state: 'off', marks: [], untimed: [] });
+  expect((await server.call('GET', '/items/nothing/warning-marks', alex.token)).body.error.code).toBe(
+    'not_found',
+  );
 
   expect((await warnings(film, sam)).state).toBe('off');
   expect((await server.call('GET', '/triggers', sam.token)).body.chosen).toEqual([]);
