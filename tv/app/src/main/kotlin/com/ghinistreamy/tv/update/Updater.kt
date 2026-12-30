@@ -58,22 +58,26 @@ class Updater(
     val update: StateFlow<Update?> = state.asStateFlow()
 
     fun check() {
-        scope.launch {
-            val newest = try {
-                api.tvApp().build ?: 0
-            } catch (_: ApiException) {
-                // Not worth a message: the screen itself says so when the server cannot be reached.
-                return@launch
-            }
-            state.update { current ->
-                when {
-                    current?.step is Update.Step.Downloading || current?.step == Update.Step.Installing -> current
-                    newest <= BuildConfig.VERSION_CODE -> null
-                    current?.build == newest && current.step != Update.Step.Asking -> current
-                    else -> Update(newest)
-                }
+        // Not worth a message: the screen itself says so when the server cannot be reached.
+        scope.launch { lookNow() }
+    }
+
+    /** Whether there is a newer version, or null when the server could not be asked. */
+    suspend fun lookNow(): Boolean? {
+        val newest = try {
+            api.tvApp().build ?: 0
+        } catch (_: ApiException) {
+            return null
+        }
+        state.update { current ->
+            when {
+                current?.step is Update.Step.Downloading || current?.step == Update.Step.Installing -> current
+                newest <= BuildConfig.VERSION_CODE -> null
+                current?.build == newest && current.step != Update.Step.Asking -> current
+                else -> Update(newest)
             }
         }
+        return newest > BuildConfig.VERSION_CODE
     }
 
     /** Carries on by itself once someone has come back from allowing it. */

@@ -76,7 +76,8 @@ export function createHandlers(services: Services): Handlers {
       apiVersion: 1,
       setupRequired: accounts.setupRequired(),
     }),
-    getTvApp: async () => {
+    getTvApp: async ({ query }) => {
+      if (query.check) await tvApp.checkIfDue();
       const newest = await tvApp.newest();
       return { build: newest?.build ?? null, bytes: newest?.bytes ?? null };
     },

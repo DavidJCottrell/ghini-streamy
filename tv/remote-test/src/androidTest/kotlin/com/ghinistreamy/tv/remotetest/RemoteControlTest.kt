@@ -167,6 +167,9 @@ class RemoteControlTest {
         see(By.textContains("not endorsed or certified by TMDB"))
         see(By.textContains("connected to server 0."))
         picture("settings")
+        press(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)
+        see(By.text("No newer version yet."))
+        picture("settings-checked")
     }
 
     /** Someone asks for an account, and the admin whose TV this is lets them in from Settings. */
@@ -293,7 +296,11 @@ class RemoteControlTest {
         settle()
         picture("film-warnings-unknown")
 
-        // The made-up flashing lights start fifty seconds in, so the player says so straight away.
+        // The made-up flashing lights start fifty seconds in, so the player says so straight away. Only from the
+        // beginning: how far the first test got depends on how fast the TV is, and resuming could be past them.
+        val found = call("GET", "/search?q=Lantern", token = alex.token)
+        val lantern = found.getJSONArray("movies").getJSONObject(0).getString("id")
+        call("PUT", "/items/$lantern/watched", """{"watched":false}""", alex.token)
         launch()
         see(By.text("Keep watching"))
         chooseTab("Search")

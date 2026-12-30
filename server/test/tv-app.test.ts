@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { readdirSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { afterAll, expect, it } from 'vitest';
+import { afterAll, expect, it, vi } from 'vitest';
 import { startServer } from './helpers.js';
 
 /** Stands in for GitHub, with one release that the test can change. */
@@ -56,9 +56,17 @@ it('keeps the newest TV app and gives it to TVs', async () => {
   expect((await newest()).build).toBe(11);
   expect(readdirSync(services.tvApp.folder)).toHaveLength(2);
 
+  // A TV can ask the server to look first, but not over and over.
+  github.publish(13, 'version thirteen');
+  const asked = async () => (await call('GET', '/tv-app?check=true')).body.build;
+  expect(await asked()).toBe(11);
+  vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 61_000);
+  expect(await asked()).toBe(13);
+  vi.restoreAllMocks();
+
   github.web.closeAllConnections();
   github.web.close();
   await services.tvApp.check();
-  expect((await newest()).build).toBe(11);
+  expect((await newest()).build).toBe(13);
   expect((await download('..%2F..%2Fghini-streamy')).statusCode).toBe(404);
 });

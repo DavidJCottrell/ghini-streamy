@@ -47,6 +47,14 @@ export const contract = {
     summary: 'The newest version of the TV app, which TVs update themselves to',
     description:
       'Download it from `/api/v1/tv-app/{build}.apk`. Neither needs a sign-in, so an update can fix signing in.',
+    query: Type.Object({
+      check: Type.Optional(
+        Type.Boolean({
+          default: false,
+          description: 'First look for a newer version, unless the server did within the last minute.',
+        }),
+      ),
+    }),
     response: S.TvAppInfo,
   }),
   getAway: op({
