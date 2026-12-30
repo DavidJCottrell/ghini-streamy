@@ -122,16 +122,29 @@ browsers, and `MediaCodecList`, `AudioCapabilities` and `Display.getHdrCapabilit
 - The copy has the main sound track and no subtitles.
 - Copies are deleted a day after they were last fetched, and never touch the film drive.
 
+## Group accounts
+
+A group, such as a couple or a family, has no password and cannot be signed in to. People sign in as themselves.
+
+- `POST /groups` makes one. Its first member is in charge: only they can invite, remove, rename and delete.
+- `POST /groups/{id}/invitations` takes a `username`. The person joins only with `POST /groups/{id}/accept`.
+- `PUT /auth/watching` with a `groupId` makes **this device** use the group's history, favorites and content
+  warnings until changed. `null` goes back to the person's own. Swiping is always the person.
+- `POST /groups/{id}/history` copies an account's history into the group, given that account's password.
+- `GET /groups` lists your groups and invitations, and says which one the device is watching as.
+
+Only an admin can list everyone with `GET /users`.
+
 ## Swiping
 
-1. `POST /swipe/rounds` with everyone's ids from `GET /users`, and optional filters.
+1. `POST /swipe/rounds` with a `groupId`, optional `participantIds` (members; all of them by default) and filters.
 2. `GET /swipe/rounds/{id}/cards` returns the next films. Ask for more when few are left.
 3. `PUT /swipe/rounds/{id}/votes/{movieId}` with `like`. `matched: true` means this swipe made a match.
-4. `GET /swipe/rounds/{id}/matches` lists the matches at any time.
+4. `GET /groups/{id}/matches` lists everything the group has matched on.
 
 Everyone sees the same films in the same order. The API never reveals how another person voted, only how far
-they have got, until there is a match. A round lasts until someone closes it, so both people need not be there
-at once.
+they have got, until there is a match. A round lasts until someone closes it, so people need not be there at
+once. Matches can be seen by the group's members and nobody else.
 
 ## Live updates
 
@@ -139,6 +152,7 @@ at once.
 
 | Type | Meaning |
 | --- | --- |
+| `groups.changed` | A group or invitation of yours changed. |
 | `swipe.round` | A round you are in started, moved on or closed. Includes the round. |
 | `swipe.match` | A new match. Includes the film. |
 | `library.changed` | Films or shows were added, removed or corrected. Refetch what is on screen. |
