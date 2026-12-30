@@ -7,9 +7,10 @@ import com.ghinistreamy.tv.data.Movie
 import com.ghinistreamy.tv.data.Profile
 import com.ghinistreamy.tv.data.Session
 import com.ghinistreamy.tv.data.User
+import com.ghinistreamy.tv.data.WatchingGroup
 import com.ghinistreamy.tv.data.createHttpClient
 import com.ghinistreamy.tv.data.parseServerAddress
-import com.ghinistreamy.tv.ui.screens.allMatches
+import com.ghinistreamy.tv.ui.screens.matches
 import kotlinx.coroutines.runBlocking
 import okhttp3.Request
 import okhttp3.mockwebserver.Dispatcher
@@ -64,19 +65,41 @@ class ApiTest {
     }
 
     @Test
-    fun `matches from every round are listed once, newest round first`() = runBlocking {
+    fun `matches are listed by group, then any from before there were groups`() = runBlocking {
         val film = { id: String -> """{"kind":"movie","id":"$id","title":"Film $id"}""" }
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest) = when (request.path) {
+                "/api/v1/groups" -> MockResponse().setBody(
+                    """{"groups":[{"id":"g1","name":"Us","members":[]},{"id":"g2","name":"Family","members":[]}],
+                        "watching":null}""",
+                )
+                "/api/v1/groups/g1/matches" -> MockResponse().setBody("[${film("a")}]")
+                "/api/v1/groups/g2/matches" -> MockResponse().setBody("[]")
                 "/api/v1/swipe/rounds" -> MockResponse().setBody(
-                    """[{"id":"new","matchCount":2},{"id":"none","matchCount":0},{"id":"old","matchCount":2}]""",
+                    """[{"id":"in-group","matchCount":1,"group":{"id":"g1","name":"Us"}},
+                        {"id":"new","matchCount":2,"group":null},{"id":"none","matchCount":0},{"id":"old","matchCount":2}]""",
                 )
                 "/api/v1/swipe/rounds/new/matches" -> MockResponse().setBody("[${film("a")},${film("b")}]")
                 "/api/v1/swipe/rounds/old/matches" -> MockResponse().setBody("[${film("b")},${film("c")}]")
                 else -> MockResponse().setResponseCode(404)
             }
         }
-        assertEquals(listOf("a", "b", "c"), api.allMatches().map { it.id })
+        val listed = { watching: WatchingGroup? ->
+            runBlocking { api.matches(watching) }.map { part -> part.name to part.films.map { it.id } }
+        }
+        assertEquals(listOf("Us" to listOf("a"), "Earlier" to listOf("a", "b", "c")), listed(null))
+        assertEquals(listOf("Us" to listOf("a")), listed(WatchingGroup("g1", "Us")))
+    }
+
+    @Test
+    fun `watching as a group, and going back, is said to the server`() = runBlocking {
+        repeat(2) { server.enqueue(MockResponse().setBody("""{"ok":true}""")) }
+        api.setWatching("g1", "secret-token")
+        api.setWatching(null, "secret-token")
+        val sent = server.takeRequest()
+        assertEquals("/api/v1/auth/watching", sent.path)
+        assertEquals("""{"groupId":"g1"}""", sent.body.readUtf8())
+        assertEquals("""{"groupId":null}""", server.takeRequest().body.readUtf8())
     }
 
     @Test
