@@ -45,6 +45,14 @@ fun SettingsTab() {
             }
         }
     }
+    // For typing into a TV somewhere else. Left out when there is none.
+    val awayHost by produceState<String?>(null, session.serverUrl) {
+        value = try {
+            services.api.awayUrl()?.host
+        } catch (_: ApiException) {
+            null
+        }
+    }
     val focus = rememberFocusMemory(first = "switch")
 
     Column(
@@ -74,6 +82,9 @@ fun SettingsTab() {
                 "GhiniStreamy for TV ${BuildConfig.VERSION_NAME}, connected to $serverName at ${session.serverUrl?.host}",
                 color = Colors.secondaryText,
             )
+            awayHost?.let {
+                Text("To use a TV away from home, turn on Tailscale there and type $it", color = Colors.secondaryText)
+            }
             Text(
                 "Choose your content warnings in the web app's settings. $POWERED_BY.",
                 color = Colors.secondaryText,

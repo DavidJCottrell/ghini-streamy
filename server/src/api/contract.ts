@@ -49,6 +49,14 @@ export const contract = {
       'Download it from `/api/v1/tv-app/{build}.apk`. Neither needs a sign-in, so an update can fix signing in.',
     response: S.TvAppInfo,
   }),
+  getAway: op({
+    method: 'GET',
+    path: '/away',
+    tag: 'Accounts',
+    access: 'user',
+    summary: 'The address to use away from home, with Tailscale switched on',
+    response: S.Away,
+  }),
   setup: op({
     method: 'POST',
     path: '/setup',

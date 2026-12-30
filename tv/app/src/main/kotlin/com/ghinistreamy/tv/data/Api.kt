@@ -19,6 +19,7 @@ import kotlinx.serialization.json.put
 import okhttp3.Call
 import okhttp3.Callback
 import okhttp3.HttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Interceptor
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -97,6 +98,13 @@ class Api(
     suspend fun swipeRounds(): List<SwipeRound> = send("GET", "swipe/rounds")
 
     suspend fun swipeMatches(roundId: String): List<Movie> = send("GET", "swipe/rounds", roundId, "matches")
+
+    /** Null when there is no address, or the server is too old to say. */
+    suspend fun awayUrl(): HttpUrl? = try {
+        send<Away>("GET", "away").url?.toHttpUrlOrNull()
+    } catch (error: ApiException) {
+        if (error.status == 404) null else throw error
+    }
 
     suspend fun setWatched(id: String, watched: Boolean) {
         send<JsonElement>("PUT", "items", id, "watched", body = encode(SetWatchedRequest(watched)))

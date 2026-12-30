@@ -30,6 +30,10 @@ data class ServerInfo(
 @Serializable
 data class TvAppInfo(val build: Int?)
 
+/** What to open away from home. No address when the server is not on a Tailscale network. */
+@Serializable
+data class Away(val url: String?)
+
 @Serializable
 data class User(
     val id: String,

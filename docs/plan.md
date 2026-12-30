@@ -38,7 +38,7 @@ feature can be changed. It should replace paid streaming services for a small ho
    *Done when:* the whole collection appears with the right names.
 3. **Watching.** Playback, subtitles, resume and the Inbox.
    *Done when:* you can start on one device and carry on with another.
-4. **Away from home.** Private remote access.
+4. **Away from home.** Private remote access with Tailscale, on phones, laptops and Google TVs.
    *Done when:* a film plays over mobile data.
 5. **Swiping.** Both people swipe through the films and get a list of matches.
    *Done when:* a film night has been chosen with it.
@@ -50,6 +50,4 @@ After that, run it beside the paid services for a month before cancelling them.
 ## Still to decide
 
 - What the server laptop runs. Linux is recommended, but installing it erases the laptop.
-- How to reach the server away from home. A private network such as Tailscale is recommended, because nothing is
-  then exposed to the internet.
 - How the apps look and feel.
