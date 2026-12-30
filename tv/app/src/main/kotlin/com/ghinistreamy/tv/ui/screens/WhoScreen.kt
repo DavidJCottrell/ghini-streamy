@@ -130,7 +130,13 @@ private fun Part(name: String, light: Boolean, onClick: () -> Unit, modifier: Mo
                 Modifier.width(IntrinsicSize.Max).alpha(if (focused) 1f else DIMMED),
                 verticalArrangement = Arrangement.spacedBy(Sizes.smallGap),
             ) {
-                Text(name, style = if (small) Type.heading else Type.film, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                // "Add someone" has the narrowest part, so it may take two lines once others share the screen.
+                Text(
+                    name,
+                    style = if (small) Type.heading else Type.film,
+                    maxLines = if (small) 2 else 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
                 Box(Modifier.fillMaxWidth().height(3.dp).background(if (focused) ink else Color.Transparent))
             }
         }
