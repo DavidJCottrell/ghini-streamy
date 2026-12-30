@@ -80,6 +80,22 @@ class Api(
         send<JsonElement>("POST", "auth/logout", token = profile.token)
     }
 
+    /** Who is waiting for an account. Only admins may ask, so for anyone else there is nobody. */
+    suspend fun signups(): List<Signup> = try {
+        send("GET", "signups")
+    } catch (error: ApiException) {
+        // 404 is a server too old to take requests.
+        if (error.status == 403 || error.status == 404) emptyList() else throw error
+    }
+
+    suspend fun approveSignup(id: String) {
+        send<JsonElement>("POST", "signups", id, "approve")
+    }
+
+    suspend fun rejectSignup(id: String) {
+        send<JsonElement>("DELETE", "signups", id)
+    }
+
     suspend fun home(): Home = send("GET", "home")
 
     suspend fun movies(offset: Int, limit: Int = PAGE_SIZE): MoviePage =

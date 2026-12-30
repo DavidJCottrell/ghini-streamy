@@ -8,8 +8,14 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -19,6 +25,7 @@ import androidx.tv.material3.Text
 import com.ghinistreamy.tv.BuildConfig
 import com.ghinistreamy.tv.R
 import com.ghinistreamy.tv.data.ApiException
+import com.ghinistreamy.tv.data.Signup
 import com.ghinistreamy.tv.ui.POWERED_BY
 import com.ghinistreamy.tv.ui.PillButton
 import com.ghinistreamy.tv.ui.rememberFocusMemory
@@ -78,6 +85,7 @@ fun SettingsTab() {
                 },
             )
         }
+        WaitingForAccount(onAnswered = { focus.moveTo("switch") })
         Column(Modifier.padding(top = Sizes.largeGap), verticalArrangement = Arrangement.spacedBy(Sizes.smallGap)) {
             Text("About", style = Type.row)
             val serverName = listOfNotNull("server", serverVersion).joinToString(" ")
@@ -100,6 +108,63 @@ fun SettingsTab() {
                     color = Colors.secondaryText,
                 )
             }
+        }
+    }
+}
+
+/**
+ * For admins: whoever has asked for an account, one at a time. The highlight moves away after an answer, so that
+ * pressing OK twice cannot answer for the next person too.
+ */
+@Composable
+private fun WaitingForAccount(onAnswered: () -> Unit) {
+    val services = services
+    val scope = rememberCoroutineScope()
+    var answers by remember { mutableIntStateOf(0) }
+    var waiting by remember { mutableStateOf(emptyList<Signup>()) }
+    var problem by remember { mutableStateOf<String?>(null) }
+    var busy by remember { mutableStateOf(false) }
+
+    LaunchedEffect(answers) {
+        waiting = try {
+            services.api.signups()
+        } catch (_: ApiException) {
+            // The rest of the screen matters more, so say nothing.
+            emptyList()
+        }
+    }
+
+    val first = waiting.firstOrNull() ?: return
+
+    fun answer(send: suspend (String) -> Unit) {
+        if (busy) return
+        busy = true
+        problem = null
+        scope.launch {
+            try {
+                send(first.id)
+                // Before the buttons go, so that something stays highlighted.
+                onAnswered()
+                waiting = waiting.drop(1)
+                answers++
+            } catch (error: ApiException) {
+                problem = error.message
+            } finally {
+                busy = false
+            }
+        }
+    }
+
+    Column(Modifier.padding(top = Sizes.gap), verticalArrangement = Arrangement.spacedBy(Sizes.smallGap)) {
+        val others = waiting.size - 1
+        Text(
+            "${first.displayName} (${first.username}) is waiting for an account" +
+                if (others > 0) ", and $others more" else "",
+        )
+        problem?.let { Text(it, color = Colors.secondaryText) }
+        Row(horizontalArrangement = Arrangement.spacedBy(Sizes.gap)) {
+            PillButton("Approve ${first.displayName}", { answer(services.api::approveSignup) })
+            PillButton("Reject", { answer(services.api::rejectSignup) })
         }
     }
 }

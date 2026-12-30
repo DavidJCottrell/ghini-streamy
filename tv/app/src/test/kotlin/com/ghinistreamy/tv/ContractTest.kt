@@ -23,6 +23,7 @@ class ContractTest {
             "ServerInfo" to ServerInfo.serializer(),
             "TvAppInfo" to TvAppInfo.serializer(),
             "User" to User.serializer(),
+            "Signup" to Signup.serializer(),
             "Away" to Away.serializer(),
             "PairingStart" to PairingStart.serializer(),
             "PairingStatus" to PairingStatus.serializer(),

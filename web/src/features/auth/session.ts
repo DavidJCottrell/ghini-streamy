@@ -44,6 +44,14 @@ export function useSignIn() {
   });
 }
 
+/** Asks for an account. Nobody is signed in by it: an admin has to approve it first. */
+export function useRequestAccount() {
+  return useMutation({
+    mutationFn: (body: { username: string; displayName: string; password: string }) =>
+      unwrap(client.POST('/api/v1/signups', { body })),
+  });
+}
+
 export function useSetup() {
   const startSession = useStartSession();
   return useMutation({
