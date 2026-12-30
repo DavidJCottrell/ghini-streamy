@@ -317,7 +317,7 @@ class RemoteControlTest {
     private fun swipeTogether(onlyAlexLikes: String, matchedLast: String) {
         val group = call("POST", "/groups", """{"name":"Us"}""", alex.token).getString("id")
         call("POST", "/groups/$group/invitations", """{"username":"sam"}""", alex.token)
-        call("POST", "/groups/$group/accept", token = sam.token)
+        call("POST", "/groups/$group/accept", "{}", sam.token)
         val round = call("POST", "/swipe/rounds", """{"groupId":"$group"}""", alex.token).getString("id")
         val cards = call("GET", "/swipe/rounds/$round/cards?limit=50", token = alex.token).getJSONArray("cards")
         val films = (0 until cards.length()).map(cards::getJSONObject).sortedBy { it.getString("title") == matchedLast }
