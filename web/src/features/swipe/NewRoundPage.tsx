@@ -71,10 +71,10 @@ function NewRound({ group, others }: { group: Group; others: User[] }) {
         create.mutate();
       }}
     >
+      <h1 className="title">What are you in the mood for?</h1>
       <p className="secondary">
         For <strong>{group.name}</strong>. The matches go there.
       </p>
-      <h1 className="title">What are you in the mood for?</h1>
       {others.length > 1 && (
         <fieldset className="choices">
           <legend>Who is swiping?</legend>

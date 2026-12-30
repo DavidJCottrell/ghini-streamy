@@ -707,7 +707,7 @@ option {
 .invitation-notice {
   position: fixed;
   z-index: 3;
-  inset: auto var(--side) calc(var(--tab-bar) + 12px);
+  inset: calc(var(--safe-top) + max(var(--header), 70px)) var(--side) auto;
   max-width: 420px;
   margin: 0 auto;
   padding: 14px 20px;
