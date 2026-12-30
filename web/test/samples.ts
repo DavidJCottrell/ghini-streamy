@@ -113,6 +113,7 @@ export const round = (id: string, fields: Partial<SwipeRound> = {}): SwipeRound 
   status: 'open',
   createdAt: '2026-01-01T00:00:00.000Z',
   createdBy: 'me',
+  group: null,
   filters: {},
   cardCount: 3,
   matchCount: 0,

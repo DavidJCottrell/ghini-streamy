@@ -90,7 +90,7 @@ export function useSwipeDeck(roundId: string) {
           );
           storeRound(queryClient, result.round);
           if (result.matched) {
-            announceMatch({ roundId, movie: card });
+            announceMatch({ roundId, movie: card, people: result.round.participants.length });
             void queryClient.invalidateQueries({ queryKey: keys.matches(roundId) });
           }
         } catch (problem) {

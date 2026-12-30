@@ -1,12 +1,13 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { type FormEvent, useState } from 'react';
-import { Link, useNavigate } from 'react-router';
+import { Navigate, useNavigate, useSearchParams } from 'react-router';
 import { client, unwrap } from '../../api/client';
-import { genresQuery, keys, usersQuery } from '../../api/queries';
-import type { User } from '../../api/types';
+import { genresQuery, groupsQuery, keys } from '../../api/queries';
+import type { Group, User } from '../../api/types';
 import { links } from '../../app/links';
 import { useMe } from '../../app/me';
-import { Empty, ErrorNotice, errorMessage, Loading } from '../../ui/feedback';
+import { Choice } from '../../ui/Choice';
+import { ErrorNotice, errorMessage, Loading } from '../../ui/feedback';
 
 const lengths = [
   { value: 0, label: 'Any length' },
@@ -17,30 +18,20 @@ const lengths = [
 
 export function NewRoundPage() {
   const me = useMe();
-  const users = useQuery(usersQuery);
-  if (users.isPending) return <Loading />;
-  if (users.error) return <ErrorNotice error={users.error} onRetry={() => void users.refetch()} />;
+  const [params] = useSearchParams();
+  const groups = useQuery(groupsQuery);
+  if (groups.isPending) return <Loading />;
+  if (groups.error) return <ErrorNotice error={groups.error} onRetry={() => void groups.refetch()} />;
 
-  const others = users.data.filter((user) => user.id !== me.id);
-  if (others.length === 0) {
-    return (
-      <Empty title="It takes two">
-        <p>Swiping needs someone to swipe with.</p>
-        {me.isAdmin && (
-          <Link className="button button-main" to={links.settings}>
-            Add someone in Settings
-          </Link>
-        )}
-      </Empty>
-    );
-  }
-  return <NewRound others={others} />;
+  const group = groups.data.groups.find(({ id }) => id === params.get('group'));
+  if (!group || group.members.length < 2) return <Navigate to={links.chooseGroup} replace />;
+  return <NewRound group={group} others={group.members.filter((user) => user.id !== me.id)} />;
 }
 
 const toggle = <T,>(list: T[], value: T): T[] =>
   list.includes(value) ? list.filter((item) => item !== value) : [...list, value];
 
-function NewRound({ others }: { others: User[] }) {
+function NewRound({ group, others }: { group: Group; others: User[] }) {
   const me = useMe();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -56,6 +47,7 @@ function NewRound({ others }: { others: User[] }) {
       unwrap(
         client.POST('/api/v1/swipe/rounds', {
           body: {
+            groupId: group.id,
             participantIds: [me.id, ...partners.map((user) => user.id)],
             filters: {
               ...(chosenGenres.length > 0 && { genres: chosenGenres }),
@@ -67,7 +59,7 @@ function NewRound({ others }: { others: User[] }) {
       ),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: keys.swipe });
-      navigate(links.swipe, { replace: true });
+      navigate(links.swipeFor(group.id), { replace: true });
     },
   });
 
@@ -80,9 +72,12 @@ function NewRound({ others }: { others: User[] }) {
       }}
     >
       <h1 className="title">What are you in the mood for?</h1>
+      <p className="secondary">
+        For <strong>{group.name}</strong>. The matches go there.
+      </p>
       {others.length > 1 && (
         <fieldset className="choices">
-          <legend>With</legend>
+          <legend>Who is swiping?</legend>
           {others.map((user) => (
             <Choice
               key={user.id}
@@ -142,21 +137,5 @@ function NewRound({ others }: { others: User[] }) {
         {partners.length === 1 ? `Start swiping with ${partners[0]!.displayName}` : 'Start swiping'}
       </button>
     </form>
-  );
-}
-
-interface ChoiceProps {
-  label: string;
-  checked: boolean;
-  onChange: () => void;
-  type?: 'checkbox' | 'radio';
-}
-
-function Choice({ label, checked, onChange, type = 'checkbox' }: ChoiceProps) {
-  return (
-    <label className="choice">
-      <input type={type} checked={checked} onChange={onChange} />
-      {label}
-    </label>
   );
 }

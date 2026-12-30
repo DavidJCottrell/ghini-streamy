@@ -62,7 +62,12 @@ and only while the TV is using that person's name. **Content warnings** on such 
 times and comments people added.
 While playing, warnings that have a time are marked on the progress bar and announced two minutes before.
 
-**Together** lists the films that you both swiped right on. The swiping itself is done in the web app.
+**Together** lists the films that everyone swiped right on, for each of your group accounts. The swiping itself is
+done in the web app.
+
+**Group accounts**, such as a couple or a family, are made and joined in the web app. Each then appears on the
+"who's watching" screen, with its own history, favorites and continue watching. The TV stays on a group until you
+change it in **Settings**.
 
 **If a film does not play properly**, press Down, choose **Playback details** and take a photo. It says whether the
 film was converted, which HDR the TV was given, and what went wrong. When the TV cannot play a file, the app asks

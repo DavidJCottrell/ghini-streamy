@@ -153,6 +153,73 @@ const migrations = [
     PRIMARY KEY (user_id, topic_id)
   );
   `,
+  `
+  -- A group account. Nobody can sign in to one: people sign in as themselves and join it.
+  CREATE TABLE groups (
+    id TEXT PRIMARY KEY,
+    name TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  -- Without joined_at, the person has been invited and has not answered. Whoever joined first is in charge.
+  CREATE TABLE group_members (
+    group_id TEXT NOT NULL REFERENCES groups(id) ON DELETE CASCADE,
+    user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    invited_by TEXT REFERENCES users(id) ON DELETE SET NULL,
+    joined_at TEXT,
+    PRIMARY KEY (group_id, user_id)
+  );
+  CREATE INDEX group_members_user ON group_members(user_id);
+  -- Rounds from before there were groups have none, and stay with the people who were in them.
+  ALTER TABLE swipe_rounds ADD COLUMN group_id TEXT REFERENCES groups(id) ON DELETE CASCADE;
+
+  -- The group a device is watching as, if any. Who is signed in on it stays the same.
+  ALTER TABLE devices ADD COLUMN watching TEXT REFERENCES groups(id) ON DELETE SET NULL;
+
+  -- A group has its own history, favorites and warnings, so user_id in these now holds a person's id or a
+  -- group's. That rules out a foreign key, and triggers do the tidying up instead.
+  CREATE TABLE progress_new (
+    user_id TEXT NOT NULL,
+    item_id TEXT NOT NULL,
+    position REAL NOT NULL,
+    duration REAL NOT NULL,
+    watched INTEGER NOT NULL,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, item_id)
+  );
+  INSERT INTO progress_new SELECT * FROM progress ORDER BY rowid;
+  DROP TABLE progress;
+  ALTER TABLE progress_new RENAME TO progress;
+
+  CREATE TABLE favorites_new (
+    user_id TEXT NOT NULL,
+    title_id TEXT NOT NULL REFERENCES titles(id) ON DELETE CASCADE,
+    added_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, title_id)
+  );
+  INSERT INTO favorites_new SELECT * FROM favorites ORDER BY rowid;
+  DROP TABLE favorites;
+  ALTER TABLE favorites_new RENAME TO favorites;
+
+  CREATE TABLE triggers_new (
+    user_id TEXT NOT NULL,
+    topic_id INTEGER NOT NULL,
+    PRIMARY KEY (user_id, topic_id)
+  );
+  INSERT INTO triggers_new SELECT * FROM triggers;
+  DROP TABLE triggers;
+  ALTER TABLE triggers_new RENAME TO triggers;
+
+  CREATE TRIGGER user_deleted AFTER DELETE ON users BEGIN
+    DELETE FROM progress WHERE user_id = OLD.id;
+    DELETE FROM favorites WHERE user_id = OLD.id;
+    DELETE FROM triggers WHERE user_id = OLD.id;
+  END;
+  CREATE TRIGGER group_deleted AFTER DELETE ON groups BEGIN
+    DELETE FROM progress WHERE user_id = OLD.id;
+    DELETE FROM favorites WHERE user_id = OLD.id;
+    DELETE FROM triggers WHERE user_id = OLD.id;
+  END;
+  `,
 ];
 
 type Params = Record<string, SQLInputValue> | SQLInputValue[];

@@ -1,5 +1,6 @@
 import { createBrowserRouter } from 'react-router';
 import { FavoritesPage } from '../features/favorites/FavoritesPage';
+import { GroupsPage } from '../features/groups/GroupsPage';
 import { LibraryPage } from '../features/library/LibraryPage';
 import { AboutPage } from '../features/settings/AboutPage';
 import { FoldersPage } from '../features/settings/FoldersPage';
@@ -32,6 +33,7 @@ export const router = createBrowserRouter([
           { path: '/together', element: <TogetherPage /> },
           { path: '/settings', element: <SettingsPage /> },
           { path: '/settings/folders', element: <FoldersPage /> },
+          { path: '/settings/groups', element: <GroupsPage /> },
           { path: '/settings/warnings', element: <TriggersPage /> },
           { path: '/tv', element: <TvPage /> },
           { path: '/about', element: <AboutPage /> },

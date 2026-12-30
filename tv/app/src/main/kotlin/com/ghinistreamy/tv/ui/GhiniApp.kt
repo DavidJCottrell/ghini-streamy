@@ -6,6 +6,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.compose.LifecycleResumeEffect
@@ -14,10 +15,12 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.ghinistreamy.tv.data.ApiException
 import com.ghinistreamy.tv.data.Episode
 import com.ghinistreamy.tv.data.Movie
 import com.ghinistreamy.tv.data.Show
 import com.ghinistreamy.tv.data.Title
+import com.ghinistreamy.tv.data.WatchingGroup
 import com.ghinistreamy.tv.ui.screens.BrowseScreen
 import com.ghinistreamy.tv.ui.screens.ConnectScreen
 import com.ghinistreamy.tv.ui.screens.MovieScreen
@@ -28,6 +31,7 @@ import com.ghinistreamy.tv.ui.screens.ShowAboutScreen
 import com.ghinistreamy.tv.ui.screens.ShowScreen
 import com.ghinistreamy.tv.ui.screens.WarningsScreen
 import com.ghinistreamy.tv.ui.screens.WhoScreen
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -63,6 +67,7 @@ fun GhiniApp() {
         if (session.serverUrl != null) updater.check()
         onPauseOrDispose { }
     }
+    KeepGroupRight()
 
     when {
         session.serverUrl == null -> ConnectScreen()
@@ -71,8 +76,34 @@ fun GhiniApp() {
             PairScreen(canGoBack = session.profiles.isNotEmpty(), onDone = { addingPerson = false })
         }
         active == null -> WhoScreen(session.profiles, onAdd = { addingPerson = true })
-        // A different person starts with a clean set of screens.
-        else -> key(active.user.id) { Screens() }
+        // A different person or group starts with a clean set of screens.
+        else -> key(active.user.id, session.group?.id) { Screens() }
+    }
+}
+
+/**
+ * The server is what decides which group is being watched. Someone removed from a group on their phone, or a
+ * group renamed there, is caught up with here each time the app comes back.
+ */
+@Composable
+private fun KeepGroupRight() {
+    val services = services
+    val scope = rememberCoroutineScope()
+    val userId = services.sessions.session.collectAsStateWithLifecycle().value.activeUserId
+    LifecycleResumeEffect(userId) {
+        val check = scope.launch {
+            if (userId == null) return@launch
+            val found = try {
+                services.api.groups()
+            } catch (_: ApiException) {
+                return@launch
+            }
+            val group = found.groups.find { it.id == found.watching }
+            services.sessions.update {
+                if (it.activeUserId != userId) it else it.watching(userId, group?.let { g -> WatchingGroup(g.id, g.name) })
+            }
+        }
+        onPauseOrDispose { check.cancel() }
     }
 }
 

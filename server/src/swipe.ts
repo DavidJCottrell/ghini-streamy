@@ -2,6 +2,7 @@ import type { Accounts } from './accounts.js';
 import type { Movie, SwipeCard, SwipeFilters, SwipeRound, User } from './api/schemas.js';
 import type { Database } from './db.js';
 import type { Events } from './events.js';
+import type { Groups } from './groups.js';
 import type { Library } from './library/library.js';
 import { AppError, newId, notFound, now } from './util.js';
 
@@ -11,7 +12,19 @@ interface RoundRow {
   created_at: string;
   closed_at: string | null;
   filters: string;
+  group_id: string | null;
 }
+
+/**
+ * Who may see a round. A group's rounds belong to whoever is in the group now; a round without a group belongs
+ * to the people who were in it.
+ */
+const VISIBLE = `
+  CASE WHEN r.group_id IS NULL
+    THEN EXISTS (SELECT 1 FROM swipe_people p WHERE p.round_id = r.id AND p.user_id = :user)
+    ELSE EXISTS (SELECT 1 FROM group_members m
+      WHERE m.group_id = r.group_id AND m.user_id = :user AND m.joined_at IS NOT NULL)
+  END`;
 
 /** Films that everyone in a round has swiped right on. */
 const MATCHES = `
@@ -24,28 +37,39 @@ export class Swiping {
   constructor(
     private readonly db: Database,
     private readonly accounts: Accounts,
+    private readonly groups: Groups,
     private readonly library: Library,
     private readonly events: Events,
   ) {}
 
-  create(user: User, participantIds: string[], filters: SwipeFilters): SwipeRound {
-    const people = [...new Set(participantIds)];
+  create(
+    user: User,
+    groupId: string,
+    participantIds: string[] | undefined,
+    filters: SwipeFilters,
+  ): SwipeRound {
+    const members = this.groups.memberIds(user, groupId);
+    const people = [...new Set(participantIds ?? members)];
     if (!people.includes(user.id) || people.length < 2) {
       throw new AppError(400, 'wrong_participants', 'A round needs you and at least one other person.');
     }
-    if (this.accounts.find(people).length !== people.length) throw notFound('One of those people');
-    const movies = this.pick(people, filters);
+    if (!people.every((person) => members.includes(person))) {
+      throw new AppError(400, 'wrong_participants', 'Everyone swiping has to be in the group.');
+    }
+    // What the group has watched together counts as seen too.
+    const movies = this.pick([...people, groupId], filters);
     if (movies.length === 0) {
       throw new AppError(409, 'no_films', 'No films fit those choices. Try fewer filters.');
     }
 
     const id = newId('rnd');
     this.db.transaction(() => {
-      this.db.run('INSERT INTO swipe_rounds VALUES (?, ?, ?, NULL, ?)', [
+      this.db.run('INSERT INTO swipe_rounds VALUES (?, ?, ?, NULL, ?, ?)', [
         id,
         user.id,
         now(),
         JSON.stringify(filters),
+        groupId,
       ]);
       for (const person of people) this.db.run('INSERT INTO swipe_people VALUES (?, ?)', [id, person]);
       movies.forEach((movie, position) => {
@@ -58,9 +82,8 @@ export class Swiping {
   list(user: User): SwipeRound[] {
     return this.db
       .all<RoundRow>(
-        `SELECT r.* FROM swipe_rounds r JOIN swipe_people p ON p.round_id = r.id
-         WHERE p.user_id = ? ORDER BY r.created_at DESC LIMIT 50`,
-        [user.id],
+        `SELECT r.* FROM swipe_rounds r WHERE ${VISIBLE} ORDER BY r.created_at DESC, r.rowid DESC LIMIT 50`,
+        { user: user.id },
       )
       .map((row) => this.describe(row));
   }
@@ -69,8 +92,8 @@ export class Swiping {
     return this.describe(this.find(user, id));
   }
 
-  cards(user: User, id: string, limit: number): { cards: SwipeCard[]; remaining: number } {
-    this.find(user, id);
+  cards(user: User, viewer: string, id: string, limit: number): { cards: SwipeCard[]; remaining: number } {
+    this.requireTakingPart(user, this.find(user, id));
     const left = this.db.all<{ movie_id: string }>(
       `SELECT c.movie_id FROM swipe_cards c WHERE c.round_id = :round AND NOT EXISTS (
          SELECT 1 FROM swipe_votes v
@@ -80,14 +103,16 @@ export class Swiping {
     );
     // A film whose file has gone is skipped, since there would be nothing to watch.
     const cards = this.library.moviesById(
-      user.id,
+      viewer,
       left.map((row) => row.movie_id),
     );
     return { cards: cards.slice(0, limit), remaining: cards.length };
   }
 
   vote(user: User, id: string, movieId: string, like: boolean): { matched: boolean; round: SwipeRound } {
-    this.requireOpen(this.find(user, id));
+    const row = this.find(user, id);
+    this.requireTakingPart(user, row);
+    this.requireOpen(row);
     if (!this.db.get('SELECT 1 FROM swipe_cards WHERE round_id = ? AND movie_id = ?', [id, movieId])) {
       throw notFound('That film');
     }
@@ -102,7 +127,9 @@ export class Swiping {
     const round = this.announce(id);
     if (matched) {
       // Sent one by one, because each person sees their own progress on the film.
+      const audience = this.audience(round);
       for (const { user: person } of round.participants) {
+        if (!audience.includes(person.id)) continue;
         const [movie] = this.library.moviesById(person.id, [movieId]);
         if (movie) this.events.send([person.id], { type: 'swipe.match', roundId: id, movie });
       }
@@ -111,7 +138,9 @@ export class Swiping {
   }
 
   undo(user: User, id: string, movieId: string): SwipeRound {
-    this.requireOpen(this.find(user, id));
+    const row = this.find(user, id);
+    this.requireTakingPart(user, row);
+    this.requireOpen(row);
     this.db.run('DELETE FROM swipe_votes WHERE round_id = ? AND movie_id = ? AND user_id = ?', [
       id,
       movieId,
@@ -120,9 +149,27 @@ export class Swiping {
     return this.announce(id);
   }
 
-  matches(user: User, id: string): Movie[] {
+  matches(user: User, viewer: string, id: string): Movie[] {
     this.find(user, id);
-    return this.library.moviesById(user.id, this.matchIds(id));
+    return this.library.moviesById(viewer, this.matchIds(id));
+  }
+
+  /** Every film the group has matched on, in any of its rounds. */
+  groupMatches(user: User, viewer: string, groupId: string): Movie[] {
+    this.groups.memberIds(user, groupId);
+    const films = this.db.all<{ movie_id: string }>(
+      `SELECT movie_id, max(matched_at) AS matched_at FROM (
+         SELECT v.round_id, v.movie_id, max(v.voted_at) AS matched_at
+         FROM swipe_votes v JOIN swipe_rounds r ON r.id = v.round_id
+         WHERE r.group_id = ? AND v.liked = 1 GROUP BY v.round_id, v.movie_id
+         HAVING count(*) = (SELECT count(*) FROM swipe_people p WHERE p.round_id = v.round_id)
+       ) GROUP BY movie_id ORDER BY matched_at DESC`,
+      [groupId],
+    );
+    return this.library.moviesById(
+      viewer,
+      films.map((film) => film.movie_id),
+    );
   }
 
   close(user: User, id: string): SwipeRound {
@@ -157,21 +204,34 @@ export class Swiping {
 
   private announce(id: string): SwipeRound {
     const round = this.describe(this.db.get<RoundRow>('SELECT * FROM swipe_rounds WHERE id = ?', [id])!);
-    this.events.send(
-      round.participants.map(({ user }) => user.id),
-      { type: 'swipe.round', round },
-    );
+    this.events.send(this.audience(round), { type: 'swipe.round', round });
     return round;
   }
 
+  /** Everyone who should hear how a round is going. */
+  private audience(round: SwipeRound): string[] {
+    if (!round.group) return round.participants.map(({ user }) => user.id);
+    return this.db
+      .all<{ user_id: string }>(
+        'SELECT user_id FROM group_members WHERE group_id = ? AND joined_at IS NOT NULL',
+        [round.group.id],
+      )
+      .map((row) => row.user_id);
+  }
+
   private find(user: User, id: string): RoundRow {
-    const row = this.db.get<RoundRow>(
-      `SELECT r.* FROM swipe_rounds r JOIN swipe_people p ON p.round_id = r.id
-       WHERE r.id = ? AND p.user_id = ?`,
-      [id, user.id],
-    );
+    const row = this.db.get<RoundRow>(`SELECT r.* FROM swipe_rounds r WHERE r.id = :round AND ${VISIBLE}`, {
+      round: id,
+      user: user.id,
+    });
     if (!row) throw notFound('That round');
     return row;
+  }
+
+  private requireTakingPart(user: User, row: RoundRow): void {
+    if (!this.db.get('SELECT 1 FROM swipe_people WHERE round_id = ? AND user_id = ?', [row.id, user.id])) {
+      throw new AppError(403, 'not_swiping', 'You are not swiping in this round.');
+    }
   }
 
   private requireOpen(row: RoundRow): void {
@@ -195,6 +255,11 @@ export class Swiping {
       status: row.closed_at ? 'closed' : 'open',
       createdAt: row.created_at,
       createdBy: row.created_by,
+      group: row.group_id
+        ? this.db.get<{ id: string; name: string }>('SELECT id, name FROM groups WHERE id = ?', [
+            row.group_id,
+          ])!
+        : null,
       filters: JSON.parse(row.filters) as SwipeFilters,
       cardCount: cards,
       matchCount: this.matchIds(row.id).length,

@@ -15,12 +15,12 @@ export function MatchNotice() {
   // The empty box stays on the page, because screen readers only read out changes to one they already know.
   return (
     <div className="match" role="status">
-      {news && <Match key={`${news.roundId}/${news.movie.id}`} movie={news.movie} />}
+      {news && <Match key={`${news.roundId}/${news.movie.id}`} movie={news.movie} people={news.people} />}
     </div>
   );
 }
 
-function Match({ movie }: { movie: MatchNews['movie'] }) {
+function Match({ movie, people = 2 }: Pick<MatchNews, 'movie' | 'people'>) {
   const [pointedAt, setPointedAt] = useState(false);
   const [focused, setFocused] = useState(false);
   const held = pointedAt || focused;
@@ -50,7 +50,9 @@ function Match({ movie }: { movie: MatchNews['movie'] }) {
         ))}
       </span>
       <span className="match-text">
-        <span className="match-lead">You both want to watch</span>{' '}
+        <span className="match-lead">
+          {people > 2 ? 'Everyone' : 'You both'} want{people > 2 ? 's' : ''} to watch
+        </span>{' '}
         <span className="match-name">{movie.title}</span>
       </span>
     </Link>

@@ -4,6 +4,7 @@ import { Accounts } from './accounts.js';
 import type { Config } from './config.js';
 import { Database } from './db.js';
 import { Events } from './events.js';
+import { Groups } from './groups.js';
 import { Catalogue } from './library/catalogue.js';
 import { MediaFolders } from './library/folders.js';
 import { Inbox } from './library/inbox.js';
@@ -40,6 +41,7 @@ export class Services {
   readonly subtitles: Subtitles;
   readonly playbacks: Playbacks;
   readonly downloads: Downloads;
+  readonly groups: Groups;
   readonly swiping: Swiping;
   readonly tvApp: TvApp;
   readonly updates: Updates;
@@ -62,7 +64,8 @@ export class Services {
     this.subtitles = new Subtitles(config, this.db, log);
     this.playbacks = new Playbacks(config, this.library, this.subtitles, log);
     this.downloads = new Downloads(config, this.library, () => this.playbacks.encoder, log);
-    this.swiping = new Swiping(this.db, this.accounts, this.library, this.events);
+    this.groups = new Groups(this.db, this.accounts, this.events);
+    this.swiping = new Swiping(this.db, this.accounts, this.groups, this.library, this.events);
     this.tvApp = new TvApp(config, log);
     const working = () => this.playbacks.busy || this.downloads.busy || this.inbox.busy;
     this.updates = new Updates(config, this.db, working, log);

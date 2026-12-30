@@ -25,6 +25,10 @@ interface Pairing {
 export interface SignedIn {
   user: User;
   deviceId: string;
+  /** The group this device is watching as, if any. */
+  watching: string | null;
+  /** Whose history, favorites and warnings the device shows: the group's, or else the person's. */
+  viewer: string;
 }
 
 const DAY = 24 * 60 * 60 * 1000;
@@ -57,7 +61,7 @@ async function passwordMatches(password: string, stored: string): Promise<boolea
 const hashToken = (token: string): string => createHash('sha256').update(token).digest('hex');
 
 /** Refuses after too many attempts in a while, to stop passwords and codes being guessed. */
-class AttemptLimit {
+export class AttemptLimit {
   private readonly attempts = new Map<string, { count: number; resetAt: number }>();
 
   constructor(
@@ -138,9 +142,15 @@ export class Accounts {
   }
 
   authenticate(token: string): SignedIn | null {
-    const row = this.db.get<UserRow & { device_id: string; client: Client; last_seen_at: string }>(
-      `SELECT users.*, devices.id AS device_id, devices.client, devices.last_seen_at
-       FROM devices JOIN users ON users.id = devices.user_id WHERE token_hash = ?`,
+    const row = this.db.get<
+      UserRow & { device_id: string; client: Client; last_seen_at: string; watching: string | null }
+    >(
+      // Only counts while the person is still in the group.
+      `SELECT users.*, devices.id AS device_id, devices.client, devices.last_seen_at, m.group_id AS watching
+       FROM devices JOIN users ON users.id = devices.user_id
+       LEFT JOIN group_members m ON m.group_id = devices.watching AND m.user_id = devices.user_id
+         AND m.joined_at IS NOT NULL
+       WHERE token_hash = ?`,
       [hashToken(token)],
     );
     if (!row) return null;
@@ -152,7 +162,13 @@ export class Accounts {
     if (idle > 5 * 60 * 1000) {
       this.db.run('UPDATE devices SET last_seen_at = ? WHERE id = ?', [now(), row.device_id]);
     }
-    return { user: toUser(row), deviceId: row.device_id };
+    const { watching } = row;
+    return { user: toUser(row), deviceId: row.device_id, watching, viewer: watching ?? row.id };
+  }
+
+  /** Makes a device watch as a group, or as the person again. Membership is checked by the caller. */
+  watch(deviceId: string, groupId: string | null): void {
+    this.db.run('UPDATE devices SET watching = ? WHERE id = ?', [groupId, deviceId]);
   }
 
   async changePassword(signedIn: SignedIn, current: string, next: string): Promise<void> {
@@ -180,6 +196,11 @@ export class Accounts {
 
   list(): User[] {
     return this.db.all<UserRow>('SELECT * FROM users ORDER BY created_at').map(toUser);
+  }
+
+  byUsername(username: string): User | undefined {
+    const row = this.db.get<UserRow>('SELECT * FROM users WHERE username = ?', [username]);
+    return row && toUser(row);
   }
 
   /** The accounts with these ids, in the same order. Unknown ids are left out. */

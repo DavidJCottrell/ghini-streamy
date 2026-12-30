@@ -3,6 +3,8 @@ import { links } from '../../app/links';
 import { useMe } from '../../app/me';
 import { errorMessage } from '../../ui/feedback';
 import { useSignOut } from '../auth/session';
+import { GroupsSection } from '../groups/GroupsSection';
+import { WatchingAs } from '../groups/WatchingAs';
 import { AwaySection } from './AwaySection';
 import { DevicesSection } from './DevicesSection';
 import { LibrarySection } from './LibrarySection';
@@ -17,6 +19,7 @@ export function SettingsPage() {
   return (
     <div className="page narrow settings">
       <h1 className="title">{me.displayName}</h1>
+      <WatchingAs />
       <div className="settings-main">
         <Link className="button button-main" to={links.tv}>
           Sign in on a TV
@@ -31,6 +34,7 @@ export function SettingsPage() {
         </button>
       </div>
       {signOut.error && <p role="alert">{errorMessage(signOut.error)}</p>}
+      <GroupsSection />
       <YouSection />
       <WarningsSection />
       <DevicesSection />

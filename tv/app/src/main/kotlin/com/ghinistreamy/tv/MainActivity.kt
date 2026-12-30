@@ -18,8 +18,9 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val sessions = (application as App).services.sessions
-        // With more than one person signed in, opening the app asks who is watching.
-        if (savedInstanceState == null && sessions.session.value.profiles.size > 1) {
+        // With more than one person signed in, opening the app asks who is watching. A TV left on a group stays
+        // there, since that is what it is nearly always used for.
+        if (savedInstanceState == null && sessions.session.value.run { profiles.size > 1 && group == null }) {
             sessions.update { it.copy(activeUserId = null) }
         }
         setContent {

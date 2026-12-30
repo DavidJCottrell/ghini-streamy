@@ -5,6 +5,7 @@ import { startServer, type TestServer } from './helpers.js';
 let server: TestServer;
 let alex: { id: string; token: string };
 let sam: { id: string; token: string };
+let groupId: string;
 
 beforeAll(async () => {
   server = await startServer();
@@ -19,10 +20,12 @@ beforeAll(async () => {
     server.add(`Movies/${film}.mp4`);
   }
   await server.services.scanner.scan();
+  groupId = (await server.call('POST', '/groups', alex.token, { name: 'Us' })).body.id;
+  await server.call('POST', `/groups/${groupId}/invitations`, alex.token, { username: 'sam' });
+  await server.call('POST', `/groups/${groupId}/accept`, sam.token);
 });
 
-const start = (filters = {}) =>
-  server.call('POST', '/swipe/rounds', alex.token, { participantIds: [alex.id, sam.id], filters });
+const start = (filters = {}) => server.call('POST', '/swipe/rounds', alex.token, { groupId, filters });
 
 it('finds the films both people like, without giving anything away before that', async () => {
   const heard: LiveEvent[] = [];
@@ -73,4 +76,13 @@ it('keeps rounds private to the people in them', async () => {
   const eve = await server.person('eve');
   expect((await server.call('GET', `/swipe/rounds/${id}`, eve.token)).status).toBe(404);
   expect((await server.call('GET', '/swipe/rounds', eve.token)).body).toEqual([]);
+});
+
+it('leaves rounds from before there were groups with the people who were in them', async () => {
+  const { id } = (await start()).body;
+  server.services.db.run('UPDATE swipe_rounds SET group_id = NULL WHERE id = ?', [id]);
+  const eve = await server.person('eve2');
+  expect((await server.call('GET', `/swipe/rounds/${id}`, sam.token)).body.group).toBeNull();
+  expect((await server.call('GET', `/swipe/rounds/${id}/cards`, alex.token)).status).toBe(200);
+  expect((await server.call('GET', `/swipe/rounds/${id}`, eve.token)).status).toBe(404);
 });

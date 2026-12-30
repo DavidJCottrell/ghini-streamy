@@ -59,11 +59,14 @@ fun SettingsTab() {
         Modifier.fillMaxSize().padding(horizontal = Sizes.edge, vertical = Sizes.top),
         verticalArrangement = Arrangement.spacedBy(Sizes.gap, Alignment.Bottom),
     ) {
-        Text(profile.user.displayName, style = Type.film)
+        Text(session.group?.name ?: profile.user.displayName, style = Type.film)
+        session.group?.let {
+            Text("Watching as ${it.name}, signed in as ${profile.user.displayName}", color = Colors.secondaryText)
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(Sizes.gap)) {
             PillButton(
-                "Switch or add a person",
-                onClick = { services.sessions.update { it.copy(activeUserId = null) } },
+                "Switch who's watching",
+                onClick = { services.sessions.update { it.copy(activeUserId = null, group = null) } },
                 modifier = Modifier.remembersFocus(focus, "switch"),
             )
             PillButton(

@@ -1,5 +1,7 @@
 import { type FormEvent, useState } from 'react';
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router';
+import { InvitationNotice } from '../features/groups/InvitationNotice';
+import { useWatching } from '../features/groups/useGroups';
 import { MatchNotice } from '../features/swipe/MatchNotice';
 import { useIsWide } from '../lib/useMedia';
 import { BackIcon, SearchIcon } from '../ui/icons';
@@ -40,6 +42,7 @@ export function Layout() {
           <TabLinks />
         </nav>
       )}
+      {main && <InvitationNotice />}
       <MatchNotice />
       <ScrollRestoration />
     </>
@@ -54,11 +57,18 @@ function TabLinks() {
   ));
 }
 
+/** Shows who the device is watching as, so it is never a surprise whose history is filling up. */
 function ProfileLink() {
   const me = useMe();
+  const group = useWatching();
+  const name = group?.name ?? me.displayName;
   return (
-    <Link className="round-link" to={links.settings} aria-label="Your account and settings">
-      {[...me.displayName][0]?.toUpperCase()}
+    <Link
+      className={group ? 'watching-link' : 'round-link'}
+      to={links.settings}
+      aria-label={`Watching as ${name}. Your account and settings`}
+    >
+      {group ? <span>{group.name}</span> : [...name][0]?.toUpperCase()}
     </Link>
   );
 }

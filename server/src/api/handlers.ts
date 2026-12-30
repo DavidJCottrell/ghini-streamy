@@ -27,6 +27,12 @@ export type Handlers = {
 
 const ok = { ok: true } as const;
 
+/**
+ * Whose warnings apply on a device: the group's when watching as one, and the signed-in person's own as well, so
+ * that joining others never hides a warning they asked for.
+ */
+const seenBy = ({ viewer, user }: SignedIn): string[] => [...new Set([viewer, user.id])];
+
 export function createHandlers(services: Services): Handlers {
   const {
     accounts,
@@ -34,6 +40,7 @@ export function createHandlers(services: Services): Handlers {
     playbacks,
     downloads,
     swiping,
+    groups,
     inbox,
     tmdb,
     scanner,
@@ -106,40 +113,41 @@ export function createHandlers(services: Services): Handlers {
         throw new AppError(409, 'own_account', 'You cannot delete your own account.');
       }
       accounts.delete(params.id);
+      groups.tidyAfterAccount();
       return ok;
     },
 
     // Library
-    getHome: (_, { signedIn }) => library.home(signedIn.user.id),
-    listMovies: ({ query }, { signedIn }) => library.listMovies(signedIn.user.id, query),
-    getMovie: ({ params }, { signedIn }) => library.movie(signedIn.user.id, params.id),
-    listShows: ({ query }, { signedIn }) => library.listShows(signedIn.user.id, query),
-    getShow: ({ params }, { signedIn }) => library.show(signedIn.user.id, params.id),
-    getEpisode: ({ params }, { signedIn }) => library.episode(signedIn.user.id, params.id),
+    getHome: (_, { signedIn }) => library.home(signedIn.viewer),
+    listMovies: ({ query }, { signedIn }) => library.listMovies(signedIn.viewer, query),
+    getMovie: ({ params }, { signedIn }) => library.movie(signedIn.viewer, params.id),
+    listShows: ({ query }, { signedIn }) => library.listShows(signedIn.viewer, query),
+    getShow: ({ params }, { signedIn }) => library.show(signedIn.viewer, params.id),
+    getEpisode: ({ params }, { signedIn }) => library.episode(signedIn.viewer, params.id),
     listGenres: ({ query }) => library.genres(query.kind),
-    search: ({ query }, { signedIn }) => library.search(signedIn.user.id, query.q),
+    search: ({ query }, { signedIn }) => library.search(signedIn.viewer, query.q),
     setWatched: ({ params, body }, { signedIn }) => {
-      library.setWatched(signedIn.user.id, params.id, body.watched);
+      library.setWatched(signedIn.viewer, params.id, body.watched);
       return ok;
     },
-    listFavorites: (_, { signedIn }) => library.favorites(signedIn.user.id),
+    listFavorites: (_, { signedIn }) => library.favorites(signedIn.viewer),
     setFavorite: ({ params, body }, { signedIn }) => {
-      library.setFavorite(signedIn.user.id, params.id, body.favorite);
+      library.setFavorite(signedIn.viewer, params.id, body.favorite);
       return ok;
     },
 
     // Content warnings
-    getTriggers: (_, { signedIn }) => warnings.triggers(signedIn.user.id),
+    getTriggers: (_, { signedIn }) => warnings.triggers(signedIn.viewer),
     chooseTriggers: ({ body }, { signedIn }) => {
-      warnings.choose(signedIn.user.id, body.topicIds);
+      warnings.choose(signedIn.viewer, body.topicIds);
       return ok;
     },
     getWarnings: ({ params, query }, { signedIn }) =>
-      warnings.forTitle(signedIn.user.id, params.id, query.moments ?? false),
-    getWarningMarks: ({ params }, { signedIn }) => warnings.marks(signedIn.user.id, params.id),
+      warnings.forTitle(seenBy(signedIn), params.id, query.moments ?? false),
+    getWarningMarks: ({ params }, { signedIn }) => warnings.marks(seenBy(signedIn), params.id),
 
     // Playback
-    startPlayback: ({ body }, { signedIn }) => playbacks.start(signedIn.user, body),
+    startPlayback: ({ body }, { signedIn }) => playbacks.start(signedIn.user, signedIn.viewer, body),
     reportProgress: ({ params, body }, { signedIn }) => {
       playbacks.progress(signedIn.user, params.id, body.positionSeconds);
       return ok;
@@ -154,16 +162,43 @@ export function createHandlers(services: Services): Handlers {
     startDownload: ({ params }) => downloads.start(params.id),
     cancelDownload: ({ params }) => downloads.cancel(params.id),
 
+    // Groups
+    listGroups: (_, { signedIn }) => ({ ...groups.list(signedIn.user), watching: signedIn.watching }),
+    setWatching: ({ body }, { signedIn }) => {
+      // Request checking turns null into an empty string, so both mean "as yourself".
+      const groupId = body.groupId || null;
+      if (groupId) groups.memberIds(signedIn.user, groupId);
+      accounts.watch(signedIn.deviceId, groupId);
+      return ok;
+    },
+    bringHistory: ({ params, body }, { signedIn, request }) =>
+      groups.bringHistory(signedIn.user, params.id, body.username, body.password, request.ip),
+    createGroup: ({ body }, { signedIn }) => groups.create(signedIn.user, body.name),
+    renameGroup: ({ params, body }, { signedIn }) => groups.rename(signedIn.user, params.id, body.name),
+    deleteGroup: ({ params }, { signedIn }) => {
+      groups.delete(signedIn.user, params.id);
+      return ok;
+    },
+    inviteToGroup: ({ params, body }, { signedIn }) => groups.invite(signedIn.user, params.id, body.username),
+    acceptInvitation: ({ params }, { signedIn }) => groups.accept(signedIn.user, params.id),
+    removeFromGroup: ({ params }, { signedIn }) => {
+      groups.remove(signedIn.user, params.id, params.userId);
+      return ok;
+    },
+    getGroupMatches: ({ params }, { signedIn }) =>
+      swiping.groupMatches(signedIn.user, signedIn.viewer, params.id),
+
     // Swiping
     listRounds: (_, { signedIn }) => swiping.list(signedIn.user),
     createRound: ({ body }, { signedIn }) =>
-      swiping.create(signedIn.user, body.participantIds, body.filters ?? {}),
+      swiping.create(signedIn.user, body.groupId, body.participantIds, body.filters ?? {}),
     getRound: ({ params }, { signedIn }) => swiping.get(signedIn.user, params.id),
-    getCards: ({ params, query }, { signedIn }) => swiping.cards(signedIn.user, params.id, query.limit ?? 10),
+    getCards: ({ params, query }, { signedIn }) =>
+      swiping.cards(signedIn.user, signedIn.viewer, params.id, query.limit ?? 10),
     vote: ({ params, body }, { signedIn }) =>
       swiping.vote(signedIn.user, params.id, params.movieId, body.like),
     undoVote: ({ params }, { signedIn }) => swiping.undo(signedIn.user, params.id, params.movieId),
-    getMatches: ({ params }, { signedIn }) => swiping.matches(signedIn.user, params.id),
+    getMatches: ({ params }, { signedIn }) => swiping.matches(signedIn.user, signedIn.viewer, params.id),
     closeRound: ({ params }, { signedIn }) => swiping.close(signedIn.user, params.id),
 
     // Needs checking

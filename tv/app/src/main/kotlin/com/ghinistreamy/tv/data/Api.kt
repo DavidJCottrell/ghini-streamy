@@ -13,7 +13,9 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
 import okhttp3.Call
@@ -93,6 +95,21 @@ class Api(
     suspend fun episode(id: String): EpisodeDetail = send("GET", "episodes", id)
 
     suspend fun search(text: String): SearchResults = send("GET", "search", query = mapOf("q" to text))
+
+    /** The groups of whoever [token] belongs to, or of the person watching. A server too old for them has none. */
+    suspend fun groups(token: String? = null): Groups = try {
+        send("GET", "groups", token = token)
+    } catch (error: ApiException) {
+        if (error.status == 404) Groups(emptyList()) else throw error
+    }
+
+    /** Makes this TV watch as a group for the person [token] belongs to, or as themself again. */
+    suspend fun setWatching(groupId: String?, token: String) {
+        val body = JsonObject(mapOf("groupId" to (groupId?.let(::JsonPrimitive) ?: JsonNull)))
+        send<JsonElement>("PUT", "auth", "watching", body = body, token = token)
+    }
+
+    suspend fun groupMatches(groupId: String): List<Movie> = send("GET", "groups", groupId, "matches")
 
     /** Newest first. */
     suspend fun swipeRounds(): List<SwipeRound> = send("GET", "swipe/rounds")
