@@ -47,6 +47,7 @@ class RemoteControlTest {
             "being warned" to ::beWarned,
             "choosing a film matched on" to ::chooseTogether,
             "asking who is watching" to ::askWhoIsWatching,
+            "letting someone in" to ::letSomeoneIn,
         ).mapNotNull { (name, step) -> problemWith(name, step) }
         assertEquals(emptyList<String>(), problems)
     }
@@ -166,6 +167,21 @@ class RemoteControlTest {
         see(By.textContains("not endorsed or certified by TMDB"))
         see(By.textContains("connected to server 0."))
         picture("settings")
+    }
+
+    /** Someone asks for an account, and the admin whose TV this is lets them in from Settings. */
+    private fun letSomeoneIn() {
+        call("POST", "/signups", """{"username":"robin","displayName":"Robin","password":"demo-password"}""")
+        chooseTab("Settings")
+        see(By.textStartsWith("Robin (robin) is waiting"))
+        picture("settings-waiting")
+        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        focusOn("Approve Robin")
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        see(By.focused(true).hasDescendant(By.text("Switch who's watching")))
+        assertEquals(1, callForList("/users", alex.token).let { users ->
+            (0 until users.length()).count { users.getJSONObject(it).getString("username") == "robin" }
+        })
     }
 
     private fun keepFavorites() {

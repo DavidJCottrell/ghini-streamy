@@ -2,6 +2,7 @@ import { type FormEvent, useState } from 'react';
 import { Field } from '../../ui/Field';
 import { errorMessage } from '../../ui/feedback';
 import { type Person, rememberedPeople } from './people';
+import { SignUpForm } from './SignUpForm';
 import { useSignIn } from './session';
 
 /** On a shared device, asks who it is first. Otherwise goes straight to the password. */
@@ -10,6 +11,9 @@ export function SignInPage() {
   const [person, setPerson] = useState<Person | 'someone-else' | null>(
     people.length > 1 ? null : (people[0] ?? 'someone-else'),
   );
+  const [creating, setCreating] = useState(false);
+
+  if (creating) return <SignUpForm onBack={() => setCreating(false)} />;
 
   if (person === null) {
     return (
@@ -20,6 +24,9 @@ export function SignInPage() {
             {each.displayName}
           </button>
         ))}
+        <button type="button" className="text-button who-create" onClick={() => setCreating(true)}>
+          Create account
+        </button>
       </main>
     );
   }
@@ -27,11 +34,18 @@ export function SignInPage() {
     <SignInForm
       person={person === 'someone-else' ? null : person}
       onSomeoneElse={() => setPerson('someone-else')}
+      onCreate={() => setCreating(true)}
     />
   );
 }
 
-function SignInForm({ person, onSomeoneElse }: { person: Person | null; onSomeoneElse: () => void }) {
+interface FormProps {
+  person: Person | null;
+  onSomeoneElse: () => void;
+  onCreate: () => void;
+}
+
+function SignInForm({ person, onSomeoneElse, onCreate }: FormProps) {
   const signIn = useSignIn();
   const [typedName, setTypedName] = useState('');
   const [password, setPassword] = useState('');
@@ -77,6 +91,9 @@ function SignInForm({ person, onSomeoneElse }: { person: Person | null; onSomeon
             Someone else
           </button>
         )}
+        <button type="button" className="text-button" onClick={onCreate}>
+          Create account
+        </button>
       </form>
     </main>
   );

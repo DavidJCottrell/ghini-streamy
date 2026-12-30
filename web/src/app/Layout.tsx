@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from 'react';
 import { Link, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router';
+import { SignupNotice } from '../features/auth/SignupNotice';
 import { InvitationNotice } from '../features/groups/InvitationNotice';
 import { useWatching } from '../features/groups/useGroups';
 import { MatchNotice } from '../features/swipe/MatchNotice';
@@ -42,7 +43,12 @@ export function Layout() {
           <TabLinks />
         </nav>
       )}
-      {main && <InvitationNotice />}
+      {main && (
+        <div className="notices">
+          <InvitationNotice />
+          <SignupNotice />
+        </div>
+      )}
       <MatchNotice />
       <ScrollRestoration />
     </>

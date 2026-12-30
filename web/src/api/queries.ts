@@ -16,6 +16,7 @@ export const keys = {
   groupMatches: (id: string) => ['swipe', 'group-matches', id] as const,
   devices: ['devices'] as const,
   users: ['users'] as const,
+  signups: ['signups'] as const,
   away: ['away'] as const,
   download: (id: string) => ['download', id] as const,
   admin: ['admin'] as const,
@@ -171,6 +172,12 @@ export const downloadQuery = (id: string) =>
     refetchInterval: ({ state }) =>
       state.data?.state === 'waiting' || state.data?.state === 'preparing' ? 2000 : false,
   });
+
+/** Accounts waiting to be approved. Only admins may ask. */
+export const signupsQuery = queryOptions({
+  queryKey: keys.signups,
+  queryFn: ({ signal }) => unwrap(client.GET('/api/v1/signups', { signal })),
+});
 
 export const usersQuery = queryOptions({
   queryKey: keys.users,

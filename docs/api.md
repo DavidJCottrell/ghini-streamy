@@ -34,6 +34,10 @@ to the server.
 Each person has their own account, and progress belongs to the account. For a "who's watching?" screen on a
 shared TV, pair once for each person and keep both tokens. A `401` means the token no longer works, so pair again.
 
+**Asking for an account.** `POST /signups` asks for one, and needs no sign-in. Until an admin approves it, signing in
+with that name and password answers `403 awaiting_approval`. Admins use `GET /signups`,
+`POST /signups/{id}/approve` and `DELETE /signups/{id}`, and are sent a `signups.changed` live event.
+
 **Away from home.** `GET /away` gives the address to open with Tailscale switched on, or null.
 
 ## Browsing
@@ -153,6 +157,7 @@ once. Matches can be seen by the group's members and nobody else.
 | Type | Meaning |
 | --- | --- |
 | `groups.changed` | A group or invitation of yours changed. |
+| `signups.changed` | Admins only: someone asked for an account, or a request was answered. |
 | `swipe.round` | A round you are in started, moved on or closed. Includes the round. |
 | `swipe.match` | A new match. Includes the film. |
 | `library.changed` | Films or shows were added, removed or corrected. Refetch what is on screen. |
