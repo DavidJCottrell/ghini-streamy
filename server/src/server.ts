@@ -23,7 +23,7 @@ import { Updates } from './updates.js';
 import { errorText, type Logger } from './util.js';
 
 const BACKUPS_KEPT = 7;
-const TV_APP_CHECK_MINUTES = 30;
+const TV_APP_CHECK_MINUTES = 5;
 
 /** All the parts of the server, connected together. */
 export class Services {

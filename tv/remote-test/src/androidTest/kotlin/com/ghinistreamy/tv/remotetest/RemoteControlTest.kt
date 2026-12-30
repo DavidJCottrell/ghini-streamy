@@ -166,6 +166,9 @@ class RemoteControlTest {
         see(By.textContains("not endorsed or certified by TMDB"))
         see(By.textContains("connected to server 0."))
         picture("settings")
+        press(KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_DOWN, KeyEvent.KEYCODE_DPAD_CENTER)
+        see(By.text("No newer version yet."))
+        picture("settings-checked")
     }
 
     private fun keepFavorites() {

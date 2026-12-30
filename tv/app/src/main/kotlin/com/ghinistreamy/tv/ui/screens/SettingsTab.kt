@@ -9,7 +9,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.painterResource
@@ -92,7 +96,11 @@ fun SettingsTab() {
                 "Choose your content warnings in the web app's settings. $POWERED_BY.",
                 color = Colors.secondaryText,
             )
-            if (update != null) PillButton("Update to the new version", { services.updater.offerAgain() })
+            if (update != null) {
+                PillButton("Update to the new version", { services.updater.offerAgain() })
+            } else {
+                CheckForUpdates()
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(Sizes.gap), verticalAlignment = Alignment.CenterVertically) {
                 Image(painterResource(R.drawable.tmdb_logo), contentDescription = "TMDB", Modifier.size(48.dp))
                 Text(
@@ -101,5 +109,32 @@ fun SettingsTab() {
                 )
             }
         }
+    }
+}
+
+/** A newer version takes over the screen by itself, so only the other answers are written here. */
+@Composable
+private fun CheckForUpdates() {
+    val updater = services.updater
+    val scope = rememberCoroutineScope()
+    var checking by remember { mutableStateOf(false) }
+    var answer by remember { mutableStateOf<String?>(null) }
+
+    Row(horizontalArrangement = Arrangement.spacedBy(Sizes.gap), verticalAlignment = Alignment.CenterVertically) {
+        // It stays pressable while it checks, so that the highlight does not move.
+        PillButton("Check for updates", {
+            if (checking) return@PillButton
+            checking = true
+            answer = "Checking…"
+            scope.launch {
+                answer = when (updater.lookNow()) {
+                    false -> "No newer version yet."
+                    null -> "Could not check. Try again in a moment."
+                    true -> null
+                }
+                checking = false
+            }
+        })
+        answer?.let { Text(it, color = Colors.secondaryText) }
     }
 }

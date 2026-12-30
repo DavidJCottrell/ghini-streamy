@@ -9,6 +9,8 @@ import { errorText, type Logger, newId } from './util.js';
 
 const FILE_NAME = /^(\d+)\.apk$/;
 const ASSET_NAME = 'ghinistreamy-tv.apk';
+/** Anyone can ask for a look, and GitHub only answers so many an hour. */
+const LOOK_AGAIN_AFTER_MS = 60_000;
 
 /** The parts of GitHub's description of a release that are used here. */
 interface Release {
@@ -22,6 +24,7 @@ interface Release {
  */
 export class TvApp {
   private checking: Promise<void> | null = null;
+  private lookedAt = 0;
 
   constructor(
     private readonly config: Config,
@@ -44,12 +47,20 @@ export class TvApp {
 
   /** Looks for a newer version and downloads it. Being offline is normal, so this never fails. */
   check(): Promise<void> {
-    this.checking ??= this.download()
+    if (this.checking) return this.checking;
+    this.lookedAt = Date.now();
+    this.checking = this.download()
       .catch((error) => this.log.warn({ reason: errorText(error) }, 'Could not check for a new TV app'))
       .finally(() => {
         this.checking = null;
       });
     return this.checking;
+  }
+
+  /** The same, for a TV that is asking: it does not look again straight after looking. */
+  checkIfDue(): Promise<void> {
+    if (!this.checking && Date.now() - this.lookedAt < LOOK_AGAIN_AFTER_MS) return Promise.resolve();
+    return this.check();
   }
 
   private async download(): Promise<void> {

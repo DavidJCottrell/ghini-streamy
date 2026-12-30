@@ -1980,7 +1980,9 @@ export interface operations {
     };
     getTvApp: {
         parameters: {
-            query?: never;
+            query?: {
+                check?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
