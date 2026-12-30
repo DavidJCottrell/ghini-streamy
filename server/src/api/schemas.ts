@@ -82,6 +82,18 @@ export const SetupRequest = Type.Object(
   { title: 'SetupRequest' },
 );
 
+export const SignupRequest = Type.Object(
+  { username: Username, displayName: DisplayName, password: Password },
+  { title: 'SignupRequest' },
+);
+
+/** An account someone has asked for, which an admin has yet to approve. */
+export const Signup = Type.Object(
+  { id: Id('Request id'), username: Type.String(), displayName: Type.String(), createdAt: Type.String() },
+  { title: 'Signup' },
+);
+export type Signup = Static<typeof Signup>;
+
 export const LoginRequest = Type.Object(
   {
     username: Type.String({ maxLength: 64 }),
@@ -1001,6 +1013,7 @@ export const LiveEvent = Type.Union(
     Type.Object({ type: Type.Literal('library.changed') }),
     Type.Object({ type: Type.Literal('review.changed') }),
     Type.Object({ type: Type.Literal('groups.changed') }),
+    Type.Object({ type: Type.Literal('signups.changed') }, { description: 'Only sent to admins' }),
     Type.Object({ type: Type.Literal('swipe.round'), round: SwipeRound }),
     Type.Object({ type: Type.Literal('swipe.match'), roundId: Type.String(), movie: Movie }),
   ],

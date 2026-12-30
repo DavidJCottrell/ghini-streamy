@@ -17,6 +17,7 @@ export type WarningComment = Schemas['WarningComment'];
 export type WarningMark = Schemas['WarningMark'];
 export type WarningMarks = Schemas['WarningMarks'];
 export type Movie = Schemas['Movie'];
+export type Signup = Schemas['Signup'];
 export type MovieDetail = Schemas['MovieDetail'];
 export type Playback = Schemas['Playback'];
 export type Quality = Schemas['Quality'];

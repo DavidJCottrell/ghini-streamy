@@ -220,6 +220,18 @@ const migrations = [
     DELETE FROM triggers WHERE user_id = OLD.id;
   END;
   `,
+  `
+  -- Accounts people have asked for, which an admin has yet to approve. They are kept apart from users, so that
+  -- until then there is no account to sign in to, invite or swipe with.
+  CREATE TABLE signups (
+    id TEXT PRIMARY KEY,
+    username TEXT NOT NULL UNIQUE COLLATE NOCASE,
+    display_name TEXT NOT NULL,
+    password_hash TEXT NOT NULL,
+    address TEXT NOT NULL,
+    created_at TEXT NOT NULL
+  );
+  `,
 ];
 
 type Params = Record<string, SQLInputValue> | SQLInputValue[];

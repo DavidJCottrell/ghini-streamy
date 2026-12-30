@@ -51,7 +51,15 @@ export function createHandlers(services: Services): Handlers {
     tvApp,
     updates,
     warnings,
+    events,
   } = services;
+  const tellAdmins = () => {
+    const admins = accounts.list().filter((user) => user.isAdmin);
+    events.send(
+      admins.map((user) => user.id),
+      { type: 'signups.changed' },
+    );
+  };
   const settings = () => ({
     tmdbConfigured: tmdb.configured,
     language: tmdb.language,
@@ -86,6 +94,11 @@ export function createHandlers(services: Services): Handlers {
       setCookie(token);
       return { user, token: null };
     },
+    requestAccount: async ({ body }, { request }) => {
+      await accounts.requestAccount(body, request.ip);
+      tellAdmins();
+      return ok;
+    },
     logout: (_, { signedIn, setCookie }) => {
       accounts.removeDevice(signedIn.user.id, signedIn.deviceId);
       setCookie(null);
@@ -108,7 +121,23 @@ export function createHandlers(services: Services): Handlers {
       deviceName: accounts.approvePairing(signedIn.user, body.code),
     }),
     listUsers: () => accounts.list(),
-    createUser: ({ body }) => accounts.create(body),
+    createUser: async ({ body }) => {
+      const user = await accounts.create(body);
+      // It may have answered a request for the same name.
+      tellAdmins();
+      return user;
+    },
+    listSignups: () => accounts.signups(),
+    approveSignup: ({ params }) => {
+      const user = accounts.approveSignup(params.id);
+      tellAdmins();
+      return user;
+    },
+    rejectSignup: ({ params }) => {
+      accounts.rejectSignup(params.id);
+      tellAdmins();
+      return ok;
+    },
     deleteUser: ({ params }, { signedIn }) => {
       if (params.id === signedIn.user.id) {
         throw new AppError(409, 'own_account', 'You cannot delete your own account.');

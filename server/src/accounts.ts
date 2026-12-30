@@ -1,5 +1,5 @@
 import { createHash, randomBytes, randomInt, scrypt, timingSafeEqual } from 'node:crypto';
-import type { User } from './api/schemas.js';
+import type { Signup, User } from './api/schemas.js';
 import type { Database } from './db.js';
 import { AppError, newId, notFound, now } from './util.js';
 
@@ -12,6 +12,14 @@ interface UserRow {
   color: string;
   password_hash: string;
   is_admin: number;
+}
+
+interface SignupRow {
+  id: string;
+  username: string;
+  display_name: string;
+  password_hash: string;
+  created_at: string;
 }
 
 interface Pairing {
@@ -34,6 +42,10 @@ export interface SignedIn {
 const DAY = 24 * 60 * 60 * 1000;
 const IDLE_LIMIT: Record<Client, number> = { web: 90 * DAY, tv: 365 * DAY };
 const PAIRING_MINUTES = 10;
+/** Requests for an account. The limits stop someone filling the list an admin has to read. */
+const SIGNUPS_WAITING = 20;
+const SIGNUPS_WAITING_PER_ADDRESS = 3;
+const SIGNUP_KEPT = 14 * DAY;
 const COLORS = ['#e2725b', '#3d8b8b', '#d9a441', '#7a6bb0', '#5b8c5a', '#c05c7e'];
 // No 0, O, 1, I or L, which look alike on a TV across the room.
 const CODE_LETTERS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
@@ -90,6 +102,7 @@ export class Accounts {
   private readonly loginLimit = new AttemptLimit(10, 15 * 60 * 1000);
   private readonly codeLimit = new AttemptLimit(10, 15 * 60 * 1000);
   private readonly pairingLimit = new AttemptLimit(30, 15 * 60 * 1000);
+  private readonly signupLimit = new AttemptLimit(10, 60 * 60 * 1000);
   private readonly unknownUserHash = hashPassword(randomBytes(16).toString('hex'));
 
   constructor(private readonly db: Database) {}
@@ -122,12 +135,97 @@ export class Accounts {
     this.loginLimit.use(key);
     const row = this.db.get<UserRow>('SELECT * FROM users WHERE username = ?', [username]);
     // Doing the same work for an unknown name avoids revealing which names exist.
-    const matches = await passwordMatches(password, row?.password_hash ?? (await this.unknownUserHash));
+    const waiting = row ? undefined : this.signupByUsername(username);
+    const stored = row?.password_hash ?? waiting?.password_hash ?? (await this.unknownUserHash);
+    const matches = await passwordMatches(password, stored);
+    // Only said to someone who knows the password they asked with.
+    if (waiting && matches) {
+      throw new AppError(403, 'awaiting_approval', 'An admin has not approved your account yet.');
+    }
     if (!row || !matches) {
       throw new AppError(401, 'wrong_login', 'That username and password do not match.');
     }
     this.loginLimit.clear(key);
     return toUser(row);
+  }
+
+  /**
+   * Asks for an account. Nothing can be done with it until an admin approves it, and it is never an admin.
+   */
+  async requestAccount(
+    input: { username: string; displayName: string; password: string },
+    address: string,
+  ): Promise<void> {
+    this.signupLimit.use(address);
+    // Checked before the slow step to save work, and again after it, as other requests may have got in.
+    this.requireRoomFor(input.username, address);
+    const passwordHash = await hashPassword(input.password);
+    this.requireRoomFor(input.username, address);
+    this.db.run(
+      `INSERT INTO signups (id, username, display_name, password_hash, address, created_at)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [newId('sig'), input.username, input.displayName, passwordHash, address, now()],
+    );
+  }
+
+  /** The accounts waiting for an admin, the oldest first. */
+  signups(): Signup[] {
+    this.dropOldSignups();
+    return this.db.all<SignupRow>('SELECT * FROM signups ORDER BY created_at, rowid').map((row) => ({
+      id: row.id,
+      username: row.username,
+      displayName: row.display_name,
+      createdAt: row.created_at,
+    }));
+  }
+
+  approveSignup(id: string): User {
+    this.dropOldSignups();
+    return this.db.transaction(() => {
+      const row = this.db.get<SignupRow>('SELECT * FROM signups WHERE id = ?', [id]);
+      if (!row) throw notFound('That request');
+      return this.insert({
+        username: row.username,
+        displayName: row.display_name,
+        passwordHash: row.password_hash,
+        isAdmin: false,
+      });
+    });
+  }
+
+  rejectSignup(id: string): void {
+    if (!this.db.run('DELETE FROM signups WHERE id = ?', [id])) throw notFound('That request');
+  }
+
+  private signupByUsername(username: string): SignupRow | undefined {
+    this.dropOldSignups();
+    return this.db.get<SignupRow>('SELECT * FROM signups WHERE username = ?', [username]);
+  }
+
+  private dropOldSignups(): void {
+    this.db.run('DELETE FROM signups WHERE created_at < ?', [
+      new Date(Date.now() - SIGNUP_KEPT).toISOString(),
+    ]);
+  }
+
+  private requireRoomFor(username: string, address: string): void {
+    if (this.setupRequired()) {
+      throw new AppError(409, 'not_set_up', 'This server has not been set up yet.');
+    }
+    if (this.byUsername(username) || this.signupByUsername(username)) {
+      throw new AppError(409, 'username_taken', 'That username is already in use.');
+    }
+    const { total, mine } = this.db.get<{ total: number; mine: number }>(
+      'SELECT count(*) AS total, count(*) FILTER (WHERE address = ?) AS mine FROM signups',
+      [address],
+    )!;
+    if (total >= SIGNUPS_WAITING || mine >= SIGNUPS_WAITING_PER_ADDRESS) {
+      throw new AppError(
+        429,
+        'too_many_requests',
+        'Too many accounts are waiting for approval. Ask an admin to look at them.',
+      );
+    }
   }
 
   /** Signs a device in and returns its token. Only a hash of the token is stored. */
@@ -279,6 +377,8 @@ export class Accounts {
     if (this.db.get('SELECT 1 FROM users WHERE username = ?', [input.username])) {
       throw new AppError(409, 'username_taken', 'That username is already in use.');
     }
+    // An admin adding someone by hand answers any request for the same name.
+    this.db.run('DELETE FROM signups WHERE username = ?', [input.username]);
     const id = newId('usr');
     const color = COLORS[this.list().length % COLORS.length]!;
     this.db.run(

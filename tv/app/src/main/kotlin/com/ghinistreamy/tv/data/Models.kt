@@ -34,6 +34,10 @@ data class TvAppInfo(val build: Int?)
 @Serializable
 data class Away(val url: String?)
 
+/** An account someone has asked for, which an admin has yet to approve. */
+@Serializable
+data class Signup(val id: String, val username: String, val displayName: String)
+
 @Serializable
 data class User(
     val id: String,

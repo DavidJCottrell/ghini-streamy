@@ -545,6 +545,24 @@ option {
   }
 }
 
+/* Over both halves of the screen, so it is not a third person to choose. */
+.who .who-create {
+  position: absolute;
+  bottom: calc(var(--safe-bottom, 0px) + 24px);
+  left: 50%;
+  translate: -50% 0;
+  min-height: var(--touch);
+  padding: 0 24px;
+  border-radius: 999px;
+  background: #0c0c0ecc;
+  color: #fff;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: 0;
+  white-space: nowrap;
+  outline-offset: 2px;
+}
+
 /* Settings */
 
 .settings {
@@ -552,6 +570,8 @@ option {
 }
 
 .settings section {
+  /* For links straight to a section, which would otherwise end up under the header. */
+  scroll-margin-top: calc(var(--safe-top) + max(var(--header), 70px) + 8px);
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -704,12 +724,18 @@ option {
   text-overflow: ellipsis;
 }
 
-.invitation-notice {
+.notices {
   position: fixed;
   z-index: 3;
   inset: calc(var(--safe-top) + max(var(--header), 70px)) var(--side) auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
   max-width: 420px;
   margin: 0 auto;
+}
+
+.invitation-notice {
   padding: 14px 20px;
   border-radius: 14px;
   background: #0c0c0ef2;

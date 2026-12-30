@@ -16,6 +16,11 @@ export function applyLiveEvent(queryClient: QueryClient, event: LiveEvent): void
       void queryClient.invalidateQueries({ queryKey: keys.library });
       void queryClient.invalidateQueries({ queryKey: keys.warnings });
       break;
+    case 'signups.changed':
+      void queryClient.invalidateQueries({ queryKey: keys.signups });
+      // Approving someone adds them to the list of people.
+      void queryClient.invalidateQueries({ queryKey: keys.users });
+      break;
     case 'library.changed':
       void queryClient.invalidateQueries({ queryKey: keys.library });
       void queryClient.invalidateQueries({ queryKey: keys.status });
@@ -58,6 +63,7 @@ export function useLiveUpdates(): void {
           void queryClient.invalidateQueries({ queryKey: keys.library });
           void queryClient.invalidateQueries({ queryKey: keys.swipe });
           void queryClient.invalidateQueries({ queryKey: keys.groups });
+          void queryClient.invalidateQueries({ queryKey: keys.signups });
         }
         missedEvents = false;
       };

@@ -64,7 +64,11 @@ npm run build
 MEDIA_DIRS=/media/films INBOX_DIR=/media/films/Inbox npm start
 ```
 
-Then open `http://<server address>:8787` and create the first account.
+Then open `http://<server address>:8787` and create the first account, which is an admin.
+
+After that, anyone who can reach the server can choose "Create account" on the sign-in screen. Nothing can be done
+with it until an admin approves it under Settings > People. Requests are forgotten after two weeks, and only a few
+can wait at once. Admins can also add people by hand.
 
 | Setting | Default | |
 | --- | --- | --- |
@@ -102,7 +106,7 @@ Install Tailscale on each phone, laptop or TV that will be used away from home, 
 our app too and type just the number.
 
 **Friends and family** make their own free Tailscale account. In the admin console, choose "Share" beside the server
-and send them the invite link, then make them an account in GhiniStreamy. Before sharing, open "Access controls" and
+and send them the invite link. In GhiniStreamy they choose "Create account", and you approve it in Settings. Before sharing, open "Access controls" and
 replace the rule that lets everything reach everything with these two, so that people you share with can only reach
 GhiniStreamy:
 

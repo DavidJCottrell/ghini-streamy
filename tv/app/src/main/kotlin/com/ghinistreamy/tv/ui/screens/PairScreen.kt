@@ -20,6 +20,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.tv.material3.Text
 import com.ghinistreamy.tv.data.ApiException
 import com.ghinistreamy.tv.data.PairingStatus
@@ -40,6 +41,7 @@ import kotlinx.coroutines.delay
 fun PairScreen(canGoBack: Boolean, onDone: () -> Unit) {
     val services = services
     val context = LocalContext.current
+    val server = services.sessions.session.collectAsStateWithLifecycle().value.serverUrl.toString().trimEnd('/')
     var code by remember { mutableStateOf<String?>(null) }
     var problem by remember { mutableStateOf<String?>(null) }
     val focus = rememberFocusMemory(first = "other")
@@ -93,6 +95,10 @@ fun PairScreen(canGoBack: Boolean, onDone: () -> Unit) {
                 color = Colors.secondaryText,
             )
             Text(code ?: "······", style = Type.code, modifier = Modifier.testTag("pairing-code"))
+            Text(
+                "No account yet? Open $server in a browser and choose Create account.",
+                color = Colors.secondaryText,
+            )
         } else {
             Text(failure)
         }
