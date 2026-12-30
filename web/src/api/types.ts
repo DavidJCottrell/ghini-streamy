@@ -34,3 +34,5 @@ export type Triggers = Schemas['Triggers'];
 export type User = Schemas['User'];
 export type Warning = Schemas['Warning'];
 export type WatchState = Schemas['WatchState'];
+export type Group = Schemas['Group'];
+export type Invitation = Schemas['Invitation'];

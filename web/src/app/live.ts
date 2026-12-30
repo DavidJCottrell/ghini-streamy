@@ -1,7 +1,7 @@
 import { type QueryClient, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
 import { keys } from '../api/queries';
-import type { LiveEvent } from '../api/types';
+import type { LiveEvent, SwipeRound } from '../api/types';
 import { announceMatch } from '../features/swipe/matchAnnouncer';
 import { storeRound } from '../features/swipe/rounds';
 
@@ -9,6 +9,13 @@ const LONGEST_WAIT = 30_000;
 
 export function applyLiveEvent(queryClient: QueryClient, event: LiveEvent): void {
   switch (event.type) {
+    case 'groups.changed':
+      // Being added to or removed from a group can change everything this device shows.
+      void queryClient.invalidateQueries({ queryKey: keys.groups });
+      void queryClient.invalidateQueries({ queryKey: keys.swipe });
+      void queryClient.invalidateQueries({ queryKey: keys.library });
+      void queryClient.invalidateQueries({ queryKey: keys.warnings });
+      break;
     case 'library.changed':
       void queryClient.invalidateQueries({ queryKey: keys.library });
       void queryClient.invalidateQueries({ queryKey: keys.status });
@@ -17,9 +24,16 @@ export function applyLiveEvent(queryClient: QueryClient, event: LiveEvent): void
       storeRound(queryClient, event.round);
       void queryClient.invalidateQueries({ queryKey: [...keys.swipe, 'rounds'] });
       void queryClient.invalidateQueries({ queryKey: keys.matches(event.round.id) });
+      if (event.round.group) {
+        void queryClient.invalidateQueries({ queryKey: keys.groupMatches(event.round.group.id) });
+      }
       break;
     case 'swipe.match':
-      announceMatch({ roundId: event.roundId, movie: event.movie });
+      announceMatch({
+        roundId: event.roundId,
+        movie: event.movie,
+        people: queryClient.getQueryData<SwipeRound>(keys.round(event.roundId))?.participants.length,
+      });
       void queryClient.invalidateQueries({ queryKey: keys.matches(event.roundId) });
       break;
   }
@@ -43,6 +57,7 @@ export function useLiveUpdates(): void {
         if (missedEvents) {
           void queryClient.invalidateQueries({ queryKey: keys.library });
           void queryClient.invalidateQueries({ queryKey: keys.swipe });
+          void queryClient.invalidateQueries({ queryKey: keys.groups });
         }
         missedEvents = false;
       };

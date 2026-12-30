@@ -8,18 +8,21 @@ import { useMe } from '../../app/me';
 import { plural } from '../../lib/format';
 import { Field } from '../../ui/Field';
 import { errorMessage } from '../../ui/feedback';
+import { useWatching } from '../groups/useGroups';
 
 /** For everybody. Only an admin also sees where the key goes. */
 export function WarningsSection() {
   const me = useMe();
+  const group = useWatching();
   const triggers = useQuery(triggersQuery);
   const chosen = triggers.data?.chosen.length ?? 0;
   return (
     <section>
       <h2>Content warnings</h2>
       <p>
+        {group && `Choices here are for ${group.name}. Your own still apply as well. `}
         {chosen > 0
-          ? `You are warned about ${plural(chosen, 'thing')}.`
+          ? `${group ? group.name : 'You'} ${group ? 'is' : 'are'} warned about ${plural(chosen, 'thing')}.`
           : 'Get a warning when a film or show has something you would rather not see.'}
       </p>
       {triggers.error && <p role="alert">{errorMessage(triggers.error)}</p>}

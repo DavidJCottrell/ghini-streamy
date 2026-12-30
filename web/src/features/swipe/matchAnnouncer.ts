@@ -4,6 +4,8 @@ import type { Movie } from '../../api/types';
 export interface MatchNews {
   roundId: string;
   movie: Movie;
+  /** How many were swiping, when known, for how the notice is worded. */
+  people?: number;
 }
 
 /**

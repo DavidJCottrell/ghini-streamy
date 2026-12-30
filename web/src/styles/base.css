@@ -682,3 +682,53 @@ option {
   overflow-wrap: anywhere;
   user-select: all;
 }
+
+/* Group accounts */
+.watching-link {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  min-height: var(--touch);
+  max-width: 130px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: #0c0c0e99;
+  font-weight: 600;
+  font-size: var(--size-smallest);
+  text-decoration: none;
+}
+
+.watching-link > span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.invitation-notice {
+  position: fixed;
+  z-index: 3;
+  inset: auto var(--side) calc(var(--tab-bar) + 12px);
+  max-width: 420px;
+  margin: 0 auto;
+  padding: 14px 20px;
+  border-radius: 14px;
+  background: #0c0c0ef2;
+  text-align: center;
+}
+
+.settings-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+
+.confirm {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+
+.deck-group {
+  pointer-events: auto;
+}

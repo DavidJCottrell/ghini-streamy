@@ -53,7 +53,7 @@ export function Deck({ roundId }: { roundId: string }) {
       <Empty title="That’s every film">
         <p>You have been through the whole pile.</p>
         <Link className="button button-main" to={links.together}>
-          See what you both liked
+          See the matches
         </Link>
         {deck.undo && (
           <button type="button" className="button" onClick={deck.undo}>
@@ -75,7 +75,11 @@ export function Deck({ roundId }: { roundId: string }) {
       )}
       <TopCard key={top.id} card={top} leaving={leaving} onDecide={decide} />
       <div className="deck-top">
-        <span>Swipe together</span>
+        <span>
+          <Link className="deck-group" to={links.chooseGroup} aria-label="Change who the matches go to">
+            {round.data?.group?.name ?? 'Swipe together'}
+          </Link>
+        </span>
         {deck.undo && (
           <button type="button" className="round-link" aria-label="Undo" onClick={deck.undo}>
             <UndoIcon />

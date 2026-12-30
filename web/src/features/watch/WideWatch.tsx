@@ -24,7 +24,7 @@ export function WideWatch({ feed }: { feed: FeedItem[] }) {
     { id: 'all', label: 'Everything' },
     { id: 'films', label: 'Films' },
     { id: 'shows', label: 'Shows' },
-    { id: 'both', label: 'You both liked' },
+    { id: 'both', label: 'Matches' },
   ];
   const tab = tabs.find(({ id }) => id === params.get('tab'))?.id ?? tabs[0]!.id;
 

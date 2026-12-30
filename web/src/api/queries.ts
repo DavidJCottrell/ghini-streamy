@@ -9,9 +9,11 @@ import type { User } from './types';
 export const keys = {
   me: ['me'] as const,
   library: ['library'] as const,
+  groups: ['groups'] as const,
   swipe: ['swipe'] as const,
   round: (id: string) => ['swipe', 'round', id] as const,
   matches: (id: string) => ['swipe', 'matches', id] as const,
+  groupMatches: (id: string) => ['swipe', 'group-matches', id] as const,
   devices: ['devices'] as const,
   users: ['users'] as const,
   away: ['away'] as const,
@@ -127,6 +129,19 @@ export const searchQuery = (q: string) =>
     queryKey: [...keys.library, 'search', q],
     queryFn: ({ signal }) => unwrap(client.GET('/api/v1/search', { params: { query: { q } }, signal })),
     enabled: q.length > 0,
+  });
+
+/** Group accounts, invitations to them, and which one this device is watching as. */
+export const groupsQuery = queryOptions({
+  queryKey: keys.groups,
+  queryFn: ({ signal }) => unwrap(client.GET('/api/v1/groups', { signal })),
+});
+
+export const groupMatchesQuery = (id: string) =>
+  queryOptions({
+    queryKey: keys.groupMatches(id),
+    queryFn: ({ signal }) =>
+      unwrap(client.GET('/api/v1/groups/{id}/matches', { params: { path: { id } }, signal })),
   });
 
 export const roundsQuery = queryOptions({
