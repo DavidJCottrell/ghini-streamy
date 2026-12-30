@@ -732,3 +732,8 @@ option {
 .deck-group {
   pointer-events: auto;
 }
+
+/* Room for the back button, which this screen has on a phone. */
+.page.new-round {
+  padding-top: calc(var(--safe-top) + var(--header) + 76px);
+}
