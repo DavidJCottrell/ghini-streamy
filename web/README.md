@@ -40,6 +40,9 @@ nothing about the screen, so `Controls.tsx`, `Deck.tsx` and the stylesheets can 
 
 ## Good to know
 
+- A group account has no password. People stay signed in as themselves, join by accepting an invitation, and can
+  switch a device to watch as the group.
+
 - The look is "Lights Down": one film fills the screen, and all colour comes from its artwork.
 - Subtitles are drawn by the app, so they look the same everywhere. The exception is an iPhone's own full-screen
   player and picture in picture, where the browser draws them.

@@ -14,11 +14,16 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 @Serializable
 data class Profile(val user: User, val token: String)
 
+/** The group being watched as. The server keeps this for the sign-in; it is kept here to show its name. */
+@Serializable
+data class WatchingGroup(val id: String, val name: String)
+
 @Serializable
 data class Session(
     val server: String? = null,
     val profiles: List<Profile> = emptyList(),
     val activeUserId: String? = null,
+    val group: WatchingGroup? = null,
 ) {
     val active: Profile? get() = profiles.find { it.user.id == activeUserId }
     val serverUrl: HttpUrl? get() = server?.toHttpUrlOrNull()
@@ -29,13 +34,18 @@ data class Session(
     fun signedIn(profile: Profile) = copy(
         profiles = profiles.filter { it.user.id != profile.user.id } + profile,
         activeUserId = profile.user.id,
+        group = null,
     )
+
+    /** Someone chose who is watching: themself, or one of their groups. */
+    fun watching(userId: String, group: WatchingGroup?) = copy(activeUserId = userId, group = group)
 
     fun signedOut(token: String): Session {
         val gone = profiles.find { it.token == token } ?: return this
         return copy(
             profiles = profiles - gone,
             activeUserId = activeUserId.takeIf { it != gone.user.id },
+            group = group.takeIf { activeUserId != gone.user.id },
         )
     }
 }

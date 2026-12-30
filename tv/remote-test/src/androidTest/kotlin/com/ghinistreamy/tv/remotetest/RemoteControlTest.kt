@@ -292,7 +292,7 @@ class RemoteControlTest {
 
     private fun chooseTogether() {
         chooseTab("Together")
-        see(By.text("Films you both swipe right on appear here."))
+        see(By.text("Films everyone swipes right on appear here."))
         picture("together-empty")
 
         swipeTogether(onlyAlexLikes = "Orbit of Two", matchedLast = "The Lantern Keeper")
@@ -315,9 +315,10 @@ class RemoteControlTest {
 
     /** Both people swipe through every film, as they would on their phones. */
     private fun swipeTogether(onlyAlexLikes: String, matchedLast: String) {
-        val round = call(
-            "POST", "/swipe/rounds", """{"participantIds":["${alex.id}","${sam.id}"]}""", alex.token,
-        ).getString("id")
+        val group = call("POST", "/groups", """{"name":"Us"}""", alex.token).getString("id")
+        call("POST", "/groups/$group/invitations", """{"username":"sam"}""", alex.token)
+        call("POST", "/groups/$group/accept", token = sam.token)
+        val round = call("POST", "/swipe/rounds", """{"groupId":"$group"}""", alex.token).getString("id")
         val cards = call("GET", "/swipe/rounds/$round/cards?limit=50", token = alex.token).getJSONArray("cards")
         val films = (0 until cards.length()).map(cards::getJSONObject).sortedBy { it.getString("title") == matchedLast }
         for (film in films) {
@@ -332,9 +333,25 @@ class RemoteControlTest {
         see(By.text("Sign out"))
         press(KeyEvent.KEYCODE_DPAD_CENTER)
         see(By.text("Add someone"))
+        see(By.text("Us"))
         picture("who")
-        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        // To the group, which the TV then stays on when it is opened again.
+        press(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_DPAD_CENTER)
         see(By.text("Home"))
+        chooseTab("Settings")
+        see(By.textStartsWith("Watching as Us"))
+        picture("watching-as-group")
+        launch()
+        see(By.text("Home"))
+        chooseTab("Settings")
+        see(By.textStartsWith("Watching as Us"))
+
+        // Back to Alex, which the next test expects.
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        see(By.text("Add someone"))
+        see(By.text("Us"))
+        press(KeyEvent.KEYCODE_DPAD_LEFT, KeyEvent.KEYCODE_DPAD_CENTER)
+        see(By.text("Keep watching"))
     }
 
     /**

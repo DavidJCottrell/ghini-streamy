@@ -43,6 +43,8 @@ class ContractTest {
             "ShowPage" to ShowPage.serializer(),
             "SearchResults" to SearchResults.serializer(),
             "SwipeRound" to SwipeRound.serializer(),
+            "Groups" to Groups.serializer(),
+            "Group" to Group.serializer(),
             "Home" to Home.serializer(),
             "SubtitleTrack" to SubtitleTrack.serializer(),
             "Playback" to Playback.serializer(),

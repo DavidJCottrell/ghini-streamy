@@ -240,7 +240,18 @@ data class SearchResults(
 
 /** A set of films that people swipe on together. */
 @Serializable
-data class SwipeRound(val id: String, val matchCount: Int)
+data class SwipeRound(val id: String, val matchCount: Int, val group: SwipeRoundGroup? = null)
+
+@Serializable
+data class SwipeRoundGroup(val id: String, val name: String)
+
+/** A group account, such as a couple or a family. People join it in the web app. */
+@Serializable
+data class Group(val id: String, val name: String, val members: List<User>)
+
+/** [watching] is the group this TV's sign-in is watching as, if any. */
+@Serializable
+data class Groups(val groups: List<Group>, val watching: String? = null)
 
 @Serializable
 data class Home(

@@ -135,6 +135,22 @@ fun StageGrid(
     words = { StageWords(it, small = true) },
 )
 
+/** A grid in named parts, with each name above the first row of its part. */
+@Composable
+fun GroupedStageGrid(
+    parts: List<Pair<String, List<Title>>>,
+    onOpen: (Title) -> Unit,
+    onDetails: (Title) -> Unit,
+) = Stage(
+    rows = parts.flatMapIndexed { part, (name, titles) ->
+        titles.chunked(ACROSS).mapIndexed { index, row -> StageRow("$part.$index", name.takeIf { index == 0 }, row) }
+    },
+    onOpen = onOpen,
+    onDetails = onDetails,
+    visibleRows = 2,
+    words = { StageWords(it, small = true) },
+)
+
 /** How many thumbnails fit side by side. */
 private const val ACROSS = 5
 
