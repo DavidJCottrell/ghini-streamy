@@ -10,7 +10,7 @@ import { ErrorNotice, Loading } from '../../ui/feedback';
 import { Controls } from './Controls';
 import { NextUp } from './NextUp';
 import { Subtitles } from './Subtitles';
-import { toggleFullscreen } from './screen';
+import { leaveVideoFullscreen, toggleFullscreen } from './screen';
 import { useMediaSession } from './useMediaSession';
 import { usePlayer } from './usePlayer';
 import { type PlayerActions, usePlayerKeys } from './usePlayerKeys';
@@ -34,7 +34,8 @@ export function PlayerPage() {
   const player = usePlayer(video, { id, files: item?.files, fromStart: params.get('from') === 'start' });
   const [menuOpen, setMenuOpen] = useState(false);
   const [endedId, setEndedId] = useState<string | null>(null);
-  const { shown, wake, hide } = useAutoHide(!view.paused && !menuOpen);
+  const [scrubbing, setScrubbing] = useState(false);
+  const { shown, wake, hide } = useAutoHide(!view.paused && !menuOpen && !scrubbing);
 
   const nextId = item?.kind === 'episode' ? item.nextEpisodeId : null;
   const title = !item ? '' : item.kind === 'movie' ? item.title : item.showTitle;
@@ -109,7 +110,12 @@ export function PlayerPage() {
             playsInline
             preload="auto"
             onPlay={() => setEndedId(null)}
-            onEnded={() => (nextId ? setEndedId(id) : goBack())}
+            onEnded={() => {
+              // What comes next is ours to show, which an iPhone's own full-screen player would cover.
+              if (video.current) leaveVideoFullscreen(video.current);
+              if (nextId) setEndedId(id);
+              else goBack();
+            }}
           />
           {player.drawnSubtitle && <Subtitles video={video} track={player.drawnSubtitle} />}
         </div>
@@ -139,6 +145,7 @@ export function PlayerPage() {
           onNext={nextId ? playNext : null}
           menuOpen={menuOpen}
           onMenu={setMenuOpen}
+          onScrub={setScrubbing}
         />
       )}
     </div>

@@ -266,7 +266,8 @@ summary {
   inset: 0 0 auto;
   display: flex;
   align-items: center;
-  gap: 26px;
+  /* Closer together on a small tablet held upright, so that everything fits. */
+  gap: clamp(14px, 2.2vw, 26px);
   height: var(--header);
   padding: 0 var(--side);
   /* Keeps the words readable over bright artwork. */
@@ -282,7 +283,12 @@ summary {
 .wide-header nav {
   flex: 1;
   display: flex;
-  gap: 26px;
+  gap: clamp(14px, 2.2vw, 26px);
+}
+
+/* The search box gives way before anything is pushed off the side. */
+.wide-header search {
+  min-width: 0;
 }
 
 .wide-header .tab {
@@ -298,6 +304,7 @@ summary {
   align-items: center;
   gap: 10px;
   width: min(280px, 26vw);
+  max-width: 100%;
   height: 46px;
   padding: 0 18px;
   border-radius: 999px;

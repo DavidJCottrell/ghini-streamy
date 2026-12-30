@@ -42,7 +42,7 @@ nothing about the screen, so `Controls.tsx`, `Deck.tsx` and the stylesheets can 
 
 - The look is "Lights Down": one film fills the screen, and all colour comes from its artwork.
 - Subtitles are drawn by the app, so they look the same everywhere. The exception is an iPhone's own full-screen
-  player, which draws them itself.
+  player and picture in picture, where the browser draws them.
 - If a video will not play, the player tries once more, then asks the server for the most widely supported formats
   before it gives up.
 - The Download button only appears on iPhones and iPads. A web page cannot put a film straight into Photos, so the

@@ -1,4 +1,5 @@
-import { type RefObject, useState } from 'react';
+import { type PointerEvent, type RefObject, useEffect, useRef, useState } from 'react';
+import { isIos } from '../../lib/device';
 import { clock } from '../../lib/format';
 import {
   AirPlayIcon,
@@ -29,11 +30,13 @@ interface Props {
   onNext: (() => void) | null;
   menuOpen: boolean;
   onMenu: (open: boolean) => void;
+  /** While the timeline is being dragged, so that the controls do not fade from under the finger. */
+  onScrub: (scrubbing: boolean) => void;
 }
 
 /** Everything drawn on top of the video. Only this file and `player.css` decide how the player looks. */
 export function Controls(props: Props) {
-  const { title, subtitle, video, view, player, actions, onBack, onNext, menuOpen, onMenu } = props;
+  const { title, subtitle, video, view, player, actions, onBack, onNext, menuOpen, onMenu, onScrub } = props;
   const duration = player.playback?.durationSeconds ?? 0;
   const seek = (seconds: number) => {
     if (video.current) video.current.currentTime = seconds;
@@ -62,9 +65,16 @@ export function Controls(props: Props) {
       </div>
 
       <div className="controls-bottom">
-        <Timeline time={view.time} buffered={view.buffered} duration={duration} onSeek={seek} />
+        <Timeline
+          time={view.time}
+          buffered={view.buffered}
+          duration={duration}
+          onSeek={seek}
+          onScrub={onScrub}
+        />
         <div className="controls-buttons">
-          <Volume video={video} view={view} onToggle={actions.toggleMute} />
+          {/* An iPhone or iPad only lets its own buttons change the volume. */}
+          {!isIos() && <Volume video={video} view={view} onToggle={actions.toggleMute} />}
           <div className="transport">
             <button
               type="button"
@@ -137,9 +147,10 @@ interface TimelineProps {
   buffered: number;
   duration: number;
   onSeek: (seconds: number) => void;
+  onScrub: (scrubbing: boolean) => void;
 }
 
-function Timeline({ time, buffered, duration, onSeek }: TimelineProps) {
+function Timeline({ time, buffered, duration, onSeek, onScrub }: TimelineProps) {
   // While dragging, the handle follows the finger and the film waits until it is let go.
   const [dragged, setDragged] = useState<number | null>(null);
   const shown = dragged ?? time;
@@ -147,6 +158,36 @@ function Timeline({ time, buffered, duration, onSeek }: TimelineProps) {
     duration > 0 ? `${Math.min(100, (seconds / duration) * 100)}%` : '0%';
   const letGo = () => {
     if (dragged !== null) onSeek(dragged);
+    setDragged(null);
+  };
+
+  // Fingers and mice are followed here and not left to the slider, because an iPhone only moves a slider
+  // that is dragged by its handle. The slider is still there for the keyboard and screen readers.
+  const [held, setHeld] = useState(false);
+  const scrub = useRef(onScrub);
+  scrub.current = onScrub;
+  useEffect(() => {
+    if (!held) return;
+    scrub.current(true);
+    return () => scrub.current(false);
+  }, [held]);
+
+  const secondsAt = (event: PointerEvent<HTMLDivElement>) => {
+    const { left, width } = event.currentTarget.parentElement!.getBoundingClientRect();
+    const part = width > 0 ? (event.clientX - left) / width : 0;
+    return Math.floor(Math.min(1, Math.max(0, part)) * duration);
+  };
+  const press = (event: PointerEvent<HTMLDivElement>) => {
+    if (duration === 0 || event.button !== 0) return;
+    event.preventDefault();
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    setHeld(true);
+    setDragged(secondsAt(event));
+  };
+  const release = (event: PointerEvent<HTMLDivElement>) => {
+    if (!held) return;
+    setHeld(false);
+    onSeek(secondsAt(event));
     setDragged(null);
   };
 
@@ -166,10 +207,18 @@ function Timeline({ time, buffered, duration, onSeek }: TimelineProps) {
           value={Math.floor(shown)}
           disabled={duration === 0}
           onChange={(event) => setDragged(Number(event.target.value))}
-          onPointerUp={letGo}
-          onPointerCancel={() => setDragged(null)}
           onKeyUp={letGo}
           onBlur={letGo}
+        />
+        <div
+          className="timeline-touch"
+          onPointerDown={press}
+          onPointerMove={(event) => held && setDragged(secondsAt(event))}
+          onPointerUp={release}
+          onPointerCancel={() => {
+            setHeld(false);
+            setDragged(null);
+          }}
         />
       </div>
       <div className="timeline-times">
@@ -186,7 +235,7 @@ interface VolumeProps {
   onToggle: () => void;
 }
 
-/** The slider is hidden on phones by the stylesheet, because iPhones only allow their own buttons to set it. */
+/** The stylesheet hides the slider on other touch screens too. */
 function Volume({ video, view, onToggle }: VolumeProps) {
   const silent = view.muted || view.volume === 0;
   return (
