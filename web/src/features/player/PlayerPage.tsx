@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { type CSSProperties, type PointerEvent, useEffect, useRef, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
-import { episodeQuery, movieQuery } from '../../api/queries';
+import { episodeQuery, movieQuery, warningMarksQuery } from '../../api/queries';
 import type { EpisodeDetail, MovieDetail } from '../../api/types';
 import { links, titleLink } from '../../app/links';
 import { useGoBack } from '../../app/useGoBack';
@@ -15,6 +15,7 @@ import { useMediaSession } from './useMediaSession';
 import { usePlayer } from './usePlayer';
 import { type PlayerActions, usePlayerKeys } from './usePlayerKeys';
 import { useVideo } from './useVideo';
+import { useWarningNotice, WarningNotice } from './warnings';
 
 const HIDE_AFTER_MS = 3000;
 
@@ -32,6 +33,9 @@ export function PlayerPage() {
   const video = useRef<HTMLVideoElement>(null);
   const view = useVideo(video);
   const player = usePlayer(video, { id, files: item?.files, fromStart: params.get('from') === 'start' });
+  const warnings = useQuery(warningMarksQuery(id)).data;
+  // Not before the film is where it will start from, or its first minutes would be announced.
+  const noticed = useWarningNotice(view.time, player.loading ? [] : (warnings?.marks ?? []));
   const [menuOpen, setMenuOpen] = useState(false);
   const [endedId, setEndedId] = useState<string | null>(null);
   const [scrubbing, setScrubbing] = useState(false);
@@ -146,8 +150,10 @@ export function PlayerPage() {
           menuOpen={menuOpen}
           onMenu={setMenuOpen}
           onScrub={setScrubbing}
+          warnings={warnings}
         />
       )}
+      {!error && !ended && <WarningNotice marks={noticed} time={view.time} />}
     </div>
   );
 }

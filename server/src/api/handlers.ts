@@ -136,6 +136,7 @@ export function createHandlers(services: Services): Handlers {
     },
     getWarnings: ({ params, query }, { signedIn }) =>
       warnings.forTitle(signedIn.user.id, params.id, query.moments ?? false),
+    getWarningMarks: ({ params }, { signedIn }) => warnings.marks(signedIn.user.id, params.id),
 
     // Playback
     startPlayback: ({ body }, { signedIn }) => playbacks.start(signedIn.user, body),

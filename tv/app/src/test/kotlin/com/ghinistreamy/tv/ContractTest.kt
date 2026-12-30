@@ -50,6 +50,8 @@ class ContractTest {
             "Warning" to Warning.serializer(),
             "Moment" to Moment.serializer(),
             "WarningComment" to WarningComment.serializer(),
+            "WarningMark" to WarningMark.serializer(),
+            "WarningMarks" to WarningMarks.serializer(),
         ).flatMap { (name, serializer) -> problemsReading(name, serializer) }
         assertEquals(emptyList<String>(), problems)
     }

@@ -320,6 +320,18 @@ export const contract = {
     response: S.TitleWarnings,
   }),
 
+  getWarningMarks: op({
+    method: 'GET',
+    path: '/items/:id/warning-marks',
+    tag: 'Content warnings',
+    access: 'user',
+    summary: 'When your warnings happen in a film or episode, for the player',
+    description:
+      'Times come from what people wrote, so they are approximate and often missing. No mark never means safe. Show "Powered by DoesTheDogDie.com" beside them.',
+    params: idParam,
+    response: S.WarningMarks,
+  }),
+
   // Playback
   startPlayback: op({
     method: 'POST',

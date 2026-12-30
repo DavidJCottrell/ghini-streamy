@@ -129,6 +129,13 @@ class Api(
         if (error.status == 404) TitleWarnings(state = "off", warnings = emptyList()) else throw error
     }
 
+    /** When the warnings happen in a film or episode. A server too old for this has nothing to mark. */
+    suspend fun warningMarks(itemId: String): WarningMarks = try {
+        send("GET", "items", itemId, "warning-marks")
+    } catch (error: ApiException) {
+        if (error.status == 404) WarningMarks("off", emptyList(), emptyList()) else throw error
+    }
+
     suspend fun startPlayback(request: StartPlaybackRequest): Playback =
         send("POST", "playbacks", body = encode(request))
 

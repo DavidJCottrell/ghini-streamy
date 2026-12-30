@@ -498,6 +498,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/items/{id}/warning-marks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * When your warnings happen in a film or episode, for the player
+         * @description Times come from what people wrote, so they are approximate and often missing. No mark never means safe. Show "Powered by DoesTheDogDie.com" beside them.
+         */
+        get: operations["getWarningMarks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/playbacks": {
         parameters: {
             query?: never;
@@ -1695,6 +1715,23 @@ export interface components {
             seasonNumber: number | null;
             episodeNumber: number | null;
         };
+        /** WarningMark */
+        WarningMark: {
+            /** @description Such as `A dog dies` */
+            name: string;
+            /** @description Roughly when it starts */
+            seconds: number;
+            untilSeconds: number | null;
+        };
+        /** WarningMarks */
+        WarningMarks: {
+            /** @description `off`: this person chose nothing, so show nothing. `unavailable`: not everything could be checked, so ask again in a while. */
+            state: "off" | "ready" | "unavailable";
+            /** @description In the order they happen */
+            marks: components["schemas"]["WarningMark"][];
+            /** @description Chosen things that may be in it, with no time known. They are not marked. */
+            untimed: string[];
+        };
         /**
          * WatchState
          * @description The signed-in person's own progress
@@ -2690,6 +2727,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TitleWarnings"];
+                };
+            };
+            /** @description Something went wrong */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    getWarningMarks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Success */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WarningMarks"];
                 };
             };
             /** @description Something went wrong */

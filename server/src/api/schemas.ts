@@ -479,6 +479,33 @@ export const TitleWarnings = Type.Object(
 );
 export type TitleWarnings = Static<typeof TitleWarnings>;
 
+export const WarningMark = Type.Object(
+  {
+    name: Type.String({ description: 'Such as `A dog dies`' }),
+    seconds: Type.Integer({ description: 'Roughly when it starts' }),
+    untilSeconds: Nullable(
+      Type.Integer({ description: 'The end of it, or the latest time anyone gave. Null for a single time.' }),
+    ),
+  },
+  { title: 'WarningMark' },
+);
+export type WarningMark = Static<typeof WarningMark>;
+
+export const WarningMarks = Type.Object(
+  {
+    state: Type.Union([Type.Literal('off'), Type.Literal('ready'), Type.Literal('unavailable')], {
+      description:
+        '`off`: this person chose nothing, so show nothing. `unavailable`: not everything could be checked, so ask again in a while.',
+    }),
+    marks: Type.Array(WarningMark, { description: 'In the order they happen' }),
+    untimed: Type.Array(Type.String(), {
+      description: 'Chosen things that may be in it, with no time known. They are not marked.',
+    }),
+  },
+  { title: 'WarningMarks' },
+);
+export type WarningMarks = Static<typeof WarningMarks>;
+
 // --- Playback ------------------------------------------------------------------------------
 
 export const Capabilities = Type.Object(

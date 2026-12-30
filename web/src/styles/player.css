@@ -210,6 +210,49 @@
   background: var(--text);
 }
 
+/* Above the line and not on it, so they show both before and after the film has passed them. */
+.timeline-mark {
+  top: 4px;
+  min-width: 6px;
+  height: 6px;
+  margin-left: -3px;
+  border-radius: 3px;
+  background: var(--text);
+}
+
+.warning-key {
+  margin-bottom: 4px;
+  font-size: var(--size-smallest);
+  color: #d6d6da;
+}
+
+/* Out of the way of the picture's middle and the subtitles, and never in the way of a tap. */
+.warning-notice {
+  position: absolute;
+  top: calc(var(--safe-top) + 76px);
+  right: calc(var(--safe-right) + 14px);
+  max-width: min(360px, calc(100% - 28px));
+  pointer-events: none;
+}
+
+.warning-notice > div {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 18px;
+  border-radius: var(--radius);
+  background: #0c0c0ee6;
+}
+
+.warning-notice p span {
+  display: block;
+}
+
+.warning-notice .warning-notice-small {
+  font-size: var(--size-smallest);
+  color: #a9a9b0;
+}
+
 .timeline-handle {
   top: 8px;
   width: 16px;

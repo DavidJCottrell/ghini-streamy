@@ -345,3 +345,11 @@ data class WarningComment(
     val seasonNumber: Int? = null,
     val episodeNumber: Int? = null,
 )
+
+/** Roughly when one of this person's warnings happens, in seconds from the start. */
+@Serializable
+data class WarningMark(val name: String, val seconds: Int, val untilSeconds: Int? = null)
+
+/** [state] is `off`, `ready` or `unavailable`. [untimed] may be in it, but nobody has said when. */
+@Serializable
+data class WarningMarks(val state: String, val marks: List<WarningMark>, val untimed: List<String>)

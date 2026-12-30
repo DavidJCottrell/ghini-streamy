@@ -37,6 +37,7 @@ import com.ghinistreamy.tv.data.PlaybackProgressRequest
 import com.ghinistreamy.tv.data.StartPlaybackRequest
 import com.ghinistreamy.tv.data.SubtitleTrack
 import com.ghinistreamy.tv.data.Track
+import com.ghinistreamy.tv.data.WarningMarks
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -90,6 +91,10 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         private set
     var durationMs by mutableStateOf(0L)
         private set
+    /** Null until they have been checked. */
+    var warnings by mutableStateOf<WarningMarks?>(null)
+        private set
+    private var checking: Job? = null
 
     val player: ExoPlayer = ExoPlayer.Builder(app)
         .setRenderersFactory(DefaultRenderersFactory(app).setEnableDecoderFallback(true))
@@ -139,6 +144,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         details = PlaybackDetails()
         state = PlayerState()
         loadHeading(id)
+        loadWarnings(id)
         begin(startSeconds)
     }
 
@@ -221,6 +227,27 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
                 subheading = "S${episode.seasonNumber} E${episode.episodeNumber}  ${episode.title}",
                 nextEpisodeId = episode.nextEpisodeId,
             )
+        }
+    }
+
+    /** Apart from the film, which must not wait for this. Asks again while something could not be checked. */
+    private fun loadWarnings(id: String) {
+        checking?.cancel()
+        warnings = null
+        checking = viewModelScope.launch {
+            while (true) {
+                val answer = try {
+                    api.warningMarks(id)
+                } catch (error: ApiException) {
+                    WarningMarks("unavailable", emptyList(), emptyList())
+                }
+                // A failed second try must not take away the markers that the first one found.
+                if (answer.state != "unavailable" || answer.marks.size >= (warnings?.marks?.size ?: 0)) {
+                    warnings = answer
+                }
+                if (answer.state != "unavailable") return@launch
+                delay(WARNINGS_AGAIN_MS)
+            }
         }
     }
 
@@ -516,6 +543,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         const val REPORT_EVERY_MS = 10_000L
         const val SEEK_AFTER_MS = 350L
         const val MAX_RESTARTS = 3
+        const val WARNINGS_AGAIN_MS = 15_000L
         const val SEPARATE = "separate-"
     }
 }

@@ -60,6 +60,8 @@ If the app shows TMDB information, its About or Credits screen must carry an app
 
 Optional, and private to each person. `GET /triggers` lists what can be chosen and what this person chose, and
 `PUT /triggers` saves their choices. `GET /titles/{id}/warnings` answers for a film or a whole show.
+`GET /items/{id}/warning-marks` is for the player: when they happen in a film or episode, read from what people wrote,
+so approximate and often missing.
 
 - `state: "off"` means the person chose nothing. Show nothing.
 - **Only an `answer` of `no` in a `ready` answer means that people voted no.** Show everything else as a warning or
