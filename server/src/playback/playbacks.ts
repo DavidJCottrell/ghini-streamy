@@ -19,6 +19,8 @@ interface Active {
   /** Part of the video's address. Knowing it is what allows someone to watch. */
   token: string;
   user: User;
+  /** Whose history this is being added to: the person's, or a group's. */
+  viewer: string;
   itemId: string;
   file: StoredFile;
   job: Job | null;
@@ -58,7 +60,7 @@ export class Playbacks {
     return this.active.size > 0;
   }
 
-  async start(user: User, request: Static<typeof StartPlaybackRequest>): Promise<Playback> {
+  async start(user: User, viewer: string, request: Static<typeof StartPlaybackRequest>): Promise<Playback> {
     const { capabilities, itemId } = request;
     const files = this.library.files(itemId).filter(({ id }) => !request.fileId || id === request.fileId);
     if (files.length === 0) throw notFound('A playable file for that title');
@@ -79,7 +81,7 @@ export class Playbacks {
     }
 
     const { durationSeconds } = file.info;
-    const saved = request.startSeconds ?? this.library.resumePosition(user.id, itemId);
+    const saved = request.startSeconds ?? this.library.resumePosition(viewer, itemId);
     const startSeconds = Math.min(saved, Math.max(0, durationSeconds - 1));
     const id = newId('play');
     const token = randomBytes(24).toString('base64url');
@@ -111,6 +113,7 @@ export class Playbacks {
       id,
       token,
       user,
+      viewer,
       itemId,
       file,
       job,
@@ -157,7 +160,7 @@ export class Playbacks {
     playback.lastActive = Date.now();
     playback.position = Math.min(position, playback.file.info.durationSeconds);
     this.library.saveProgress(
-      user.id,
+      playback.viewer,
       playback.itemId,
       playback.position,
       playback.file.info.durationSeconds,

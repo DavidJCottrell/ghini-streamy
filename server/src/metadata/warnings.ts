@@ -132,7 +132,7 @@ export class ContentWarnings {
   }
 
   /** When the warnings happen in a film or episode, as far as anyone has said. */
-  async marks(user: string, itemId: string): Promise<WarningMarks> {
+  async marks(who: string | string[], itemId: string): Promise<WarningMarks> {
     const item = this.db.get<{
       title_id: string;
       season: number | null;
@@ -146,7 +146,7 @@ export class ContentWarnings {
       [itemId, itemId],
     );
     if (!item) throw notFound('That film or episode');
-    const found = await this.forTitle(user, item.title_id, true, Number.POSITIVE_INFINITY);
+    const found = await this.forTitle(who, item.title_id, true, Number.POSITIVE_INFINITY);
     if (found.state === 'off') return { state: 'off', marks: [], untimed: [] };
     if (found.state === 'unavailable') return { state: 'unavailable', marks: [], untimed: [] };
 
@@ -170,7 +170,7 @@ export class ContentWarnings {
 
   /** Warnings about a film or show, for only what this person chose. */
   async forTitle(
-    user: string,
+    who: string | string[],
     titleId: string,
     withMoments: boolean,
     mostDetails = MOST_DETAILS,
@@ -180,7 +180,7 @@ export class ContentWarnings {
       [titleId],
     );
     if (!title) throw notFound('That film or show');
-    const chosen = this.chosen(user);
+    const chosen = [...new Set([who].flat().flatMap((id) => this.chosen(id)))].sort((a, b) => a - b);
     if (chosen.length === 0) return { state: 'off', message: null, url: null, warnings: [] };
 
     try {

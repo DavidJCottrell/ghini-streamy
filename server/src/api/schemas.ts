@@ -641,6 +641,64 @@ export const SetWatchedRequest = Type.Object({ watched: Type.Boolean() }, { titl
 
 export const SetFavoriteRequest = Type.Object({ favorite: Type.Boolean() }, { title: 'SetFavoriteRequest' });
 
+// --- Groups --------------------------------------------------------------------------------
+
+export const GroupName = Type.String({ minLength: 1, maxLength: 40, pattern: '\\S' });
+
+export const Group = Type.Object(
+  {
+    id: Id('Group id'),
+    name: Type.String(),
+    ownerId: Type.String({ description: 'The member who can invite, remove, rename and delete' }),
+    members: Type.Array(User, { description: 'In the order they joined' }),
+    invited: Type.Array(User, { description: 'Invited, and yet to answer' }),
+  },
+  { title: 'Group' },
+);
+export type Group = Static<typeof Group>;
+
+export const Invitation = Type.Object(
+  {
+    groupId: Type.String(),
+    name: Type.String(),
+    invitedBy: Nullable(User),
+    members: Type.Array(User),
+  },
+  { title: 'Invitation' },
+);
+export type Invitation = Static<typeof Invitation>;
+
+export const Groups = Type.Object(
+  {
+    groups: Type.Array(Group),
+    invitations: Type.Array(Invitation),
+    watching: Nullable(Type.String({ description: 'The group this device is watching as' })),
+  },
+  { title: 'Groups' },
+);
+
+export const GroupRequest = Type.Object({ name: GroupName }, { title: 'GroupRequest' });
+
+export const InviteRequest = Type.Object(
+  { username: Type.String({ minLength: 1, maxLength: 32 }) },
+  { title: 'InviteRequest' },
+);
+
+export const WatchingRequest = Type.Object(
+  { groupId: Nullable(Type.String({ maxLength: 64 })) },
+  { title: 'WatchingRequest' },
+);
+
+export const HistoryRequest = Type.Object(
+  { username: Type.String({ maxLength: 32 }), password: Type.String({ maxLength: 200 }) },
+  { title: 'HistoryRequest' },
+);
+
+export const HistoryResponse = Type.Object(
+  { watched: Type.Integer(), favorites: Type.Integer() },
+  { title: 'HistoryResponse' },
+);
+
 // --- Swiping -------------------------------------------------------------------------------
 
 export const SwipeFilters = Type.Object(
@@ -662,6 +720,7 @@ export const SwipeRound = Type.Object(
     status: Type.Union([Type.Literal('open'), Type.Literal('closed')]),
     createdAt: Timestamp,
     createdBy: Type.String(),
+    group: Nullable(Type.Object({ id: Type.String(), name: Type.String() })),
     filters: SwipeFilters,
     cardCount: Type.Integer(),
     matchCount: Type.Integer(),
@@ -679,11 +738,14 @@ export type SwipeRound = Static<typeof SwipeRound>;
 
 export const CreateSwipeRoundRequest = Type.Object(
   {
-    participantIds: Type.Array(Id('User id'), {
-      minItems: 2,
-      maxItems: 10,
-      description: 'Everyone taking part, including you',
-    }),
+    groupId: Id('The group the matches go to'),
+    participantIds: Type.Optional(
+      Type.Array(Id('User id'), {
+        minItems: 2,
+        maxItems: 20,
+        description: 'Members swiping this time, including you. Leave out for the whole group.',
+      }),
+    ),
     filters: Type.Optional(SwipeFilters),
   },
   { title: 'CreateSwipeRoundRequest' },
@@ -938,6 +1000,7 @@ export const LiveEvent = Type.Union(
   [
     Type.Object({ type: Type.Literal('library.changed') }),
     Type.Object({ type: Type.Literal('review.changed') }),
+    Type.Object({ type: Type.Literal('groups.changed') }),
     Type.Object({ type: Type.Literal('swipe.round'), round: SwipeRound }),
     Type.Object({ type: Type.Literal('swipe.match'), roundId: Type.String(), movie: Movie }),
   ],
